@@ -16,6 +16,7 @@ export default {
     extend: {
       colors: {
         border: "hsl(var(--border))",
+        rim: { DEFAULT: "hsl(var(--rim))", strong: "hsl(var(--rim-strong))" },
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
