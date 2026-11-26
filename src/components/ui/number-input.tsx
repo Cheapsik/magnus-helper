@@ -5,14 +5,15 @@ interface NumberInputProps extends Omit<React.InputHTMLAttributes<HTMLInputEleme
   value: number;
   onChange: (value: number) => void;
   allowEmpty?: boolean;
+  stepperLabel?: string;
 }
 
 const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
-  ({ className, value, onChange, min, max, allowEmpty, ...props }, ref) => {
+  ({ className, value, onChange, min, max, allowEmpty, stepperLabel, ...props }, ref) => {
     const [raw, setRaw] = React.useState(String(value));
     const prevValue = React.useRef(value);
 
-        React.useEffect(() => {
+    React.useEffect(() => {
       if (value !== prevValue.current) {
         setRaw(String(value));
         prevValue.current = value;
@@ -21,7 +22,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const text = e.target.value;
-            if (text === "" || text === "-") {
+      if (text === "" || text === "-") {
         setRaw(text);
         return;
       }
@@ -42,7 +43,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         prevValue.current = fallback;
         onChange(fallback);
       } else {
-                let num = Number(raw);
+        let num = Number(raw);
         if (min !== undefined) num = Math.max(Number(min), num);
         if (max !== undefined) num = Math.min(Number(max), num);
         setRaw(String(num));
@@ -51,7 +52,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       }
     };
 
-    return (
+    const input = (
       <input
         type="text"
         inputMode="numeric"
@@ -65,6 +66,22 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         onBlur={handleBlur}
         {...props}
       />
+    );
+    if (!stepperLabel) return input;
+
+    const step = Number(props.step) > 0 ? Number(props.step) : 1;
+    const adjust = (direction: number) => {
+      const next = Math.max(Number(min ?? -Infinity), Math.min(Number(max ?? Infinity), value + step * direction));
+      setRaw(String(next));
+      prevValue.current = next;
+      onChange(next);
+    };
+    return (
+      <div className="number-stepper">
+        <button type="button" aria-label={`Zmniejsz: ${stepperLabel}`} disabled={props.disabled || props.readOnly || value <= Number(min ?? -Infinity)} onClick={() => adjust(-1)}>−</button>
+        {input}
+        <button type="button" aria-label={`Zwiększ: ${stepperLabel}`} disabled={props.disabled || props.readOnly || value >= Number(max ?? Infinity)} onClick={() => adjust(1)}>+</button>
+      </div>
     );
   },
 );

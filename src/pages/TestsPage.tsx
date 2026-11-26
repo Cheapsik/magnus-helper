@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ScrollText, Settings2, Target, Trash2 } from "lucide-react";
+import { Dices, ScrollText, Settings2, Target, Trash2 } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { type Card as CampaignCard, type CardKind, CARD_KINDS, CARD_KIND_LABELS, cardTitle, newId, readNumberRef } from "@/lib/cardSchema";
 import { type TestMode, type TestType } from "@/lib/campaignSystem";
@@ -32,7 +32,7 @@ const selectCls =
   "field w-full";
 
 function signed(n: number): string {
-  return n > 0 ? `+${n}` : String(n);
+  return n >= 0 ? `+${n}` : String(n);
 }
 
 /** How a difficulty step reads in the chip: a target number, or a modifier. */
@@ -141,211 +141,216 @@ export default function TestsPage() {
   };
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      <section>
-        <div className="mb-1.5 flex items-center justify-between">
-          <label className="field-label">Rodzaj testu</label>
-          <Link to="/settings?tab=testy" className="text-xs text-muted-foreground hover:text-foreground">
-            Edytuj rodzaje testów
-          </Link>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {testTypes.map((t) => (
-            <Button
-              key={t.id}
-              size="sm"
-              aria-pressed={t.id === testType.id} variant={t.id === testType.id ? "chosen" : "outline"}
-             
-              onClick={() => {
-                setTestTypeId(t.id);
-                setDifficultyId(undefined);
-                setSourceKey(undefined);
-              }}
-            >
-              {t.name.trim() || "Bez nazwy"}
-            </Button>
-          ))}
-        </div>
-        {issue && (
-          <p className="mt-1.5 text-xs text-destructive">
-            {issue}.{" "}
-            <Link to="/settings?tab=testy" className="underline">
-              Popraw w ustawieniach
+    <div className="test-workspace">
+      <div className="test-form space-y-5">
+        <section>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label className="field-label">Rodzaj testu</label>
+            <Link to="/settings?tab=testy" className="text-xs text-muted-foreground hover:text-foreground">
+              Edytuj rodzaje testów
             </Link>
-          </p>
-        )}
-      </section>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {testTypes.map((t) => (
+              <Button
+                key={t.id}
+                size="sm"
+                aria-pressed={t.id === testType.id} variant={t.id === testType.id ? "chosen" : "outline"}
 
-      <section className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <label className="field-label">Wartość</label>
-          <div className="flex gap-0.5 rounded-lg bg-muted p-0.5" role="tablist" aria-label="Źródło wartości">
-            {(
-              [
-                ["card", "Z karty"],
-                ["manual", "Wpisz ręcznie"],
-              ] as const
-            ).map(([mode, label]) => (
-              <button
-                key={mode}
-                type="button"
-                role="tab"
-                aria-selected={sourceMode === mode}
-                onClick={() => setSourceMode(mode)}
-                className={cn(
-                  "rounded-md px-2.5 py-1 text-xs transition-colors",
-                  sourceMode === mode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                )}
+                onClick={() => {
+                  setTestTypeId(t.id);
+                  setDifficultyId(undefined);
+                  setSourceKey(undefined);
+                }}
               >
-                {label}
-              </button>
+                {t.name.trim() || "Bez nazwy"}
+              </Button>
             ))}
           </div>
-        </div>
+          {issue && (
+            <p className="mt-1.5 text-xs text-destructive">
+              {issue}.{" "}
+              <Link to="/settings?tab=testy" className="underline">
+                Popraw w ustawieniach
+              </Link>
+            </p>
+          )}
+        </section>
 
-        {fromCard ? (
-          <div className="grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
-            <div className="flex gap-0.5 rounded-lg bg-muted p-0.5" role="tablist" aria-label="Typ karty">
-              {CARD_KINDS.map((k) => (
+        <section className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <label className="field-label">Wartość</label>
+            <div className="flex gap-0.5 rounded-lg bg-muted p-0.5" role="tablist" aria-label="Źródło wartości">
+              {(
+                [
+                  ["card", "Z karty"],
+                  ["manual", "Wpisz ręcznie"],
+                ] as const
+              ).map(([mode, label]) => (
                 <button
-                  key={k}
+                  key={mode}
                   type="button"
                   role="tab"
-                  aria-selected={k === kind}
-                  onClick={() => {
-                    setKind(k);
-                    setCardId(undefined);
-                    setSourceKey(undefined);
-                  }}
+                  aria-selected={sourceMode === mode}
+                  onClick={() => setSourceMode(mode)}
                   className={cn(
-                    "flex-1 rounded-md px-2.5 py-1.5 text-xs transition-colors",
-                    k === kind ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                    "rounded-md px-2.5 py-1 text-xs transition-colors",
+                    sourceMode === mode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {CARD_KIND_LABELS[k]}
+                  {label}
                 </button>
               ))}
             </div>
-            <select
-              className={selectCls}
-              value={card?.id ?? ""}
-              onChange={(e) => setCardId(e.target.value)}
-              disabled={cards.length === 0}
-              aria-label="Karta"
-            >
-              {cards.length === 0 && <option value="">Brak kart</option>}
-              {cards.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {cardTitle(c)}
-                </option>
-              ))}
-            </select>
-            <select
-              className={selectCls}
-              value={source ? refKey(source.ref) : ""}
-              onChange={(e) => setSourceKey(e.target.value)}
-              disabled={sources.length === 0}
-              aria-label="Pole karty"
-            >
-              {sources.length === 0 && <option value="">Brak pól dla tego testu</option>}
-              {sources.map((s) => (
-                <option key={refKey(s.ref)} value={refKey(s.ref)}>
-                  {s.label}
-                  {card ? ` (${readNumberRef(resolvedValues, s.ref)})` : ""}
-                </option>
-              ))}
-            </select>
-            {!cardReady && (
-              <p className="text-xs text-muted-foreground sm:col-span-3">
-                {cards.length === 0
-                  ? `Brak kart typu ${CARD_KIND_LABELS[kind]}. Wpisz wartość ręcznie albo dodaj kartę.`
-                  : "Ten test nie ma wskazanych pól dla tego typu karty. Wskaż je w ustawieniach rodzajów testów albo wpisz wartość ręcznie."}
-              </p>
-            )}
           </div>
-        ) : (
-          <NumberInput value={manualValue} onChange={setManualValue} className="h-12 text-center text-lg font-bold" aria-label="Wartość" />
+
+          {fromCard ? (
+            <div className="grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
+              <div className="flex gap-0.5 rounded-lg bg-muted p-0.5" role="tablist" aria-label="Typ karty">
+                {CARD_KINDS.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="tab"
+                    aria-selected={k === kind}
+                    onClick={() => {
+                      setKind(k);
+                      setCardId(undefined);
+                      setSourceKey(undefined);
+                    }}
+                    className={cn(
+                      "flex-1 rounded-md px-2.5 py-1.5 text-xs transition-colors",
+                      k === kind ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {CARD_KIND_LABELS[k]}
+                  </button>
+                ))}
+              </div>
+              <select
+                className={selectCls}
+                value={card?.id ?? ""}
+                onChange={(e) => setCardId(e.target.value)}
+                disabled={cards.length === 0}
+                aria-label="Karta"
+              >
+                {cards.length === 0 && <option value="">Brak kart</option>}
+                {cards.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {cardTitle(c)}
+                  </option>
+                ))}
+              </select>
+              <select
+                className={selectCls}
+                value={source ? refKey(source.ref) : ""}
+                onChange={(e) => setSourceKey(e.target.value)}
+                disabled={sources.length === 0}
+                aria-label="Pole karty"
+              >
+                {sources.length === 0 && <option value="">Brak pól dla tego testu</option>}
+                {sources.map((s) => (
+                  <option key={refKey(s.ref)} value={refKey(s.ref)}>
+                    {s.label}
+                    {card ? ` (${readNumberRef(resolvedValues, s.ref)})` : ""}
+                  </option>
+                ))}
+              </select>
+              {!cardReady && (
+                <p className="text-xs text-muted-foreground sm:col-span-3">
+                  {cards.length === 0
+                    ? `Brak kart typu ${CARD_KIND_LABELS[kind]}. Wpisz wartość ręcznie albo dodaj kartę.`
+                    : "Ten test nie ma wskazanych pól dla tego typu karty. Wskaż je w ustawieniach rodzajów testów albo wpisz wartość ręcznie."}
+                </p>
+              )}
+            </div>
+          ) : (
+            <NumberInput value={manualValue} onChange={setManualValue} stepperLabel="Wartość" className="h-12 text-center text-lg font-bold" aria-label="Wartość" />
+          )}
+        </section>
+
+        {testType.difficulties.length > 0 && (
+          <section>
+            <label className="field-label mb-1.5 block">Poziom trudności</label>
+            <div className="flex flex-wrap gap-1.5">
+              {testType.difficulties.map((d) => (
+                <Button
+                  key={d.id}
+                  size="sm"
+                  aria-pressed={difficulty?.id === d.id} variant={difficulty?.id === d.id ? "chosen" : "outline"}
+
+                  onClick={() => setDifficultyId(d.id)}
+                >
+                  {d.name} ({difficultyValueText(testType.mode, d.value)})
+                </Button>
+              ))}
+            </div>
+          </section>
         )}
-      </section>
 
-      {testType.difficulties.length > 0 && (
-        <section>
-          <label className="field-label mb-1.5 block">Poziom trudności</label>
-          <div className="flex flex-wrap gap-1.5">
-            {testType.difficulties.map((d) => (
-              <Button
-                key={d.id}
-                size="sm"
-                aria-pressed={difficulty?.id === d.id} variant={difficulty?.id === d.id ? "chosen" : "outline"}
-               
-                onClick={() => setDifficultyId(d.id)}
-              >
-                {d.name} ({difficultyValueText(testType.mode, d.value)})
-              </Button>
-            ))}
+        <div className="space-y-3">
+          <div>
+            <label className="mb-1 block text-xs text-muted-foreground">Dodatkowy modyfikator</label>
+            <NumberInput value={modifier} onChange={setModifier} aria-label="Dodatkowy modyfikator" stepperLabel="Dodatkowy modyfikator" className="h-12 text-center text-lg font-bold" />
           </div>
-        </section>
-      )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="mb-1 block text-xs text-muted-foreground">Dodatkowy modyfikator</label>
-          <NumberInput value={modifier} onChange={setModifier} className="h-12 text-center text-lg font-bold" />
         </div>
-        <Card className="border-primary/30">
-          <CardContent className="flex h-full flex-col justify-center p-2 text-center">
-            <div className="text-xs text-muted-foreground">{stakes.label}</div>
-            <div className="text-xl font-bold text-primary">{stakes.text}</div>
-          </CardContent>
-        </Card>
+
+        {(testType.mode === "rollUnder" || testType.mode === "rollOver") && (
+          <section>
+            <label className="field-label mb-1.5 block">Tryb rzutu</label>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ["normal", "Normalny"],
+                  ["advantage", "Przewaga (2×, lepszy)"],
+                  ["disadvantage", "Utrudnienie (2×, gorszy)"],
+                ] as const
+              ).map(([mode, label]) => (
+                <Button
+                  key={mode}
+                  size="sm"
+                  aria-pressed={rollMode === mode} variant={rollMode === mode ? "chosen" : "outline"}
+
+                  onClick={() => setRollMode(mode)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <Button size="lg" onClick={roll} disabled={!canRoll} className="brass-action h-12 w-full font-display text-lg">
+          <Dices className="h-5 w-5" /> Rzuć
+        </Button>
+
       </div>
+      <div className="test-ledger mt-5 space-y-4 lg:mt-0">
+        <section className="test-stakes">
+          <div>
+            <p className="field-label">{stakes.label}</p>
+            <p className="test-formula">{stakes.text}</p>
+          </div>
+        </section>
+        {result && <OutcomeCard key={result.id} entry={result} />}
 
-      {(testType.mode === "rollUnder" || testType.mode === "rollOver") && (
-        <section>
-          <label className="field-label mb-1.5 block">Tryb rzutu</label>
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                ["normal", "Normalny"],
-                ["advantage", "Przewaga (2×, lepszy)"],
-                ["disadvantage", "Utrudnienie (2×, gorszy)"],
-              ] as const
-            ).map(([mode, label]) => (
-              <Button
-                key={mode}
-                size="sm"
-                aria-pressed={rollMode === mode} variant={rollMode === mode ? "chosen" : "outline"}
-               
-                onClick={() => setRollMode(mode)}
-              >
-                {label}
+        {history.length > 0 && (
+          <section className="test-history">
+            <div className="mb-2 flex items-center justify-between">
+              <label className="field-label">Ostatnie testy</label>
+              <Button size="sm" variant="ghost" className="gap-1 text-muted-foreground" onClick={clearHistory}>
+                <Trash2 className="h-3 w-3" /> Wyczyść
               </Button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <Button size="lg" onClick={roll} disabled={!canRoll} className="brass-action h-12 w-full max-w-lg font-display text-lg">
-        <Target className="h-5 w-5" /> Rzuć
-      </Button>
-
-      {result && <OutcomeCard key={result.id} entry={result} />}
-
-      {history.length > 0 && (
-        <section>
-          <div className="mb-2 flex items-center justify-between">
-            <label className="field-label">Ostatnie testy</label>
-            <Button size="sm" variant="ghost" className="gap-1 text-muted-foreground" onClick={clearHistory}>
-              <Trash2 className="h-3 w-3" /> Wyczyść
-            </Button>
-          </div>
-          <div className="max-h-[28rem] space-y-1 overflow-y-auto">
-            {history.map((entry) => (
-              <HistoryRow key={entry.id} entry={entry} />
-            ))}
-          </div>
-        </section>
-      )}
+            </div>
+            <div className="max-h-[28rem] space-y-1 overflow-y-auto">
+              {history.map((entry) => (
+                <HistoryRow key={entry.id} entry={entry} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

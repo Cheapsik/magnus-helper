@@ -35,7 +35,7 @@ export function CombatTurnBar({
       : "—";
 
   return (
-    <div className="flex items-stretch gap-2 rounded-lg border border-border bg-card p-1.5">
+    <div className="combat-turnbar flex items-stretch gap-2 rounded-lg border border-border bg-card p-1.5">
       <Button size="icon"
         type="button"
         variant="ghost"
@@ -51,7 +51,7 @@ export function CombatTurnBar({
       <div className="flex min-w-0 flex-1 items-center justify-center gap-2 border-x border-border/60 px-2">
         <div className="flex items-baseline gap-1.5 whitespace-nowrap">
           <span className="field-label">Runda</span>
-          <span className="font-mono text-xl font-bold leading-none text-primary">{combatRound}</span>
+          <span className="font-display tabular-nums text-2xl font-bold leading-none text-primary">{combatRound}</span>
           <span className="text-xs text-muted-foreground">· tura {turnLabel}</span>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">

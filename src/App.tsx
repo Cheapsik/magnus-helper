@@ -56,9 +56,12 @@ import { setPendingInvite, useAppRole, useMemberships, usePendingInvite } from "
 import { useAuth } from "@/context/AuthContext";
 
 function ProtectedApp() {
+  const { pathname } = useLocation();
   return (
     <AuthGuard>
-      <CampaignGate />
+      <div className={pathname === "/" ? "contents" : "campaign-interior contents"}>
+        <CampaignGate />
+      </div>
     </AuthGuard>
   );
 }

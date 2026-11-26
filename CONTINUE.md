@@ -55,3 +55,5 @@ Stan: `tsc` 0 błędów, testy 149/149 (w tym „IP guard”), `vite build` OK, 
 ## Redesign wnętrza — stan wyjściowy
 
 Zrzuty przed zmianami (1440 i 390 px) zapisano poza repozytorium w `~/Documents/Codex/2026-11-27/wej/work/przed/`.
+
+Desktop (1920 × 1080): styl kampanii definiuje `src/campaign-desktop.css`. Główne akcje mają mosiężną fakturę, wybrane opcje wariant `chosen`. Widok Testy rozdziela konfigurację i wynik, a ustawienia rozdzielają kampanie i dane. Motyw korzysta ze znacznika na chronionych trasach poza Startem, także dla okien renderowanych w portalach.

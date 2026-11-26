@@ -103,13 +103,13 @@ export default function DataManager() {
   };
 
   const dataBtn = cn(
-    "flex w-full items-center justify-center gap-2 rounded-md border border-border bg-white/[0.02] px-4 py-3 text-sm text-foreground transition-[background,border-color] duration-200 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]",
+    "control-outline flex w-full items-center justify-center gap-2 rounded-md border border-border bg-white/[0.02] px-4 py-3 text-sm text-foreground transition-[background,border-color] duration-200 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]",
     "hover:border-white/[0.13] hover:bg-muted/80",
   );
 
   const dangerBtn = cn(
     dataBtn,
-    "border-destructive/30 text-destructive hover:bg-destructive/10 hover:border-destructive/40",
+    "control-destructive border-destructive/30 text-destructive hover:bg-destructive/10 hover:border-destructive/40",
   );
 
   return (

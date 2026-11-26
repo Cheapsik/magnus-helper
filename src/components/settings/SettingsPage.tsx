@@ -36,9 +36,11 @@ export default function SettingsPage() {
           </TabsTrigger>
         ))}
       </TabsList>
-      <TabsContent value="kampanie" className="space-y-6">
-        <RoleSwitch />
-        <CampaignManager />
+      <TabsContent value="kampanie" className="campaign-settings space-y-6 lg:space-y-0">
+        <div className="space-y-6">
+          <RoleSwitch />
+          <CampaignManager />
+        </div>
         <DataManager />
       </TabsContent>
       <TabsContent value="karty">

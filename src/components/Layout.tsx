@@ -580,7 +580,7 @@ function PageFrame({ title, children }: { title: string; children: ReactNode }) 
 
   return (
     <div className="mx-auto w-full max-w-[86rem]">
-      <header className="pb-4 pt-8">
+      <header className="campaign-masthead pb-4 pt-8">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
           <div className="flex items-baseline gap-2">
             <h1 className="font-display text-[length:--fs-title] font-medium leading-none tracking-[-0.01em]">
