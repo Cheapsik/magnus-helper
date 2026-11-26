@@ -154,7 +154,7 @@ export default function TestsPage() {
             <Button
               key={t.id}
               size="sm"
-              variant={t.id === testType.id ? "default" : "outline"}
+              aria-pressed={t.id === testType.id} variant={t.id === testType.id ? "chosen" : "outline"}
              
               onClick={() => {
                 setTestTypeId(t.id);
@@ -276,7 +276,7 @@ export default function TestsPage() {
               <Button
                 key={d.id}
                 size="sm"
-                variant={difficulty?.id === d.id ? "default" : "outline"}
+                aria-pressed={difficulty?.id === d.id} variant={difficulty?.id === d.id ? "chosen" : "outline"}
                
                 onClick={() => setDifficultyId(d.id)}
               >
@@ -314,7 +314,7 @@ export default function TestsPage() {
               <Button
                 key={mode}
                 size="sm"
-                variant={rollMode === mode ? "default" : "outline"}
+                aria-pressed={rollMode === mode} variant={rollMode === mode ? "chosen" : "outline"}
                
                 onClick={() => setRollMode(mode)}
               >

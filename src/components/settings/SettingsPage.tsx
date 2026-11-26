@@ -70,13 +70,13 @@ function RoleSwitch() {
     <section className="space-y-2">
       <h2 className="text-sm font-medium">Tryb aplikacji</h2>
       <div className="flex gap-2">
-        <Button variant={role === null ? "default" : "outline"} size="sm" onClick={() => setRole(null)}>
+        <Button aria-pressed={role === null} variant={role === null ? "chosen" : "outline"} size="sm" onClick={() => setRole(null)}>
           Automatycznie
         </Button>
-        <Button variant={role === "gm" ? "default" : "outline"} size="sm" onClick={() => setRole("gm")}>
+        <Button aria-pressed={role === "gm"} variant={role === "gm" ? "chosen" : "outline"} size="sm" onClick={() => setRole("gm")}>
           Mistrz gry
         </Button>
-        <Button variant={role === "player" ? "default" : "outline"} size="sm" onClick={() => setRole("player")}>
+        <Button aria-pressed={role === "player"} variant={role === "player" ? "chosen" : "outline"} size="sm" onClick={() => setRole("player")}>
           Gracz
         </Button>
       </div>

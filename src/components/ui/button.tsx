@@ -10,11 +10,12 @@ const buttonVariants = cva(
     variants: {
       variant: {
         // Struck metal: the top edge catches the light (index.css, rule 1).
-        default: "bg-primary font-semibold text-primary-foreground shadow-[inset_0_1px_0_hsl(45_90%_88%/0.4)] hover:bg-primary/90",
-        destructive: "bg-destructive font-semibold text-destructive-foreground shadow-[inset_0_1px_0_hsl(0_0%_100%/0.2)] hover:bg-destructive/90",
-        outline: "border border-input bg-transparent text-foreground hover:border-primary/50 hover:bg-secondary",
-        secondary: "border border-border bg-secondary text-foreground shadow-[inset_0_1px_0_hsl(var(--lit-edge)/0.06)] hover:bg-accent",
-        ghost: "text-muted-foreground hover:bg-secondary hover:text-foreground",
+        default: "control-default bg-primary font-semibold text-primary-foreground shadow-[inset_0_1px_0_hsl(45_90%_88%/0.4)] hover:bg-primary/90",
+        destructive: "control-destructive bg-destructive font-semibold text-destructive-foreground shadow-[inset_0_1px_0_hsl(0_0%_100%/0.2)] hover:bg-destructive/90",
+        chosen: "control-chosen border border-input bg-primary text-primary-foreground",
+        outline: "control-outline border border-input bg-transparent text-foreground hover:border-primary/50 hover:bg-secondary",
+        secondary: "control-secondary border border-border bg-secondary text-foreground shadow-[inset_0_1px_0_hsl(var(--lit-edge)/0.06)] hover:bg-accent",
+        ghost: "control-ghost text-muted-foreground hover:bg-secondary hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

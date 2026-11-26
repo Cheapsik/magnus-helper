@@ -129,7 +129,7 @@ export function MapToolbar({ onAutoLayout }: MapToolbarProps) {
           </Button>
           <Button
             size="sm"
-            variant={sessionMode ? "default" : "outline"}
+            aria-pressed={sessionMode} variant={sessionMode ? "chosen" : "outline"}
             onClick={() => setSessionMode((v) => !v)}
            
           >
@@ -146,7 +146,7 @@ export function MapToolbar({ onAutoLayout }: MapToolbarProps) {
             <>
               <Button
                 size="sm"
-                variant={showFilters ? "default" : "outline"}
+                aria-pressed={showFilters} variant={showFilters ? "chosen" : "outline"}
                 onClick={() => setShowFilters((v) => !v)}
                
               >
@@ -155,7 +155,7 @@ export function MapToolbar({ onAutoLayout }: MapToolbarProps) {
               </Button>
               <Button
                 size="sm"
-                variant={showLegend ? "default" : "outline"}
+                aria-pressed={showLegend} variant={showLegend ? "chosen" : "outline"}
                 onClick={() => setShowLegend((v) => !v)}
                
               >
@@ -168,7 +168,7 @@ export function MapToolbar({ onAutoLayout }: MapToolbarProps) {
               </Button>
               <Button
                 size="sm"
-                variant={showSessions ? "default" : "outline"}
+                aria-pressed={showSessions} variant={showSessions ? "chosen" : "outline"}
                 onClick={() => setShowSessions((v) => !v)}
                
               >
@@ -177,7 +177,7 @@ export function MapToolbar({ onAutoLayout }: MapToolbarProps) {
               </Button>
               <Button
                 size="sm"
-                variant={showTimeline ? "default" : "outline"}
+                aria-pressed={showTimeline} variant={showTimeline ? "chosen" : "outline"}
                 onClick={() => setShowTimeline((v) => !v)}
                
               >

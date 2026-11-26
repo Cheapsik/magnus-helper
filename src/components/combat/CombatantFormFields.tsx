@@ -70,7 +70,7 @@ export function CombatantFormFields({
           <Button
             type="button"
             size="sm"
-            variant={!d.isEnemy ? "default" : "outline"}
+            aria-pressed={!d.isEnemy} variant={!d.isEnemy ? "chosen" : "outline"}
             className="px-2"
             role="radio"
             aria-checked={!d.isEnemy}

@@ -179,7 +179,7 @@ export default function MapsPage() {
           <ArrowLeft className="h-4 w-4" />{parent ? parent.name : "Mapy"}
         </Button>
         <h2 className="flex-1 truncate font-semibold">{current.name}</h2>
-        <Button size="sm" variant={addMode ? "default" : "outline"} className="gap-1" onClick={() => setAddMode((v) => !v)}>
+        <Button size="sm" aria-pressed={addMode} variant={addMode ? "chosen" : "outline"} className="gap-1" onClick={() => setAddMode((v) => !v)}>
           <MapPinPlus className="h-3.5 w-3.5" />{addMode ? "Kliknij na mapie…" : "Dodaj pinezkę"}
         </Button>
         <Button

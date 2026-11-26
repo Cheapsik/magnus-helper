@@ -151,7 +151,7 @@ export default function CheatSheetsPage() {
 
       <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
         {allCategories.map((cat) => (
-          <Button key={cat} size="sm" variant={activeCategory === cat ? "default" : "outline"} className="shrink-0" onClick={() => setActiveCategory(cat)}>
+          <Button key={cat} size="sm" aria-pressed={activeCategory === cat} variant={activeCategory === cat ? "chosen" : "outline"} className="shrink-0" onClick={() => setActiveCategory(cat)}>
             {cat}
           </Button>
         ))}

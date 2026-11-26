@@ -59,7 +59,7 @@ export function ClockEditor({
             <Label htmlFor="clock-segments">Segmenty ({MIN_SEGMENTS}–{MAX_SEGMENTS})</Label>
             <div className="flex flex-wrap gap-2">
               {SEGMENT_PRESETS.map((n) => (
-                <Button key={n} type="button" size="sm" variant={draft.segments === n ? "default" : "outline"} onClick={() => set({ segments: n })}>
+                <Button key={n} type="button" size="sm" aria-pressed={draft.segments === n} variant={draft.segments === n ? "chosen" : "outline"} onClick={() => set({ segments: n })}>
                   {n}
                 </Button>
               ))}

@@ -328,7 +328,7 @@ export default function LootGeneratorPage() {
 
       <div className="flex flex-wrap gap-1.5">
         {(["generate", "ranks", "items"] as const).map((t) => (
-          <Button key={t} size="sm" variant={tab === t ? "default" : "outline"} className="flex-1 min-w-[4.25rem]" onClick={() => setTab(t)}>
+          <Button key={t} size="sm" aria-pressed={tab === t} variant={tab === t ? "chosen" : "outline"} className="flex-1 min-w-[4.25rem]" onClick={() => setTab(t)}>
             {t === "generate" ? "Generuj" : t === "ranks" ? "Rangi" : "Przedmioty"}
           </Button>
         ))}

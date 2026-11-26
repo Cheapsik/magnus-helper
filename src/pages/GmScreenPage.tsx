@@ -45,7 +45,7 @@ export default function GmScreenPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="lg" variant={editing ? "default" : "outline"} onClick={() => { setEditing((e) => !e); setPicking(false); }}>
+        <Button size="lg" aria-pressed={editing} variant={editing ? "chosen" : "outline"} onClick={() => { setEditing((e) => !e); setPicking(false); }}>
           {editing ? <Check className="mr-2 h-5 w-5" /> : <Pencil className="mr-2 h-5 w-5" />}
           {editing ? "Gotowe" : "Edytuj układ"}
         </Button>

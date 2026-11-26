@@ -65,7 +65,7 @@ export function DetailPanel() {
             {editingNode && (
               <Button
                 size="sm"
-                variant={editingNode.pinned ? "default" : "outline"}
+                aria-pressed={editingNode.pinned} variant={editingNode.pinned ? "chosen" : "outline"}
                 onClick={() => handleTogglePin(editingNode.id)}
                 className="px-2"
               >
