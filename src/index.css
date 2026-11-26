@@ -171,11 +171,12 @@
     background-repeat: no-repeat;
   }
   .brass-action {
-    background-image:
-      linear-gradient(177deg, transparent 24%, hsl(var(--brass-glint) / .18) 24.45%, transparent 25%, transparent 68%, hsl(var(--brass-cut) / .13) 68.6%, transparent 69%),
-      linear-gradient(2deg, transparent 18%, hsl(var(--brass-glint) / .24) 18.6%, transparent 19%, transparent 84%, hsl(var(--brass-glint) / .18) 84.6%, transparent 85%),
-      linear-gradient(106deg, hsl(var(--brass-edge)), hsl(var(--brass-body)) 16%, hsl(var(--brass-light)) 43%, hsl(var(--brass-body)) 71%, hsl(var(--brass-edge)));
-    box-shadow: inset 0 1px hsl(var(--brass-glint) / .83), inset 0 -2px hsl(var(--brass-cut) / .47), 0 2px 4px hsl(var(--background) / .55);
+    --brass-ink: 32 52% 6%;
+    color: hsl(var(--brass-ink));
+    background-image: url("/assets/worn-brass.webp");
+    background-size: 100% 100%;
+    border-color: hsl(var(--brass-edge));
+    box-shadow: inset 0 1px hsl(var(--brass-glint) / .44), inset 0 -1px hsl(var(--brass-cut) / .55);
   }
   .brass-choice {
     background-image: linear-gradient(104deg, hsl(var(--brass-body)), hsl(var(--brass-light) / .35) 53%, hsl(var(--brass-body)));
