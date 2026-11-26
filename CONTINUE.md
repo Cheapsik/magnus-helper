@@ -51,3 +51,7 @@ Stan: `tsc` 0 błędów, testy 149/149 (w tym „IP guard”), `vite build` OK, 
 - Gałąź `chore/ip-cleanup-p0` (commit `e5cb367`, od `main`) usuwa treści WFRP z `main`; czeka na decyzję o pushu/merge'u.
 - Przy pierwszym uruchomieniu nowej wersji dane w przeglądarce są czyszczone (ADR 0008).
 - Atak: `vsDefense` podstawia pole obrony celu w miejsce wartości stopnia trudności; `opposed` wymaga sukcesu atakującego i wyższego wyniku (margines / suma / sukcesy zależnie od trybu).
+
+## Redesign wnętrza — stan wyjściowy
+
+Zrzuty przed zmianami (1440 i 390 px) zapisano poza repozytorium w `~/Documents/Codex/2026-11-27/wej/work/przed/`.
