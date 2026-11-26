@@ -325,7 +325,7 @@ export default function TestsPage() {
         </section>
       )}
 
-      <Button size="lg" onClick={roll} disabled={!canRoll} className="min-w-40">
+      <Button size="lg" onClick={roll} disabled={!canRoll} className="brass-action h-12 w-full max-w-lg font-display text-lg">
         <Target className="h-5 w-5" /> Rzuć
       </Button>
 

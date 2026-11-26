@@ -156,6 +156,38 @@
 }
 
 @layer components {
+  /* The brushed face catches light across the grain; the bevel stays fixed. */
+  .brass-action,
+  .brass-choice {
+    --brass-ink: 27 40% 8%;
+    --brass-light: 43 56% 74%;
+    --brass-body: 37 47% 58%;
+    --brass-edge: 34 42% 49%;
+    --brass-glint: 48 82% 89%;
+    --brass-cut: 29 45% 22%;
+    color: hsl(var(--brass-ink));
+    border: 1px solid hsl(var(--brass-edge));
+    background-color: hsl(var(--brass-body));
+    background-repeat: no-repeat;
+  }
+  .brass-action {
+    background-image:
+      linear-gradient(177deg, transparent 24%, hsl(var(--brass-glint) / .18) 24.45%, transparent 25%, transparent 68%, hsl(var(--brass-cut) / .13) 68.6%, transparent 69%),
+      linear-gradient(2deg, transparent 18%, hsl(var(--brass-glint) / .24) 18.6%, transparent 19%, transparent 84%, hsl(var(--brass-glint) / .18) 84.6%, transparent 85%),
+      linear-gradient(106deg, hsl(var(--brass-edge)), hsl(var(--brass-body)) 16%, hsl(var(--brass-light)) 43%, hsl(var(--brass-body)) 71%, hsl(var(--brass-edge)));
+    box-shadow: inset 0 1px hsl(var(--brass-glint) / .83), inset 0 -2px hsl(var(--brass-cut) / .47), 0 2px 4px hsl(var(--background) / .55);
+  }
+  .brass-choice {
+    background-image: linear-gradient(104deg, hsl(var(--brass-body)), hsl(var(--brass-light) / .35) 53%, hsl(var(--brass-body)));
+  }
+  :is(.brass-action, .brass-choice):hover:enabled { filter: brightness(1.07); }
+  :is(.brass-action, .brass-choice):focus-visible { outline: 2px solid hsl(var(--rim-strong)); outline-offset: 3px; }
+  .brass-action:active:enabled { box-shadow: inset 0 2px 3px hsl(var(--brass-cut) / .44); }
+  :is(.brass-action, .brass-choice):disabled { filter: saturate(.35); }
+  @media (prefers-reduced-motion: no-preference) {
+    .brass-action:active:enabled { transform: translateY(1px); }
+  }
+
   /**
    * A surface that sits above the page. Lit on its top edge and nowhere else,
    * which is why nothing in this product casts a shadow.
