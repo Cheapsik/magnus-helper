@@ -54,16 +54,12 @@
   & button[aria-pressed="true"]:not([class*="control-"]) { outline: 1px solid hsl(var(--rim)); outline-offset: -1px; }
 }
 
-/* Desktop layout touches on the campaign interior (not the Start page). */
+/* Desktop: control size and rounding, and the sidebar finish. */
 @media (min-width: 1024px) {
-  body:has(.campaign-interior) {
+  :root {
     --radius: .375rem;
     --h-control: 2.5rem;
-    --fs-title: clamp(2.5rem, 2.7vw, 3.25rem);
     scrollbar-color: hsl(var(--rim)) hsl(var(--background));
-  }
-  .campaign-interior main {
-    background-image: linear-gradient(180deg, hsl(var(--card) / .42), transparent 24rem);
   }
   aside nav { padding-inline: .75rem; }
   aside nav a { border: 1px solid transparent; }
@@ -75,49 +71,4 @@
   }
   aside nav a[aria-current="page"]::before { display: none; }
   aside nav button.font-caps { margin-block: .5rem .2rem; color: hsl(var(--rim-strong)); }
-  .campaign-interior .campaign-masthead {
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    align-content: center;
-    min-height: 8.25rem;
-    padding: 1.75rem 2rem;
-    margin-top: 1.5rem;
-    border: 1px solid hsl(var(--rim-quiet));
-    border-radius: var(--radius);
-    background: hsl(var(--card));
-  }
-  .campaign-interior .campaign-masthead::before {
-    position: absolute;
-    content: "";
-    z-index: -1;
-    inset: 0;
-    border-radius: inherit;
-    background: linear-gradient(90deg, hsl(var(--card)) 8%, hsl(var(--card) / .94) 35%, hsl(var(--background) / .65) 70%, hsl(var(--background) / .48)), url("/assets/images/auth-desktop.jpg") center 63% / cover;
-  }
-  .campaign-interior .campaign-masthead + hr { display: none; }
-  .campaign-interior .animate-fade-in { animation: none; }
-  .campaign-settings[data-state="active"] {
-    display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
-    gap: 1.5rem;
-    align-items: start;
-  }
-  .campaign-settings > section, .campaign-settings > div > section {
-    padding: 1.5rem;
-    background: hsl(var(--card));
-    border: 1px solid hsl(var(--rim-quiet));
-    border-radius: var(--radius);
-  }
-  .campaign-settings > section { margin: 0; }
-  .campaign-settings section h2 { font: 500 1.4rem/1.25 Alegreya, Georgia, serif; color: hsl(var(--foreground)); }
-  .campaign-settings section > p { max-width: 65ch; }
-  .campaign-settings section > div > button[type="button"].w-full:not(.control-destructive) { justify-content: start; border-color: hsl(var(--rim-quiet)); }
-  .campaign-interior .combat-turnbar {
-    align-items: center;
-    padding: .85rem;
-    border-color: hsl(var(--rim));
-    border-top-color: hsl(var(--rim-strong) / .7);
-    background: linear-gradient(105deg, hsl(var(--bronze)), hsl(var(--card)) 58%);
-  }
 }

@@ -59,7 +59,7 @@ Zrzuty przed zmianami (1440 i 390 px) zapisano poza repozytorium w `~/Documents/
 Wykończenie kontrolek (plan: `UI_CONTROLS_PLAN.md`, prompt: `UI_CONTROLS_PROMPT.md`):
 
 - Kolory ramek i mosiądzu są w `:root` w `src/index.css` (`--rim`, `--rim-quiet`, `--rim-strong`, `--etch`, `--bronze`, `--ember`). Mosiądz ma jedną implementację: `.brass-action` (wariant `default` przycisku) i `.brass-choice` (wariant `chosen`), z teksturą `public/assets/worn-brass.webp`.
-- `src/campaign-desktop.css`: wygląd kontrolek, zakładek, pól, odznak i okien obowiązuje na każdej trasie i szerokości (`:root body`, także w portalach). Blok `@media (min-width: 1024px)` zawiera tylko dodatki desktopowe: menu boczne, nagłówek strony z grafiką, układ Ustawień w dwóch kolumnach, pasek tury w trackerze.
+- `src/campaign-desktop.css`: wygląd kontrolek, zakładek, pól, odznak i okien obowiązuje na każdej trasie i szerokości (`:root body`, także w portalach). Blok `@media (min-width: 1024px)` ustawia tylko zaokrąglenie i wysokość kontrolek oraz wygląd menu bocznego. Dodatki układu spoza planu (nagłówek strony z grafiką, Ustawienia w dwóch kolumnach, gradient paska tury, wyłączona animacja treści, znacznik `campaign-interior`) zostały usunięte.
 - Wybrane opcje w grupach używają `variant="chosen"` i `aria-pressed`; przełączniki segmentowe to `role="tablist"` / `role="tab"` z `aria-selected`.
 - Przeróbka układu strony Testy została cofnięta (`65667fe`); strona ma układ z `987bc4c`.
 - Kontrast: ciemny tekst na mosiądzu ≥ 4.75:1 w najciemniejszym punkcie tekstury.
