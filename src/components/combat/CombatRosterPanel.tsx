@@ -62,11 +62,13 @@ export function CombatRosterPanel({ kinds, setCombatants, dragKey, onDragStart, 
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
       {kinds.length > 1 && (
-        <div className="flex shrink-0 gap-1 border-b border-border px-2 pb-2 pt-2">
+        <div className="mx-2 mt-2 flex shrink-0 gap-1 p-0.5" role="tablist" aria-label="Rodzaj kart">
           {kinds.map((k) => (
             <button
               key={k}
               type="button"
+              role="tab"
+              aria-selected={kind === k}
               onClick={() => setKind(k)}
               className={cn(
                 "flex-1 rounded-md py-1.5 text-[12px] font-semibold transition-colors",
