@@ -11,8 +11,6 @@
 .number-stepper > button { color: hsl(var(--rim-strong)); font-size: 1.25rem; }
 .number-stepper > button:hover:enabled { background: hsl(var(--accent)); }
 .number-stepper:focus-within { outline: 1px solid hsl(var(--rim-strong)); }
-.test-stakes { padding: 1rem; background: hsl(var(--card)); }
-.test-formula { font: 500 2rem/1.1 Alegreya, Georgia, serif; }
 
 @media (min-width: 1024px) {
   body:has(.campaign-interior) {
@@ -138,33 +136,4 @@
     border-top-color: hsl(var(--rim-strong) / .7);
     background: linear-gradient(105deg, hsl(var(--bronze)), hsl(var(--card)) 58%);
   }
-  .test-workspace {
-    display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(18rem, .88fr);
-    gap: clamp(1rem, 1.8vw, 2rem);
-    align-items: start;
-  }
-  .test-workspace > .test-ledger { margin: 0; position: sticky; top: 1rem; }
-  .test-form, .test-history, .test-stakes {
-    border: 1px solid hsl(var(--rim-quiet));
-    border-radius: var(--radius);
-    background-color: hsl(var(--card));
-  }
-  .test-form, .test-history { padding: clamp(1rem, 1.6vw, 1.65rem); }
-  .test-form > section + section, .test-form > section + div {
-    border-top: 1px solid hsl(var(--border));
-    padding-top: 1rem;
-  }
-  .test-form .field-label, .test-history .field-label { color: hsl(var(--foreground)); }
-  .test-stakes {
-    display: flex;
-    align-items: end;
-    min-height: clamp(15rem, 17vw, 21rem);
-    padding: 1.65rem;
-    background-image: linear-gradient(0deg, hsl(var(--background)) 2%, hsl(var(--background) / .82) 22%, transparent 75%), url("/assets/test-die.webp");
-    background-size: cover;
-    background-position: center 45%;
-  }
-  .test-stakes .field-label { color: hsl(var(--foreground)); }
-  .test-formula { margin-top: .3rem; color: hsl(var(--rim-strong)); font-size: clamp(2.3rem, 3.3vw, 4rem); overflow-wrap: anywhere; }
 }
