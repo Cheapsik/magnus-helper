@@ -290,7 +290,7 @@ export default function TestsPage() {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="mb-1 block text-xs text-muted-foreground">Dodatkowy modyfikator</label>
-          <NumberInput value={modifier} onChange={setModifier} className="h-12 text-center text-lg font-bold" />
+          <NumberInput value={modifier} onChange={setModifier} stepperLabel="dodatkowy modyfikator" className="h-12 text-center text-lg font-bold" />
         </div>
         <Card className="border-primary/30">
           <CardContent className="flex h-full flex-col justify-center p-2 text-center">

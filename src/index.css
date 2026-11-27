@@ -23,14 +23,20 @@
   :root {
     /* Surfaces, darkest to lightest. */
     --background: 28 16% 6%;
-    --card: 28 14% 9%;
-    --popover: 28 13% 11%;
+    --card: 29 16% 10%;
+    --popover: 29 15% 10%;
     --secondary: 28 12% 13%;
     --muted: 28 10% 15%;
     --accent: 28 11% 18%;
     --border: 28 10% 18%;
-    --rim: 36 25% 31%;
-    --rim-strong: 39 48% 62%;
+    /* Gilt rims on controls and cards; --border stays for quiet dividers. */
+    --rim: 35 25% 34%;
+    --rim-quiet: 34 18% 24%;
+    --rim-strong: 39 53% 66%;
+    /* Engraved highlight, bronze fill for chosen dark items, ember text for danger. */
+    --etch: 39 64% 74%;
+    --bronze: 34 31% 16%;
+    --ember: 6 64% 73%;
     --input: 28 10% 23%;
 
     --foreground: 38 28% 91%;
@@ -174,7 +180,8 @@
     --brass-ink: 32 52% 6%;
     color: hsl(var(--brass-ink));
     background-image: url("/assets/worn-brass.webp");
-    background-size: 100% 100%;
+    background-size: cover;
+    background-position: center;
     border-color: hsl(var(--brass-edge));
     box-shadow: inset 0 1px hsl(var(--brass-glint) / .44), inset 0 -1px hsl(var(--brass-cut) / .55);
   }

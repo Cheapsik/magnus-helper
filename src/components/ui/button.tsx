@@ -9,10 +9,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Struck metal: the top edge catches the light (index.css, rule 1).
-        default: "control-default bg-primary font-semibold text-primary-foreground shadow-[inset_0_1px_0_hsl(45_90%_88%/0.4)] hover:bg-primary/90",
+        // Worn brass for the main action, matte gold for a chosen option (index.css).
+        default: "control-default brass-action font-semibold",
         destructive: "control-destructive bg-destructive font-semibold text-destructive-foreground shadow-[inset_0_1px_0_hsl(0_0%_100%/0.2)] hover:bg-destructive/90",
-        chosen: "control-chosen border border-input bg-primary text-primary-foreground",
+        chosen: "control-chosen brass-choice font-semibold",
         outline: "control-outline border border-input bg-transparent text-foreground hover:border-primary/50 hover:bg-secondary",
         secondary: "control-secondary border border-border bg-secondary text-foreground shadow-[inset_0_1px_0_hsl(var(--lit-edge)/0.06)] hover:bg-accent",
         ghost: "control-ghost text-muted-foreground hover:bg-secondary hover:text-foreground",

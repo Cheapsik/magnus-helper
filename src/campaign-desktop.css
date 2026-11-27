@@ -1,4 +1,5 @@
-/* Portals live under body. The authenticated route marker also scopes their finish. */
+/* Portals live under body, so the control finish is scoped to body: every route, every width.
+   `:root body` keeps it above single-class Tailwind utilities, hover states included. */
 .number-stepper {
   display: grid;
   grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
@@ -12,16 +13,50 @@
 .number-stepper > button:hover:enabled { background: hsl(var(--accent)); }
 .number-stepper:focus-within { outline: 1px solid hsl(var(--rim-strong)); }
 
+:root body {
+  & .control-outline, & .control-secondary {
+    background: hsl(var(--background) / .84);
+    border-color: hsl(var(--rim));
+    color: hsl(var(--foreground));
+  }
+  & .control-secondary { background: hsl(var(--secondary)); }
+  & :is(.control-outline, .control-secondary):hover:not(:disabled) { background: hsl(var(--bronze)); border-color: hsl(var(--rim-strong)); }
+  & .control-ghost:hover { background: hsl(var(--secondary)); color: hsl(var(--rim-strong)); }
+  & .control-destructive { background: hsl(var(--destructive) / .08); border: 1px solid hsl(var(--destructive) / .65); color: hsl(var(--ember)); box-shadow: none; }
+  & [role="alertdialog"] .control-destructive { background: hsl(355 58% 38%); color: hsl(var(--foreground)); }
+  & :is(.surface.border-border, .panel, .panel-raised) {
+    border: 1px solid hsl(var(--rim-quiet));
+    box-shadow: 0 3px 10px hsl(var(--background) / .22);
+  }
+  & .surface::before { --lit-edge-strength: .18; }
+  & :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper] > .bg-popover) {
+    background-color: hsl(var(--popover));
+    border-color: hsl(var(--rim));
+    box-shadow: 0 12px 36px hsl(var(--background) / .7), inset 0 1px hsl(var(--etch) / .14);
+  }
+  & [role="tablist"] { border: 1px solid hsl(var(--rim-quiet)); border-radius: var(--radius); background: hsl(var(--background)); }
+  & [role="tablist"] [role="tab"] { border: 1px solid transparent; }
+  & [role="tab"][aria-selected="true"] {
+    background: hsl(var(--bronze)); border-color: hsl(var(--rim)); color: hsl(var(--foreground)); box-shadow: none;
+  }
+  & :is(.field, input.border-input, textarea.border-input):not(.field-inline) {
+    border-color: hsl(var(--rim)); background-color: hsl(var(--background)); box-shadow: inset 0 2px 3px hsl(var(--background) / .6);
+  }
+  & .field:focus-visible { outline: 2px solid hsl(var(--rim-strong)); outline-offset: 1px; }
+  & .field[aria-invalid="true"] { border-color: hsl(var(--destructive)); }
+  & :is([role="checkbox"], [role="radio"], [role="switch"]) { border-color: hsl(var(--rim)); }
+  & [role="switch"][aria-checked="false"] { background: hsl(var(--secondary)); }
+  & [role="slider"] { background-color: hsl(var(--rim-strong)); }
+  & [role="progressbar"] { background-color: hsl(var(--secondary)); box-shadow: inset 0 0 0 1px hsl(var(--rim-quiet)); }
+  & .campaign-badge.bg-primary { border-color: hsl(var(--rim)); background: hsl(var(--bronze)); color: hsl(var(--rim-strong)); }
+  & .campaign-badge.bg-destructive { border-color: hsl(var(--destructive) / .55); background: hsl(var(--destructive) / .12); color: hsl(var(--ember)); }
+  & .campaign-badge.bg-secondary { border-color: hsl(var(--rim-quiet)); }
+  & button[aria-pressed="true"]:not([class*="control-"]) { outline: 1px solid hsl(var(--rim)); outline-offset: -1px; }
+}
+
+/* Desktop layout touches on the campaign interior (not the Start page). */
 @media (min-width: 1024px) {
   body:has(.campaign-interior) {
-    --rim: 35 25% 34%;
-    --rim-quiet: 34 18% 24%;
-    --rim-strong: 39 53% 66%;
-    --card: 29 16% 10%;
-    --popover: 29 15% 10%;
-    --etch: 39 64% 74%;
-    --bronze: 34 31% 16%;
-    --ember: 6 64% 73%;
     --radius: .375rem;
     --h-control: 2.5rem;
     --fs-title: clamp(2.5rem, 2.7vw, 3.25rem);
@@ -30,16 +65,16 @@
   .campaign-interior main {
     background-image: linear-gradient(180deg, hsl(var(--card) / .42), transparent 24rem);
   }
-  .campaign-interior aside nav { padding-inline: .75rem; }
-  .campaign-interior aside nav a { border: 1px solid transparent; }
-  .campaign-interior aside nav a svg { color: hsl(var(--rim-strong) / .85); }
-  .campaign-interior aside nav a[aria-current="page"] {
+  aside nav { padding-inline: .75rem; }
+  aside nav a { border: 1px solid transparent; }
+  aside nav a svg { color: hsl(var(--rim-strong) / .85); }
+  aside nav a[aria-current="page"] {
     background: linear-gradient(100deg, hsl(var(--bronze)), hsl(var(--secondary)));
     border-color: hsl(var(--rim));
     box-shadow: inset 0 1px hsl(var(--etch) / .13);
   }
-  .campaign-interior aside nav a[aria-current="page"]::before { display: none; }
-  .campaign-interior aside nav button.font-caps { margin-block: .5rem .2rem; color: hsl(var(--rim-strong)); }
+  aside nav a[aria-current="page"]::before { display: none; }
+  aside nav button.font-caps { margin-block: .5rem .2rem; color: hsl(var(--rim-strong)); }
   .campaign-interior .campaign-masthead {
     position: relative;
     isolation: isolate;
@@ -61,57 +96,6 @@
     background: linear-gradient(90deg, hsl(var(--card)) 8%, hsl(var(--card) / .94) 35%, hsl(var(--background) / .65) 70%, hsl(var(--background) / .48)), url("/assets/images/auth-desktop.jpg") center 63% / cover;
   }
   .campaign-interior .campaign-masthead + hr { display: none; }
-  body:has(.campaign-interior) {
-    & .control-default, & .control-chosen {
-      color: hsl(var(--primary-foreground));
-      border: 1px solid hsl(var(--rim-strong) / .8);
-      font-weight: 600;
-    }
-    & .control-default {
-      background: hsl(var(--primary)) url("/assets/worn-brass.webp") center / 100% 100% no-repeat;
-      box-shadow: inset 0 1px hsl(var(--etch) / .42), inset 0 -1px hsl(var(--background) / .35);
-    }
-    & .control-chosen { background: hsl(38 41% 58%); }
-    & :is(.control-default, .control-chosen):hover:not(:disabled) { filter: brightness(1.08); }
-    & .control-outline, & .control-secondary {
-      background: hsl(var(--background) / .84);
-      border-color: hsl(var(--rim));
-      color: hsl(var(--foreground));
-    }
-    & .control-secondary { background: hsl(var(--secondary)); }
-    & :is(.control-outline, .control-secondary):hover:not(:disabled) { background: hsl(var(--bronze)); border-color: hsl(var(--rim-strong)); }
-    & .control-ghost:hover { background: hsl(var(--secondary)); color: hsl(var(--rim-strong)); }
-    & .control-destructive { background: hsl(var(--destructive) / .08); border: 1px solid hsl(var(--destructive) / .65); color: hsl(var(--ember)); box-shadow: none; }
-    & [role="alertdialog"] .control-destructive { background: hsl(355 58% 38%); color: hsl(var(--foreground)); }
-    & :is(.surface.border-border, .panel, .panel-raised) {
-      border: 1px solid hsl(var(--rim-quiet));
-      box-shadow: 0 3px 10px hsl(var(--background) / .22);
-    }
-    & .surface::before { --lit-edge-strength: .18; }
-    & :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper] > .bg-popover) {
-      background-color: hsl(var(--popover));
-      border-color: hsl(var(--rim));
-      box-shadow: 0 12px 36px hsl(var(--background) / .7), inset 0 1px hsl(var(--etch) / .14);
-    }
-    & [role="tablist"] { border: 1px solid hsl(var(--rim-quiet)); border-radius: var(--radius); background: hsl(var(--background)); }
-    & [role="tablist"] [role="tab"] { border: 1px solid transparent; }
-    & [role="tab"][aria-selected="true"] {
-      background: hsl(var(--bronze)); border-color: hsl(var(--rim)); color: hsl(var(--foreground)); box-shadow: none;
-    }
-    & :is(.field, input.border-input, textarea.border-input):not(.field-inline) {
-      border-color: hsl(var(--rim)); background-color: hsl(var(--background)); box-shadow: inset 0 2px 3px hsl(var(--background) / .6);
-    }
-    & .field:focus-visible { outline: 2px solid hsl(var(--rim-strong)); outline-offset: 1px; }
-    & .field[aria-invalid="true"] { border-color: hsl(var(--destructive)); }
-    & :is([role="checkbox"], [role="radio"], [role="switch"]) { border-color: hsl(var(--rim)); }
-    & [role="switch"][aria-checked="false"] { background: hsl(var(--secondary)); }
-    & [role="slider"] { background-color: hsl(var(--rim-strong)); }
-    & [role="progressbar"] { background-color: hsl(var(--secondary)); box-shadow: inset 0 0 0 1px hsl(var(--rim-quiet)); }
-    & .campaign-badge.bg-primary { border-color: hsl(var(--rim)); background: hsl(var(--bronze)); color: hsl(var(--rim-strong)); }
-    & .campaign-badge.bg-destructive { border-color: hsl(var(--destructive) / .55); background: hsl(var(--destructive) / .12); color: hsl(var(--ember)); }
-    & .campaign-badge.bg-secondary { border-color: hsl(var(--rim-quiet)); }
-    & button[aria-pressed="true"]:not([class*="control-"]) { outline: 1px solid hsl(var(--rim)); outline-offset: -1px; }
-  }
   .campaign-interior .animate-fade-in { animation: none; }
   .campaign-settings[data-state="active"] {
     display: grid;
