@@ -76,7 +76,7 @@ export default function TableConditionEditor({ value, onChange, context }: Props
                     type="button"
                     aria-pressed={!!on}
                     onClick={() => patch(i, { ...c, [key]: toggle(c[key] as string[] | undefined, name) })}
-                    className={cn("rounded-full border px-2 py-0.5", on ? "brass-choice" : "border-rim hover:bg-accent")}
+                    className={cn("rounded-full border px-2 py-0.5", on ? "control-chosen" : "border-rim hover:bg-accent")}
                   >
                     {name}
                   </button>

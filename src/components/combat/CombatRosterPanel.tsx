@@ -18,6 +18,7 @@ import { rosterCardKey } from "@/lib/combatDrag";
 import { CombatRosterPill } from "@/components/combat/CombatRosterPill";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils";
 import { useFinePointer } from "@/hooks/useFinePointer";
 
@@ -62,23 +63,15 @@ export function CombatRosterPanel({ kinds, setCombatants, dragKey, onDragStart, 
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
       {kinds.length > 1 && (
-        <div className="mx-2 mt-2 flex shrink-0 gap-1 p-0.5" role="tablist" aria-label="Rodzaj kart">
-          {kinds.map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={kind === k}
-              onClick={() => setKind(k)}
-              className={cn(
-                "flex-1 rounded-md py-1.5 text-[12px] font-semibold transition-colors",
-                kind === k ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
-              )}
-            >
-              {CARD_KIND_PLURAL[k]}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          fill
+          size="sm"
+          className="mx-2 mt-2 w-auto shrink-0"
+          aria-label="Rodzaj kart"
+          value={kind}
+          onValueChange={setKind}
+          options={kinds.map((k) => ({ value: k, label: CARD_KIND_PLURAL[k] }))}
+        />
       )}
 
       <div className="shrink-0 px-2 pt-2">

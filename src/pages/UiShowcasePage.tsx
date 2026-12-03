@@ -1,0 +1,374 @@
+import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { Bell, ChevronDown, Dices, Plus, Shield, Sword, Trash2, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { NumberInput } from "@/components/ui/number-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Label } from "@/components/ui/label";
+import { confirmDialog } from "@/components/ui/dialogs";
+
+/** Dev-only catalogue of Magnus UI: every block renders the production component. */
+export default function UiShowcasePage() {
+  const [kind, setKind] = useState<"hero" | "npc" | "monster">("hero");
+  const [source, setSource] = useState<"card" | "manual">("card");
+  const [mod, setMod] = useState(0);
+  const [mode, setMode] = useState("normal");
+
+  return (
+    <div className="space-y-14 pb-16">
+      <Block title="Typografia">
+        <div className="space-y-3">
+          <p className="font-display text-[length:--fs-title] font-semibold leading-none">Testy i rzuty</p>
+          <h2 className="text-[length:--fs-section]">Nagłówek sekcji — Alegreya</h2>
+          <p className="field-label">Etykieta pola — mosiądz</p>
+          <p className="max-w-[65ch] text-[length:--fs-base]">
+            Tekst roboczy w Alegreya Sans. Zażółć gęślą jaźń — polskie znaki, cyfry 0123456789 i ligatury fi, fl. Czytany z odległości
+            ręki w półmroku, przy świecy.
+          </p>
+          <p className="text-[length:--fs-meta] text-muted-foreground">Meta, opis pomocniczy, podpowiedź pod polem.</p>
+          <p className="font-serif text-[calc(var(--fs-sm)*1.12)]">Alegreya — główne akcje: Rzuć, Utwórz, Rozpocznij</p>
+          <p className="nav-heading">Kapitaliki grupy</p>
+        </div>
+      </Block>
+
+      <Block title="Materiały">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Swatch className="border border-border" label="Blackened Paper" note="tło aplikacji" />
+          <Swatch className="mat-charcoal" label="Charcoal" note="karty, panele" />
+          <Swatch className="mat-panel" label="Charcoal raised" note="menu, dialogi" />
+          <Swatch className="mat-well" label="Well" note="pola, tory" />
+          <Swatch className="mat-leather" label="Oxblood Leather" note="akcja, wybór" />
+          <Swatch className="mat-parchment" label="Old Parchment" note="dokumenty, wynik" />
+          <div className="flex flex-col justify-center gap-3 rounded-[--radius] p-4">
+            <div className="ornament-rule">
+              <svg viewBox="0 0 10 10" aria-hidden><path d="M5 0 10 5 5 10 0 5z" fill="currentColor" /></svg>
+            </div>
+            <p className="text-center text-[length:--fs-meta] text-muted-foreground">Antique Brass — linia ozdobna</p>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {["background", "card", "popover", "rim-quiet", "rim", "rim-strong", "primary", "brass-light", "oxblood", "oxblood-hover", "foreground", "secondary-foreground", "muted-foreground", "success", "warning", "ember", "info"].map((t) => (
+            <div key={t} className="w-28 text-[length:--fs-meta]">
+              <div className="h-10 rounded-[3px] border border-border" style={{ background: `hsl(var(--${t}))` }} />
+              <div className="mt-1 font-data text-xs text-muted-foreground">--{t}</div>
+            </div>
+          ))}
+        </div>
+      </Block>
+
+      <Block title="Przyciski">
+        <Row label="Warianty">
+          <Button>
+            <Dices /> Rzuć
+          </Button>
+          <Button variant="chosen">Wybrany</Button>
+          <Button variant="secondary">
+            <Plus /> Dodaj kartę
+          </Button>
+          <Button variant="outline">Przeciętny (12)</Button>
+          <Button variant="ghost">Wyczyść</Button>
+          <Button variant="destructive">
+            <Trash2 /> Usuń
+          </Button>
+          <Button variant="link">Edytuj rodzaje testów</Button>
+        </Row>
+        <Row label="Rozmiary">
+          <Button size="lg" className="min-w-44">
+            <Dices /> Rzuć
+          </Button>
+          <Button>Domyślny</Button>
+          <Button size="sm">Mały</Button>
+          <Button size="icon" variant="secondary" aria-label="Tarcza">
+            <Shield />
+          </Button>
+          <Button size="icon-sm" variant="ghost" aria-label="Powiadomienia">
+            <Bell />
+          </Button>
+        </Row>
+        <Row label="Wyłączone">
+          <Button disabled>Rzuć</Button>
+          <Button variant="secondary" disabled>
+            Dodaj
+          </Button>
+          <Button variant="outline" disabled>
+            Trudny (16)
+          </Button>
+        </Row>
+      </Block>
+
+      <Block title="Pola">
+        <div className="grid max-w-4xl gap-5 sm:grid-cols-2">
+          <Field label="Nazwa">
+            <Input placeholder="np. Strażnik bramy" />
+          </Field>
+          <Field label="Nieprawidłowe">
+            <Input aria-invalid defaultValue="abc" />
+          </Field>
+          <Field label="Wyłączone">
+            <Input disabled defaultValue="Brak kart" />
+          </Field>
+          <Field label="Wybór">
+            <Select defaultValue="sila">
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="sila">Siła</SelectItem>
+                <SelectItem value="zrecznosc">Zręczność</SelectItem>
+                <SelectItem value="wola">Siła woli</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Liczba z krokami">
+            <NumberInput value={mod} onChange={setMod} stepperLabel="modyfikator" className="h-12 text-lg" />
+          </Field>
+          <Field label="Liczba">
+            <NumberInput value={mod} onChange={setMod} />
+          </Field>
+          <Field label="Opis" className="sm:col-span-2">
+            <Textarea placeholder="Co widzą bohaterowie…" />
+          </Field>
+        </div>
+      </Block>
+
+      <Block title="Wybór">
+        <Row label="Segmenty">
+          <SegmentedControl
+            aria-label="Typ karty"
+            value={kind}
+            onValueChange={setKind}
+            options={[
+              { value: "hero", label: "Bohater", icon: User },
+              { value: "npc", label: "NPC" },
+              { value: "monster", label: "Potwór", icon: Sword },
+            ]}
+          />
+          <SegmentedControl
+            size="sm"
+            aria-label="Źródło"
+            value={source}
+            onValueChange={setSource}
+            options={[
+              { value: "card", label: "Z karty" },
+              { value: "manual", label: "Wpisz ręcznie" },
+            ]}
+          />
+        </Row>
+        <Row label="Pola wyboru">
+          <label className="flex items-center gap-2">
+            <Checkbox defaultChecked /> Ukryty dla graczy
+          </label>
+          <label className="flex items-center gap-2">
+            <Checkbox /> Zapisz w Kronice
+          </label>
+          <label className="flex items-center gap-2">
+            <Checkbox disabled /> Wyłączone
+          </label>
+          <label className="flex items-center gap-2">
+            <Switch defaultChecked /> Dźwięk
+          </label>
+          <label className="flex items-center gap-2">
+            <Switch /> Mgła wojny
+          </label>
+        </Row>
+        <Row label="Radio">
+          <RadioGroup value={mode} onValueChange={setMode} className="flex gap-6">
+            {[
+              ["normal", "Normalny"],
+              ["adv", "Przewaga"],
+              ["dis", "Utrudnienie"],
+            ].map(([v, l]) => (
+              <label key={v} className="flex items-center gap-2">
+                <RadioGroupItem value={v} /> {l}
+              </label>
+            ))}
+          </RadioGroup>
+        </Row>
+        <Row label="Suwak i postęp">
+          <Slider defaultValue={[40]} max={100} className="w-64" aria-label="Głośność" />
+          <Progress value={42} className="w-64" />
+        </Row>
+      </Block>
+
+      <Block title="Zakładki i plakietki">
+        <Tabs defaultValue="a">
+          <TabsList>
+            <TabsTrigger value="a">Przegląd</TabsTrigger>
+            <TabsTrigger value="b">Notatki</TabsTrigger>
+            <TabsTrigger value="c">Oś czasu</TabsTrigger>
+          </TabsList>
+          <TabsContent value="a" className="pt-3 text-muted-foreground">
+            Treść zakładki „Przegląd”.
+          </TabsContent>
+          <TabsContent value="b" className="pt-3 text-muted-foreground">
+            Treść zakładki „Notatki”.
+          </TabsContent>
+          <TabsContent value="c" className="pt-3 text-muted-foreground">
+            Treść zakładki „Oś czasu”.
+          </TabsContent>
+        </Tabs>
+        <Row label="Plakietki">
+          <Badge>Szkic</Badge>
+          <Badge variant="secondary">7 / 16</Badge>
+          <Badge variant="outline">Sojusznik</Badge>
+          <Badge variant="destructive">Wróg</Badge>
+        </Row>
+      </Block>
+
+      <Block title="Powierzchnie">
+        <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
+          <Card>
+            <CardHeader>
+              <CardTitle>Plan sesji</CardTitle>
+              <CardDescription>Karta na desce z węgla drzewnego.</CardDescription>
+            </CardHeader>
+            <CardContent className="text-[length:--fs-sm] text-secondary-foreground">
+              Bohaterowie docierają do miasta. Napięcie narasta po serii zaginięć.
+            </CardContent>
+          </Card>
+          <div className="mat-parchment rounded-[--radius] p-6 text-center">
+            <p className="text-[length:--fs-meta] uppercase tracking-[0.14em]">Wynik testu</p>
+            <p className="font-display text-6xl font-semibold leading-none">17</p>
+            <p className="mt-1 font-display text-xl">Sukces</p>
+          </div>
+        </div>
+        <Alert>
+          <Shield className="h-4 w-4" />
+          <AlertTitle>Wskazówka</AlertTitle>
+          <AlertDescription>Rodzaje testów zdefiniujesz w Systemie kampanii.</AlertDescription>
+        </Alert>
+        <Alert variant="destructive">
+          <Trash2 className="h-4 w-4" />
+          <AlertTitle>Nie udało się zapisać</AlertTitle>
+          <AlertDescription>Zmiany są na tym urządzeniu i pójdą do chmury, gdy wróci połączenie.</AlertDescription>
+        </Alert>
+      </Block>
+
+      <Block title="Nakładki">
+        <Row label="">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="secondary">Otwórz dialog</Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Nowa karta</DialogTitle>
+                <DialogDescription>Karta trafi do aktywnej kampanii.</DialogDescription>
+              </DialogHeader>
+              <Input placeholder="Imię" />
+              <DialogFooter>
+                <Button variant="outline">Anuluj</Button>
+                <Button>Utwórz</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <Button variant="outline" onClick={() => void confirmDialog("Usunąć kartę?", { description: "Tej operacji nie da się cofnąć.", destructive: true, confirmLabel: "Usuń" })}>
+            Potwierdzenie
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                Menu <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuLabel>Karta</DropdownMenuLabel>
+              <DropdownMenuItem>Edytuj</DropdownMenuItem>
+              <DropdownMenuItem>Duplikuj</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="text-ember">Usuń</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost">Podpowiedź</Button>
+            </TooltipTrigger>
+            <TooltipContent>Przytrzymaj Shift, by rzucić dwa razy</TooltipContent>
+          </Tooltip>
+          <Button variant="ghost" onClick={() => toast("Zapisano w Kronice")}>
+            Toast
+          </Button>
+        </Row>
+      </Block>
+
+      <Block title="Tabela">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Postać</TableHead>
+              <TableHead>Inicjatywa</TableHead>
+              <TableHead>PŻ</TableHead>
+              <TableHead>Stan</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {[
+              ["Strażnik bramy", 14, "12 / 16", "Krwawi"],
+              ["Kupiec", 9, "8 / 8", "—"],
+              ["Wilk", 17, "3 / 11", "Powalony"],
+            ].map(([n, i, hp, s]) => (
+              <TableRow key={String(n)}>
+                <TableCell className="font-sans text-[length:--fs-sm]">{n}</TableCell>
+                <TableCell>{i}</TableCell>
+                <TableCell>{hp}</TableCell>
+                <TableCell>{s}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Block>
+    </div>
+  );
+}
+
+function Block({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-5">
+      <h2 className="text-[length:--fs-section]">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="space-y-2">
+      {label && <p className="nav-heading">{label}</p>}
+      <div className="flex flex-wrap items-center gap-3">{children}</div>
+    </div>
+  );
+}
+
+function Field({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+  return (
+    <div className={className}>
+      <Label className="field-label mb-1.5 block">{label}</Label>
+      {children}
+    </div>
+  );
+}
+
+function Swatch({ className, label, note }: { className: string; label: string; note: string }) {
+  return (
+    <div className={`flex h-28 flex-col justify-end rounded-[--radius] p-4 ${className}`}>
+      <div className="font-display text-xl font-semibold">{label}</div>
+      <div className="text-[length:--fs-meta] opacity-80">{note}</div>
+    </div>
+  );
+}

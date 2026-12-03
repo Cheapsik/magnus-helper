@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { ThemeProvider } from "next-themes";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
@@ -54,6 +55,9 @@ import SecretsPage from "@/pages/SecretsPage";
 import PlayerApp from "@/pages/PlayerApp";
 import { setPendingInvite, useAppRole, useMemberships, usePendingInvite } from "@/lib/sharedCampaigns";
 import { useAuth } from "@/context/AuthContext";
+
+// Dev-only design system catalogue; the import is dropped from production builds.
+const UiShowcasePage = import.meta.env.DEV ? lazy(() => import("@/pages/UiShowcasePage")) : null;
 
 function ProtectedApp() {
   return (
@@ -150,6 +154,9 @@ function GmApp() {
           <Route path="/narrative" element={<Navigate to="/prep?tab=fabula" replace />} />
           <Route path="/secrets" element={<SecretsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          {UiShowcasePage && (
+            <Route path="/ui" element={<Suspense fallback={null}><UiShowcasePage /></Suspense>} />
+          )}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Layout>

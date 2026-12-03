@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Eye, EyeOff, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils";
 import {
   type Card,
@@ -51,23 +52,12 @@ export function CardStructureEditor() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-0.5 rounded-lg bg-muted p-0.5" role="tablist" aria-label="Typ karty">
-          {CARD_KINDS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={k === kind}
-              onClick={() => setKind(k)}
-              className={cn(
-                "rounded-md px-3 py-1.5 text-sm transition-colors",
-                k === kind ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {CARD_KIND_LABELS[k]}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          aria-label="Typ karty"
+          value={kind}
+          onValueChange={setKind}
+          options={CARD_KINDS.map((k) => ({ value: k, label: CARD_KIND_LABELS[k] }))}
+        />
         {kind !== "hero" && <RebuildFromHero kind={kind} hero={system.cards.hero} onRebuild={setType} />}
       </div>
 

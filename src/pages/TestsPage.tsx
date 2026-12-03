@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ScrollText, Settings2, Target, Trash2 } from "lucide-react";
+import { Dices, ScrollText, Settings2, Target, Trash2 } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { type Card as CampaignCard, type CardKind, CARD_KINDS, CARD_KIND_LABELS, cardTitle, newId, readNumberRef } from "@/lib/cardSchema";
 import { type TestMode, type TestType } from "@/lib/campaignSystem";
@@ -11,6 +11,7 @@ import { resolveComputedValues } from "@/lib/formulaEngine";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { NumberInput } from "@/components/ui/number-input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils";
 import { logChronicleEvent } from "@/lib/chronicle";
 
@@ -47,7 +48,10 @@ function preview(testType: TestType, value: number, modifier: number, difficulty
     case "rollUnder":
       return { label: "Liczba docelowa", text: `${testType.dice} ≤ ${adjusted + difficultyValue}` };
     case "rollOver":
-      return { label: "Rzut + wartość vs stopień trudności", text: `${testType.dice} ${signed(adjusted)} ≥ ${difficultyValue}` };
+      return {
+        label: "Rzut + wartość vs stopień trudności",
+        text: `${testType.dice} ${adjusted < 0 ? "−" : "+"} ${Math.abs(adjusted)} ≥ ${difficultyValue}`,
+      };
     case "pool": {
       const pool = testType.pool;
       const sides = testType.dice.replace(/^\s*\d*/, "");
@@ -141,19 +145,22 @@ export default function TestsPage() {
   };
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="space-y-7 animate-fade-in">
       <section>
-        <div className="mb-1.5 flex items-center justify-between">
+        <div className="mb-2.5 flex items-center justify-between">
           <label className="field-label">Rodzaj testu</label>
-          <Link to="/settings?tab=testy" className="text-xs text-muted-foreground hover:text-foreground">
+          <Link
+            to="/settings?tab=testy"
+            className="text-[length:--fs-sm] text-foreground underline decoration-rim-strong underline-offset-4 transition-colors hover:text-brass-light hover:decoration-brass-light"
+          >
             Edytuj rodzaje testów
           </Link>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-3">
           {testTypes.map((t) => (
             <Button
               key={t.id}
-              size="sm"
+              className="min-w-[11rem]"
               aria-pressed={t.id === testType.id} variant={t.id === testType.id ? "chosen" : "outline"}
              
               onClick={() => {
@@ -176,56 +183,33 @@ export default function TestsPage() {
         )}
       </section>
 
-      <section className="space-y-2">
+      <section className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <label className="field-label">Wartość</label>
-          <div className="flex gap-0.5 rounded-lg bg-muted p-0.5" role="tablist" aria-label="Źródło wartości">
-            {(
-              [
-                ["card", "Z karty"],
-                ["manual", "Wpisz ręcznie"],
-              ] as const
-            ).map(([mode, label]) => (
-              <button
-                key={mode}
-                type="button"
-                role="tab"
-                aria-selected={sourceMode === mode}
-                onClick={() => setSourceMode(mode)}
-                className={cn(
-                  "rounded-md px-2.5 py-1 text-xs transition-colors",
-                  sourceMode === mode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            size="sm"
+            aria-label="Źródło wartości"
+            value={sourceMode}
+            onValueChange={setSourceMode}
+            options={[
+              { value: "card", label: "Z karty" },
+              { value: "manual", label: "Wpisz ręcznie" },
+            ]}
+          />
         </div>
 
         {fromCard ? (
-          <div className="grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
-            <div className="flex gap-0.5 rounded-lg bg-muted p-0.5" role="tablist" aria-label="Typ karty">
-              {CARD_KINDS.map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="tab"
-                  aria-selected={k === kind}
-                  onClick={() => {
-                    setKind(k);
-                    setCardId(undefined);
-                    setSourceKey(undefined);
-                  }}
-                  className={cn(
-                    "flex-1 rounded-md px-2.5 py-1.5 text-xs transition-colors",
-                    k === kind ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {CARD_KIND_LABELS[k]}
-                </button>
-              ))}
-            </div>
+          <div className="grid gap-x-6 gap-y-2.5 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
+            <SegmentedControl
+              aria-label="Typ karty"
+              value={kind}
+              onValueChange={(k) => {
+                setKind(k);
+                setCardId(undefined);
+                setSourceKey(undefined);
+              }}
+              options={CARD_KINDS.map((k) => ({ value: k, label: CARD_KIND_LABELS[k] }))}
+            />
             <select
               className={selectCls}
               value={card?.id ?? ""}
@@ -270,12 +254,12 @@ export default function TestsPage() {
 
       {testType.difficulties.length > 0 && (
         <section>
-          <label className="field-label mb-1.5 block">Poziom trudności</label>
-          <div className="flex flex-wrap gap-1.5">
+          <label className="field-label mb-2.5 block">Poziom trudności</label>
+          <div className="flex flex-wrap gap-3">
             {testType.difficulties.map((d) => (
               <Button
                 key={d.id}
-                size="sm"
+                className="min-w-[7.5rem]"
                 aria-pressed={difficulty?.id === d.id} variant={difficulty?.id === d.id ? "chosen" : "outline"}
                
                 onClick={() => setDifficultyId(d.id)}
@@ -287,23 +271,23 @@ export default function TestsPage() {
         </section>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid items-end gap-6 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-xs text-muted-foreground">Dodatkowy modyfikator</label>
-          <NumberInput value={modifier} onChange={setModifier} stepperLabel="dodatkowy modyfikator" className="h-12 text-center text-lg font-bold" />
+          <label className="field-label mb-2.5 block">Dodatkowy modyfikator</label>
+          <NumberInput value={modifier} onChange={setModifier} stepperLabel="dodatkowy modyfikator" className="text-center text-lg" />
         </div>
-        <Card className="border-primary/30">
-          <CardContent className="flex h-full flex-col justify-center p-2 text-center">
-            <div className="text-xs text-muted-foreground">{stakes.label}</div>
-            <div className="text-xl font-bold text-primary">{stakes.text}</div>
+        <Card>
+          <CardContent className="flex min-h-[--h-control-lg] flex-col justify-center px-4 py-2.5 text-center">
+            <div className="text-[length:--fs-meta] text-secondary-foreground">{stakes.label}</div>
+            <div className="font-display text-[1.75rem] font-semibold leading-tight lining-nums tabular-nums text-foreground">{stakes.text}</div>
           </CardContent>
         </Card>
       </div>
 
       {(testType.mode === "rollUnder" || testType.mode === "rollOver") && (
         <section>
-          <label className="field-label mb-1.5 block">Tryb rzutu</label>
-          <div className="flex flex-wrap gap-1.5">
+          <label className="field-label mb-2.5 block">Tryb rzutu</label>
+          <div className="flex flex-wrap gap-3">
             {(
               [
                 ["normal", "Normalny"],
@@ -313,7 +297,7 @@ export default function TestsPage() {
             ).map(([mode, label]) => (
               <Button
                 key={mode}
-                size="sm"
+                className="min-w-[7.5rem]"
                 aria-pressed={rollMode === mode} variant={rollMode === mode ? "chosen" : "outline"}
                
                 onClick={() => setRollMode(mode)}
@@ -325,8 +309,8 @@ export default function TestsPage() {
         </section>
       )}
 
-      <Button size="lg" onClick={roll} disabled={!canRoll} className="min-w-40">
-        <Target className="h-5 w-5" /> Rzuć
+      <Button size="lg" onClick={roll} disabled={!canRoll} className="min-w-[13rem]">
+        <Dices /> Rzuć
       </Button>
 
       {result && <OutcomeCard key={result.id} entry={result} />}

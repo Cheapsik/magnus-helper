@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Labeled, inputCls } from "@/components/system/controls";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils";
 
 type Choice = [value: string, label: string];
@@ -242,23 +243,13 @@ export default function DungeonGeneratorPage() {
 
         <div className="min-w-0 space-y-2 lg:sticky lg:top-4 lg:self-start">
           {images.length > 1 && (
-            <div className="flex gap-0.5 rounded-lg bg-muted p-0.5" role="tablist" aria-label="Piętra">
-              {images.map((_, k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="tab"
-                  aria-selected={k === floor}
-                  onClick={() => setFloor(k)}
-                  className={cn(
-                    "flex-1 rounded-md px-3 py-1.5 text-sm transition-colors",
-                    k === floor ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  Piętro {k + 1}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              fill
+              aria-label="Piętra"
+              value={String(floor)}
+              onValueChange={(v) => setFloor(Number(v))}
+              options={images.map((_, k) => ({ value: String(k), label: `Piętro ${k + 1}` }))}
+            />
           )}
           {error && <p className="text-sm text-destructive">{error}</p>}
           {image ? (

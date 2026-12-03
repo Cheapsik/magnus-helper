@@ -5,23 +5,23 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[--radius] text-[length:--fs-sm] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[--radius] text-[length:--fs-sm] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:saturate-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
   {
     variants: {
       variant: {
-        // Worn brass for the main action, matte gold for a chosen option (index.css).
-        default: "control-default brass-action font-semibold",
-        destructive: "control-destructive bg-destructive font-semibold text-destructive-foreground shadow-[inset_0_1px_0_hsl(0_0%_100%/0.2)] hover:bg-destructive/90",
-        chosen: "control-chosen brass-choice font-semibold",
-        outline: "control-outline border border-input bg-transparent text-foreground hover:border-primary/50 hover:bg-secondary",
-        secondary: "control-secondary border border-border bg-secondary text-foreground shadow-[inset_0_1px_0_hsl(var(--lit-edge)/0.06)] hover:bg-accent",
-        ghost: "control-ghost text-muted-foreground hover:bg-secondary hover:text-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        // Materials live in index.css: leather for the main action and a chosen option, board for the rest.
+        default: "control-leather font-serif text-[calc(var(--fs-sm)*1.12)]",
+        destructive: "control-destructive",
+        chosen: "control-leather control-chosen",
+        outline: "control-outline [&_svg]:text-primary",
+        secondary: "control-board [&_svg]:text-primary",
+        ghost: "control-ghost",
+        link: "text-primary underline decoration-primary/40 underline-offset-4 hover:text-brass-light hover:decoration-brass-light",
       },
       size: {
         default: "h-[--h-control] px-3.5",
         sm: "h-[--h-control-sm] px-3",
-        lg: "h-[--h-control-lg] px-6",
+        lg: "h-[--h-control-lg] px-7 font-display text-[1.375rem] font-semibold tracking-[0.01em] [&_svg]:size-5",
         icon: "h-[--h-control] w-[--h-control]",
         "icon-sm": "h-[--h-control-sm] w-[--h-control-sm]",
       },

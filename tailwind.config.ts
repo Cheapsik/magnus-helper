@@ -16,7 +16,7 @@ export default {
     extend: {
       colors: {
         border: "hsl(var(--border))",
-        rim: { DEFAULT: "hsl(var(--rim))", strong: "hsl(var(--rim-strong))" },
+        rim: { DEFAULT: "hsl(var(--rim))", strong: "hsl(var(--rim-strong))", quiet: "hsl(var(--rim-quiet))" },
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
@@ -53,6 +53,15 @@ export default {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
         },
+        oxblood: {
+          DEFAULT: "hsl(var(--oxblood))",
+          hover: "hsl(var(--oxblood-hover))",
+          pressed: "hsl(var(--oxblood-pressed))",
+        },
+        brass: { DEFAULT: "hsl(var(--primary))", light: "hsl(var(--brass-light))", deep: "hsl(var(--brass-deep))" },
+        ember: "hsl(var(--ember))",
+        warning: "hsl(var(--warning))",
+        info: "hsl(var(--info))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
@@ -64,16 +73,25 @@ export default {
           ring: "hsl(var(--sidebar-ring))",
         },
       },
-      // Read in low light at arm's length (src/index.css): the two smallest steps sit above Tailwind's defaults.
+      // A filled primary thing is oxblood leather; primary text, rims and rings stay brass (src/index.css).
+      backgroundColor: {
+        primary: {
+          DEFAULT: "hsl(var(--oxblood))",
+          foreground: "hsl(var(--primary-foreground))",
+        },
+      },
+      // Read in low light at arm's length: the two smallest steps sit above Tailwind's defaults.
       fontSize: {
         xs: ["0.875rem", { lineHeight: "1.25rem" }],
-        sm: ["1rem", { lineHeight: "1.5rem" }],
+        sm: ["1rem", { lineHeight: "1.45rem" }],
       },
-      // Alegreya: a book face for names and titles, its sans for the console, its small caps for labels.
+      // Alegreya Sans for everything read and operated; Alegreya for titles and main actions.
       fontFamily: {
         sans: ['"Alegreya Sans"', "system-ui", "sans-serif"],
+        serif: ["Alegreya", "Georgia", "serif"],
         display: ["Alegreya", "Georgia", "serif"],
         caps: ['"Alegreya Sans SC"', '"Alegreya Sans"', "sans-serif"],
+        data: ['"Alegreya Sans"', "system-ui", "sans-serif"],
         "app-brand": ["Alegreya", "Georgia", "serif"],
       },
       borderRadius: {

@@ -6,7 +6,6 @@ import "@fontsource/alegreya-sans/500.css";
 import "@fontsource/alegreya-sans/700.css";
 import "@fontsource/alegreya-sans-sc/500.css";
 import "./index.css";
-import "./campaign-desktop.css";
 import App from "./App";
 import LoadingDie from "./components/LoadingDie";
 import { resetDataFromPreviousVersions } from "@/lib/dataReset";

@@ -35,7 +35,13 @@ const clampSidebarWidth = (w: number) =>
 
 const EXTRA_TITLES: Record<string, string> = {
   "/settings": "Ustawienia",
+  "/ui": "Magnus UI",
   "/codex": "Baza wiedzy", // reachable from mentions, hidden from the menu while it has no content
+};
+
+/** Masthead engravings by route; a page without one gets the plain rule. */
+const PAGE_ENGRAVINGS: Record<string, string> = {
+  "/tests": "castle",
 };
 
 const NAV_TABS = [
@@ -232,21 +238,21 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="h-screen flex overflow-hidden">
       <aside
-        className="hidden md:flex flex-col shrink-0 overflow-hidden border-r border-border bg-sidebar sticky top-0 h-screen"
+        className="shell-sidebar hidden md:flex flex-col shrink-0 overflow-hidden sticky top-0 h-screen"
         style={{ width: sidebarWidth }}
       >
         <Link
           to="/"
-          className="flex h-16 min-w-0 shrink-0 items-center gap-2.5 border-b border-sidebar-border px-4"
+          className="flex h-16 min-w-0 shrink-0 items-center gap-3 border-b border-sidebar-border px-5"
         >
-          <Logo className="h-6 w-6" />
-          <span className="font-app-brand min-w-0 truncate text-[1.0625rem] leading-none text-foreground">
+          <Logo className="h-7 w-7" />
+          <span className="font-app-brand min-w-0 truncate text-[1.4375rem] font-semibold leading-none text-foreground">
             Magnus Helper
           </span>
         </Link>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <nav className="px-2 py-2 animate-fade-in" aria-label="Narzędzia">
+        <nav className="px-3 py-3 animate-fade-in" aria-label="Narzędzia">
           {pinned.length > 0 && (
             <NavGroup label="Przypięte">
               {pinned.map((it) => (
@@ -274,6 +280,15 @@ export default function Layout({ children }: { children: ReactNode }) {
           })}
         </nav>
         </div>
+
+        <img
+          src={`${import.meta.env.BASE_URL}assets/magnus/heraldry/griffin.png`}
+          alt=""
+          aria-hidden
+          loading="lazy"
+          decoding="async"
+          className="shell-heraldry"
+        />
 
         <div
           role="separator"
@@ -307,7 +322,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
-        <header className="md:hidden shrink-0 border-b border-border bg-card/80 backdrop-blur-md">
+        <header className="shell-topbar md:hidden shrink-0">
           <div className="flex items-center justify-between h-12 px-2 gap-1">
             <Link
               to="/"
@@ -358,14 +373,14 @@ export default function Layout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <header className="hidden md:flex shrink-0 h-14 border-b border-border bg-background/80 backdrop-blur-md items-center justify-between px-6 gap-3">
+        <header className="shell-topbar hidden md:flex shrink-0 h-16 items-center justify-between px-8 gap-3">
           <button
             onClick={palette.open}
-            className="flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground border border-border bg-transparent hover:bg-white/5 hover:text-foreground transition-colors min-w-[280px]"
+            className="field h-10 min-w-[320px] items-center gap-2.5 text-muted-foreground hover:text-foreground"
           >
-            <Search className="h-3.5 w-3.5" />
+            <Search className="h-4 w-4 text-primary" strokeWidth={1.75} />
             <span className="flex-1 text-left">Szukaj wszędzie…</span>
-            <kbd className="text-[12px] px-1.5 py-0.5 border border-border bg-secondary/40 font-sans tracking-tight">
+            <kbd className="rounded-[3px] border border-rim px-1.5 py-px text-[0.75rem] text-secondary-foreground">
               {isMac ? "⌘" : "Ctrl"}K
             </kbd>
           </button>
@@ -428,7 +443,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <LiveBar />
       </div>
 
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card/95 backdrop-blur-md safe-area-pb">
+      <nav className="shell-topbar md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-border safe-area-pb">
         <div className="flex justify-around items-center h-16 max-w-lg mx-auto">
           {NAV_TABS.map((tab) => (
             <Link
@@ -502,6 +517,7 @@ function NavGroup({ label, open = true, locked, onToggle, children }: {
 }) {
   return (
     <div className={label ? "mt-3" : undefined}>
+      {label && <div className="nav-rule mx-2 mb-3" aria-hidden />}
       {label &&
         (onToggle ? (
           <button
@@ -509,13 +525,13 @@ function NavGroup({ label, open = true, locked, onToggle, children }: {
             onClick={onToggle}
             disabled={locked}
             aria-expanded={open}
-            className="flex h-7 w-full items-center gap-1 rounded-[--radius] px-3 font-caps text-[length:--fs-sm] font-medium tracking-[0.02em] text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:hover:text-muted-foreground"
+            className="nav-heading flex h-7 w-full items-center gap-1 rounded-[--radius] px-3 transition-colors hover:text-brass-light disabled:cursor-default disabled:hover:text-primary/85"
           >
             <span className="flex-1 text-left">{label}</span>
             {!locked && <ChevronRight className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-90")} aria-hidden />}
           </button>
         ) : (
-          <div className="flex h-7 items-center px-3 font-caps text-[length:--fs-sm] font-medium tracking-[0.02em] text-muted-foreground">{label}</div>
+          <div className="nav-heading flex h-7 items-center px-3">{label}</div>
         ))}
       {open && <ul>{children}</ul>}
     </div>
@@ -537,22 +553,13 @@ function SidebarLink({ item, active, activeScene, pinned, onTogglePin }: {
         to={item.path}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "group relative flex h-[--h-row] items-center gap-2.5 rounded-[--radius] pl-3 pr-8 text-[length:--fs-sm] transition-colors",
-          "before:absolute before:left-0 before:top-1/2 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:transition-colors",
-          active
-            ? "bg-sidebar-accent text-foreground before:bg-primary"
-            : "text-muted-foreground before:bg-transparent hover:bg-sidebar-accent/50 hover:text-foreground",
+          "nav-item group relative flex h-[--h-row] items-center gap-3 rounded-[--radius] pl-3 pr-7 text-[length:--fs-sm]",
         )}
       >
-        <item.icon
-          className={cn(
-            "h-4 w-4 shrink-0",
-            active ? "text-foreground" : sceneName ? "text-primary" : "text-muted-foreground/70 group-hover:text-foreground",
-          )}
-        />
+        <item.icon className="h-[1.125rem] w-[1.125rem] shrink-0" strokeWidth={1.5} />
         <span className="min-w-0 flex-1 truncate">{item.label}</span>
         {sceneName && (
-          <span className="max-w-[45%] truncate text-[length:--fs-meta] text-muted-foreground/70">{sceneName}</span>
+          <span className="max-w-[45%] truncate text-[length:--fs-meta] text-primary">{sceneName}</span>
         )}
       </Link>
       <button
@@ -575,15 +582,24 @@ function SidebarLink({ item, active, activeScene, pinned, onTogglePin }: {
  */
 function PageFrame({ title, children }: { title: string; children: ReactNode }) {
   const { actions, meta } = usePageHeaderSlots();
-  const help = PAGE_HELP[useLocation().pathname];
+  const { pathname } = useLocation();
+  const help = PAGE_HELP[pathname];
+  const engraving = PAGE_ENGRAVINGS[pathname];
   const shownMeta = meta.filter(Boolean);
 
   return (
     <div className="mx-auto w-full max-w-[86rem]">
-      <header className="pb-4 pt-8">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
+      <header className={cn("relative pb-5 pt-9", engraving && "md:min-h-[8rem]")}>
+        {engraving && (
+          <div
+            aria-hidden
+            className="masthead-engraving hidden md:block"
+            style={{ backgroundImage: `url(${import.meta.env.BASE_URL}assets/magnus/engravings/${engraving}.webp)` }}
+          />
+        )}
+        <div className="relative flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
           <div className="flex items-baseline gap-2">
-            <h1 className="font-display text-[length:--fs-title] font-medium leading-none tracking-[-0.01em]">
+            <h1 className="font-display text-[length:--fs-title] font-semibold leading-none tracking-[-0.01em]">
               {title}
             </h1>
             {help && (
@@ -602,14 +618,14 @@ function PageFrame({ title, children }: { title: string; children: ReactNode }) 
           {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
         </div>
         {shownMeta.length > 0 && (
-          <div className="meta-row mt-2.5">
+          <div className="meta-row relative mt-2.5">
             {shownMeta.map((item, i) => (
               <span key={i}>{item}</span>
             ))}
           </div>
         )}
       </header>
-      <hr className="border-t border-border" />
+      <hr className="border-t border-rim-quiet" />
       <div className="pt-6">{children}</div>
     </div>
   );

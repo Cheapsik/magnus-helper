@@ -52,15 +52,14 @@ Stan: `tsc` 0 błędów, testy 149/149 (w tym „IP guard”), `vite build` OK, 
 - Przy pierwszym uruchomieniu nowej wersji dane w przeglądarce są czyszczone (ADR 0008).
 - Atak: `vsDefense` podstawia pole obrony celu w miejsce wartości stopnia trudności; `opposed` wymaga sukcesu atakującego i wyższego wyniku (margines / suma / sukcesy zależnie od trybu).
 
-## Redesign wnętrza — stan wyjściowy
+## Redesign: Magnus UI — Grimdark Material
 
-Zrzuty przed zmianami (1440 i 390 px) zapisano poza repozytorium w `~/Documents/Codex/2026-11-27/wej/work/przed/`.
+Wzór: makieta strony Testy (shell, kontrolki) i makieta przeglądu kampanii (tylko materiały: pergamin, pieczęć, ornamenty; jej nazwy i treść są cudzym IP). Etap 1: kontrolki i materiały; układ stron później.
 
-Wykończenie kontrolek (plan: `UI_CONTROLS_PLAN.md`, prompt: `UI_CONTROLS_PROMPT.md`):
-
-- Kolory ramek i mosiądzu są w `:root` w `src/index.css` (`--rim`, `--rim-quiet`, `--rim-strong`, `--etch`, `--bronze`, `--ember`). Mosiądz ma jedną implementację: `.brass-action` (wariant `default` przycisku) i `.brass-choice` (wariant `chosen`), z teksturą `public/assets/worn-brass.webp`.
-- `src/campaign-desktop.css`: wygląd kontrolek, zakładek, pól, odznak i okien obowiązuje na każdej trasie i szerokości (`:root body`, także w portalach). Blok `@media (min-width: 1024px)` ustawia tylko zaokrąglenie i wysokość kontrolek oraz wygląd menu bocznego. Dodatki układu spoza planu (nagłówek strony z grafiką, Ustawienia w dwóch kolumnach, gradient paska tury, wyłączona animacja treści, znacznik `campaign-interior`) zostały usunięte.
-- Wybrane opcje w grupach używają `variant="chosen"` i `aria-pressed`; przełączniki segmentowe to `role="tablist"` / `role="tab"` z `aria-selected`.
-- Przeróbka układu strony Testy została cofnięta (`65667fe`); strona ma układ z `987bc4c`.
-- Kontrast: ciemny tekst na mosiądzu ≥ 4.75:1 w najciemniejszym punkcie tekstury.
-- Nie sprawdzono: widok 390 px poza Testami i Startem (sprawdzone w ramce 390 px, bo okna przeglądarki nie da się zmniejszyć).
+- Tokeny i materiały są w `src/index.css`: `.mat-charcoal`, `.mat-panel`, `.mat-well`, `.mat-leather`, `.mat-parchment`, kontrolki `.control-leather`, `.control-board`, `.control-outline`, `.control-ghost`, `.control-destructive`, `.field`, shell `.shell-sidebar`, `.shell-topbar`, `.nav-item`, `.nav-heading`.
+- `--primary` to mosiądz (tusz: `text-`, `border-`, `ring-primary`), a `bg-primary` to skóra oxblood (nadpisane w `tailwind.config.ts` → `backgroundColor`).
+- Fonty: Cormorant Garamond (tytuły), EB Garamond (interfejs, `font-sans`), Source Sans 3 (`font-data`, tabele).
+- `SegmentedControl` (`src/components/ui/segmented-control.tsx`) zastąpił ręczne przełączniki `role="tablist"` w Testach, Strukturze kart, Generatorze podziemi i trackerze walki.
+- Katalog komponentów: `/ui`, tylko w `npm run dev`.
+- Tekstury i ryciny: `public/assets/magnus/` (kopia wybranych plików z `magnus-ui-assets/`). Każdy materiał nakłada na teksturę zasłonę tonu; mosiężna ramka to warstwa `--tex-brass` przycięta do `border-box` pod przezroczystym obramowaniem, jej jasność ustawia `--rim-veil`. Rycina w nagłówku: `PAGE_ENGRAVINGS` w `Layout.tsx` (na razie tylko Testy).
+- Nie sprawdzono: widok 390 px (okna przeglądarki nie da się zmniejszyć).
