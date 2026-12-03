@@ -9,14 +9,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Materials live in index.css: leather for the main action and a chosen option, board for the rest.
-        default: "control-leather font-serif text-[calc(var(--fs-sm)*1.12)]",
+        // The look of each control comes from the theme (src/styles); these names say what it is for.
+        default: "control-primary font-serif text-[calc(var(--fs-sm)*1.12)]",
+        primary: "control-primary font-serif text-[calc(var(--fs-sm)*1.12)]",
         destructive: "control-destructive",
-        chosen: "control-leather control-chosen",
+        chosen: "control-primary control-chosen",
         outline: "control-outline [&_svg]:text-primary",
-        secondary: "control-board [&_svg]:text-primary",
+        secondary: "control-secondary [&_svg]:text-primary",
         ghost: "control-ghost",
-        link: "text-primary underline decoration-primary/40 underline-offset-4 hover:text-brass-light hover:decoration-brass-light",
+        link: "text-primary underline decoration-primary/40 underline-offset-4 hover:text-highlight hover:decoration-highlight",
       },
       size: {
         default: "h-[--h-control] px-3.5",

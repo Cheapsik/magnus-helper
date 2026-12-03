@@ -8,9 +8,9 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "mat-leather",
+        default: "surface-interactive",
         secondary: "border-rim-quiet bg-secondary text-secondary-foreground",
-        destructive: "border-destructive/60 bg-destructive/15 text-ember",
+        destructive: "border-destructive/60 bg-destructive/15 text-destructive-ink",
         outline: "border-rim text-primary",
       },
     },

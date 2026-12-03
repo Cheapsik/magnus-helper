@@ -13,6 +13,8 @@ import { useScene } from "@/context/SceneContext";
 import { useCommandPalette } from "@/context/CommandPaletteContext";
 import { usePageHeaderSlots } from "@/context/PageHeaderContext";
 import { cn } from "@/lib/utils";
+import { artUrl } from "@/lib/campaignArt";
+import { useCampaignArtChoice } from "@/components/campaign-dashboard/campaignArtChoice";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -40,9 +42,10 @@ const EXTRA_TITLES: Record<string, string> = {
 };
 
 /** Masthead engravings by route; a page without one gets the plain rule. */
-const PAGE_ENGRAVINGS: Record<string, string> = {
-  "/tests": "castle",
-};
+/** Pages whose masthead carries the campaign's header engraving (none when the GM chose none). */
+const MASTHEAD_PAGES = new Set(["/tests"]);
+/** Working screens get a low header, so the content starts high. */
+const COMPACT_PAGES = new Set(["/gm-screen"]);
 
 const NAV_TABS = [
   { path: "/", label: "Start", icon: Home },
@@ -283,14 +286,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         </nav>
         </div>
 
-        <img
-          src={`${import.meta.env.BASE_URL}assets/magnus/heraldry/griffin.png`}
-          alt=""
-          aria-hidden
-          loading="lazy"
-          decoding="async"
-          className="shell-heraldry"
-        />
+        <div aria-hidden className="shell-heraldry" />
 
         <div
           role="separator"
@@ -527,7 +523,7 @@ function NavGroup({ label, open = true, locked, onToggle, children }: {
             onClick={onToggle}
             disabled={locked}
             aria-expanded={open}
-            className="nav-heading flex h-7 w-full items-center gap-1 rounded-[--radius] px-3 transition-colors hover:text-brass-light disabled:cursor-default disabled:hover:text-primary/85"
+            className="nav-heading flex h-7 w-full items-center gap-1 rounded-[--radius] px-3 transition-colors hover:text-highlight disabled:cursor-default disabled:hover:text-primary/85"
           >
             <span className="flex-1 text-left">{label}</span>
             {!locked && <ChevronRight className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-90")} aria-hidden />}
@@ -586,22 +582,24 @@ function PageFrame({ title, children }: { title: string; children: ReactNode }) 
   const { actions, meta } = usePageHeaderSlots();
   const { pathname } = useLocation();
   const help = PAGE_HELP[pathname];
-  const engraving = PAGE_ENGRAVINGS[pathname];
+  const [art] = useCampaignArtChoice();
+  const engraving = MASTHEAD_PAGES.has(pathname) ? art.panorama : null;
   const shownMeta = meta.filter(Boolean);
+  const compact = COMPACT_PAGES.has(pathname);
 
   return (
-    <div className="mx-auto w-full max-w-[86rem]">
-      <header className={cn("relative pb-5 pt-9", engraving && "md:min-h-[8rem]")}>
+    <div className={cn("mx-auto w-full", compact ? "max-w-[112rem]" : "max-w-[86rem]")}>
+      <header className={cn("relative", compact ? "pb-3 pt-4" : "pb-5 pt-9", engraving && "md:min-h-[8rem]")}>
         {engraving && (
           <div
             aria-hidden
-            className="masthead-engraving hidden md:block"
-            style={{ backgroundImage: `url(${import.meta.env.BASE_URL}assets/magnus/engravings/${engraving}.webp)` }}
+            className="masthead-art hidden md:block"
+            style={{ backgroundImage: `url(${artUrl(engraving)})` }}
           />
         )}
         <div className="relative flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
           <div className="flex items-baseline gap-2">
-            <h1 className="font-display text-[length:--fs-title] font-semibold leading-none tracking-[-0.01em]">
+            <h1 className={cn("font-display font-semibold leading-none tracking-[-0.01em]", compact ? "text-[clamp(1.75rem,1.4rem+1vw,2.25rem)]" : "text-[length:--fs-title]")}>
               {title}
             </h1>
             {help && (
@@ -628,7 +626,7 @@ function PageFrame({ title, children }: { title: string; children: ReactNode }) 
         )}
       </header>
       <hr className="border-t border-rim-quiet" />
-      <div className="pt-6">{children}</div>
+      <div className={compact ? "pt-4" : "pt-6"}>{children}</div>
     </div>
   );
 }

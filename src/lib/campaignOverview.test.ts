@@ -164,13 +164,13 @@ describe("art matching", () => {
   it("matches word starts, not fragments inside other words", () => {
     expect(portraitArtFor("Skupisko grzybów")).toBeNull();
     expect(portraitArtFor("Kupiec z południa")).toBe("portrait.aged-merchant");
-    expect(placeArtFor("Portret przodka", "pin")).toBe("place.old-town-street");
-    expect(placeArtFor("Stary port", "pin")).toBe("place.harbour-docks");
+    expect(placeArtFor("Portret przodka")).toBeNull();
+    expect(placeArtFor("Stary port")).toBe("place.harbour-docks");
   });
 
-  it("uses the pin icon when the label says nothing", () => {
-    expect(placeArtFor("Xyz", "skull")).toBe("place.cavern");
-    expect(placeArtFor("Xyz", "castle")).toBe("place.watchtower");
+  it("gives no library picture when the label says nothing", () => {
+    expect(placeArtFor("Xyz")).toBeNull();
+    expect(placeArtFor("")).toBeNull();
   });
 
   it("gives a plain scroll to scenes it cannot read", () => {
@@ -200,9 +200,9 @@ describe("art matching", () => {
     expect(pick("Lordan", "bard")).toBeNull();
     expect(pick("Hilda Brenner", "Kapitan straży")).toBe("portrait.helmeted-guard");
     expect(pick("Kupiec Jan", "Kapłan")).toBe("portrait.monk");
-    expect(placeArtFor("Pieczęć burmistrza", "pin")).toBe("place.old-town-street");
-    expect(placeArtFor("Murowana kamienica", "pin")).toBe("place.old-town-street");
-    expect(placeArtFor("Placek u babci", "pin")).toBe("place.old-town-street");
+    expect(placeArtFor("Pieczęć burmistrza")).toBeNull();
+    expect(placeArtFor("Murowana kamienica")).toBeNull();
+    expect(placeArtFor("Placek u babci")).toBeNull();
     expect(sceneIconFor("Drogi trunek w karczmie")).toBe("icon.campfire");
     expect(sceneIconFor("Lasso i liny")).toBe("icon.scroll");
     expect(sceneIconFor("Noc w lesie")).toBe("icon.tent");

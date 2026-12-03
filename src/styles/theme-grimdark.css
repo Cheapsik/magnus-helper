@@ -1,0 +1,140 @@
+/**
+ * Theme: Grimdark.
+ *
+ * A game master's workbench at night: blackened paper underneath, charcoal
+ * boards on top, oxblood leather where a choice is made, antique brass on the
+ * edges, parchment only for what is read aloud. Light comes from above-left;
+ * nothing glows, nothing is glass.
+ *
+ * A theme is this one file: token values, the images each material is made of,
+ * and the decorations. Components and src/index.css only read the names below,
+ * so another theme is another file that sets the same names.
+ *
+ *   color    background, background-deep (recessed), card (surface), popover
+ *            (elevated), foreground / secondary- / muted-foreground (text),
+ *            primary (accent ink), highlight, interactive (action fill),
+ *            border / rim-*, success, warning, destructive, destructive-ink
+ *   font     display, sans (interface), narrative, data
+ *   material texture and veil for each surface-* class in src/index.css
+ *   decor    frame, document, divider, emblem, seal: url() or none
+ *
+ * Ink and fill are split on purpose: --primary is the colour that reads on
+ * dark (text-, border-, ring-primary), while bg-primary is the interactive
+ * fill (tailwind.config.ts). Body text stays at 4.5:1 or above.
+ */
+:root {
+  /* Paper and boards, darkest to lightest. */
+  --background: 45 10% 7%;
+  --background-deep: 45 9% 4.5%;
+  --card: 38 12% 11.5%;
+  --popover: 36 14% 15%;
+  --secondary: 36 14% 15%;
+  --muted: 40 11% 12%;
+  --accent: 36 15% 18%;
+
+  /* Brass edges: a quiet divider, the usual rim, the worn-bright rim. */
+  --border: 37 21% 18%;
+  --rim-quiet: 37 21% 20%;
+  --rim: 36 24% 27%;
+  --rim-strong: 35 27% 40%;
+  --input: 36 24% 27%;
+
+  /* Inks. Muted is lifted from the brief's #82786A to clear 4.5:1 on paper. */
+  --foreground: 38 45% 82%;
+  --card-foreground: 38 45% 82%;
+  --popover-foreground: 38 45% 82%;
+  --secondary-foreground: 36 22% 71%;
+  --muted-foreground: 36 12% 62%;
+  --accent-foreground: 38 45% 86%;
+
+  /* Antique brass: the ink of interaction. */
+  --primary: 35 38% 56%;
+  --highlight: 37 42% 63%;
+  --highlight-deep: 33 32% 33%;
+  /* Text that sits on leather. */
+  --primary-foreground: 38 50% 88%;
+  --ring: 37 42% 63%;
+
+  /* Oxblood leather. */
+  --interactive: 4 44% 23%;
+  --interactive-hover: 5 43% 30%;
+  --interactive-pressed: 4 39% 16%;
+  --interactive-light: 6 40% 40%;
+
+  /* The warm light inside a lifted leather face, and over the page. */
+  --interactive-sheen: 12 45% 62%;
+  --page-glow: 36 50% 45%;
+
+  /* Parchment: what is read aloud or handed over. */
+  --narrative: 38 38% 70%;
+  --narrative-foreground: 28 38% 12%;
+  --narrative-foreground-soft: 28 30% 21%;
+  --narrative-edge: 32 32% 36%;
+  --narrative-burn: 28 45% 18%;
+
+  /* States. Danger fills use --destructive; danger words use --destructive-ink (5:1). */
+  --destructive: 4 46% 42%;
+  --destructive-foreground: 38 50% 92%;
+  --destructive-ink: 5 52% 64%;
+  --success: 87 17% 52%;
+  --success-foreground: 38 50% 92%;
+  --warning: 39 47% 57%;
+  --info: 201 15% 56%;
+
+  /* The light that catches a raised edge. */
+  --lit-edge: 38 60% 78%;
+
+  --sidebar-background: 45 10% 6%;
+  --sidebar-foreground: 36 22% 77%;
+  --sidebar-primary: 35 38% 56%;
+  --sidebar-primary-foreground: 38 50% 88%;
+  --sidebar-accent: 36 15% 12%;
+  --sidebar-accent-foreground: 38 45% 86%;
+  --sidebar-border: 37 21% 15%;
+  --sidebar-ring: 37 42% 63%;
+
+  /* Type. Alegreya for titles and main actions, Alegreya Sans for everything read and operated. */
+  --font-display: "Alegreya", Georgia, serif;
+  --font-serif: "Alegreya", Georgia, serif;
+  --font-sans: "Alegreya Sans", system-ui, sans-serif;
+  --font-data: var(--font-sans);
+  /* Long read-aloud text: scene descriptions, handouts. */
+  --font-narrative: "Alegreya", Georgia, serif;
+  /* Depth. Light falls from above-left; shadows fall down and soft. */
+  --shadow-raised: 0 1px 0 hsl(0 0% 0% / 0.45), 0 6px 16px -10px hsl(0 0% 0% / 0.7);
+  --shadow-overlay: 0 2px 0 hsl(0 0% 0% / 0.4), 0 24px 48px -16px hsl(0 0% 0% / 0.85);
+  --inset-lit: inset 0 1px 0 hsl(var(--lit-edge) / 0.07);
+  --inset-well: inset 0 2px 3px hsl(0 0% 0% / 0.55), inset 0 0 0 1px hsl(0 0% 0% / 0.2);
+  --inset-press: inset 0 2px 5px hsl(0 0% 0% / 0.55);
+
+  /* Material images (public/assets/magnus). */
+  --tex-paper: url("/assets/magnus/textures/blackened-paper.webp");
+  --tex-charcoal: url("/assets/magnus/textures/charcoal.webp");
+  --tex-leather: url("/assets/magnus/textures/oxblood-leather.webp");
+  --tex-brass: url("/assets/magnus/textures/antique-brass.webp");
+  --tex-soot: url("/assets/magnus/textures/soot-grain.webp");
+  --tex-grain: url("/assets/magnus/textures/grain.webp");
+  --tex-parchment: url("/assets/magnus/textures/parchment.webp");
+
+  /* What each material is made of. A veil is the share of flat colour laid over the texture: higher is calmer. */
+  --material-page: var(--tex-paper);
+  --material-dust: var(--tex-soot);
+  --material-standard: var(--tex-charcoal);
+  --material-standard-veil: 0.74;
+  --material-elevated-veil: 0.66;
+  --material-recessed-veil: 0.55;
+  --material-interactive: var(--tex-leather);
+  --material-grain: var(--tex-grain);
+  --material-narrative: var(--tex-parchment);
+  /* The worn metal of every rim, and the shade laid over it (an HSL triple). */
+  --material-rim: var(--tex-brass);
+  --material-rim-shade: 30 30% 7%;
+
+  /* Decorations. A theme without one sets it to none and the element keeps a plain edge. */
+  --decoration-frame: url("/assets/magnus/frames/acanthus-frame.webp");
+  --decoration-frame-opacity: 0.72;
+  --decoration-document: url("/assets/magnus/parchment/torn-blank-sheet.webp");
+  --decoration-divider: url("/assets/magnus/ornaments/divider-diamond.png");
+  --decoration-emblem: url("/assets/magnus/heraldry/griffin.png");
+  --decoration-seal: url("/assets/magnus/heraldry/seals/griffin-wax-seal-with-cord.webp");
+}

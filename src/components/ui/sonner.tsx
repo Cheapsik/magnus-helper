@@ -13,10 +13,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast:
-            "group toast mat-panel group-[.toaster]:text-foreground group-[.toaster]:font-sans",
+            "group toast surface-elevated group-[.toaster]:text-foreground group-[.toaster]:font-sans",
           description: "group-[.toast]:text-muted-foreground",
-          actionButton: "group-[.toast]:control-leather",
-          cancelButton: "group-[.toast]:control-board",
+          actionButton: "group-[.toast]:control-primary",
+          cancelButton: "group-[.toast]:control-secondary",
         },
       }}
       {...props}

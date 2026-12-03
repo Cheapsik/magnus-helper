@@ -151,7 +151,7 @@ export default function TestsPage() {
           <label className="field-label">Rodzaj testu</label>
           <Link
             to="/settings?tab=testy"
-            className="text-[length:--fs-sm] text-foreground underline decoration-rim-strong underline-offset-4 transition-colors hover:text-brass-light hover:decoration-brass-light"
+            className="text-[length:--fs-sm] text-foreground underline decoration-rim-strong underline-offset-4 transition-colors hover:text-highlight hover:decoration-highlight"
           >
             Edytuj rodzaje testów
           </Link>

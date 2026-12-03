@@ -50,20 +50,20 @@ export default function UiShowcasePage() {
       <Block title="Materiały">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Swatch className="border border-border" label="Blackened Paper" note="tło aplikacji" />
-          <Swatch className="mat-charcoal" label="Charcoal" note="karty, panele" />
-          <Swatch className="mat-panel" label="Charcoal raised" note="menu, dialogi" />
-          <Swatch className="mat-well" label="Well" note="pola, tory" />
-          <Swatch className="mat-leather" label="Oxblood Leather" note="akcja, wybór" />
-          <Swatch className="mat-parchment" label="Old Parchment" note="dokumenty, wynik" />
+          <Swatch className="surface-standard" label="Standard" note="karty, panele" />
+          <Swatch className="surface-elevated" label="Elevated" note="menu, dialogi" />
+          <Swatch className="surface-recessed" label="Recessed" note="pola, tory" />
+          <Swatch className="surface-interactive" label="Interactive" note="akcja, wybór" />
+          <Swatch className="surface-narrative" label="Narrative" note="dokumenty, wynik" />
           <div className="flex flex-col justify-center gap-3 rounded-[--radius] p-4">
-            <div className="ornament-rule">
+            <div className="decoration-divider">
               <svg viewBox="0 0 10 10" aria-hidden><path d="M5 0 10 5 5 10 0 5z" fill="currentColor" /></svg>
             </div>
             <p className="text-center text-[length:--fs-meta] text-muted-foreground">Antique Brass — linia ozdobna</p>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          {["background", "card", "popover", "rim-quiet", "rim", "rim-strong", "primary", "brass-light", "oxblood", "oxblood-hover", "foreground", "secondary-foreground", "muted-foreground", "success", "warning", "ember", "info"].map((t) => (
+          {["background", "card", "popover", "rim-quiet", "rim", "rim-strong", "primary", "highlight", "interactive", "interactive-hover", "foreground", "secondary-foreground", "muted-foreground", "success", "warning", "destructive-ink", "info"].map((t) => (
             <div key={t} className="w-28 text-[length:--fs-meta]">
               <div className="h-10 rounded-[3px] border border-border" style={{ background: `hsl(var(--${t}))` }} />
               <div className="mt-1 font-data text-xs text-muted-foreground">--{t}</div>
@@ -242,7 +242,7 @@ export default function UiShowcasePage() {
               Bohaterowie docierają do miasta. Napięcie narasta po serii zaginięć.
             </CardContent>
           </Card>
-          <div className="mat-parchment rounded-[--radius] p-6 text-center">
+          <div className="surface-narrative rounded-[--radius] p-6 text-center">
             <p className="text-[length:--fs-meta] uppercase tracking-[0.14em]">Wynik testu</p>
             <p className="font-display text-6xl font-semibold leading-none">17</p>
             <p className="mt-1 font-display text-xl">Sukces</p>
@@ -292,7 +292,7 @@ export default function UiShowcasePage() {
               <DropdownMenuItem>Edytuj</DropdownMenuItem>
               <DropdownMenuItem>Duplikuj</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-ember">Usuń</DropdownMenuItem>
+              <DropdownMenuItem className="text-destructive-ink">Usuń</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <Tooltip>

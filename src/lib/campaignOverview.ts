@@ -44,7 +44,7 @@ export type NpcPreview = {
   linked: boolean;
 };
 
-export type PlacePreview = { key: string; mapId: string; label: string; detail: string; art: ArtId };
+export type PlacePreview = { key: string; mapId: string; label: string; detail: string; icon: string; art: ArtId | null };
 
 export type CampaignOverview = {
   counts: {
@@ -64,10 +64,13 @@ export type CampaignOverview = {
   /** "session" when the list holds NPCs tied to this session or its threads, "campaign" when it falls back to the roster. */
   npcScope: "session" | "campaign";
   places: PlacePreview[];
+  /** Threads in the board's active column, in board order. */
+  threads: { id: string; title: string }[];
 };
 
 const NPC_LIMIT = 4;
 const PLACE_LIMIT = 4;
+const THREAD_LIMIT = 6;
 const SEPARATORS = [" — ", " – ", " - ", ": "];
 
 /** "Title — description" or "Title: description" or a first line over the rest. */
@@ -145,7 +148,8 @@ export function buildCampaignOverview(input: OverviewInput): CampaignOverview {
       mapId: map.id,
       label: pin.label.trim(),
       detail: firstLine(pin.note) || map.name,
-      art: placeArtFor(`${pin.label} ${pin.note}`, pin.icon),
+      icon: pin.icon,
+      art: placeArtFor(`${pin.label} ${pin.note}`),
     }));
 
   return {
@@ -171,6 +175,7 @@ export function buildCampaignOverview(input: OverviewInput): CampaignOverview {
     npcs: shownNpcs,
     npcScope,
     places,
+    threads: openQuests.slice(0, THREAD_LIMIT).map((q) => ({ id: q.id, title: q.title.trim() || "Bez tytułu" })),
   };
 }
 

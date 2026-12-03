@@ -16,7 +16,8 @@ type Props = {
   campaignName: string;
   sessionLine: string | null;
   chapter: string | null;
-  panorama?: ArtId;
+  /** null shows no engraving: the campaign is not tied to any one setting. */
+  panorama?: ArtId | null;
   banner?: ArtId | null;
   /** Banners whose field is hollow get a cloth backing. */
   bannerHasCloth?: boolean;
@@ -30,18 +31,20 @@ export function CampaignHero({
 }: Props) {
   return (
     <header className="relative isolate">
-      <div
-        aria-hidden
-        className="chronicle-panorama opacity-50 md:opacity-100"
-        style={{ "--panorama": `url(${artUrl(panorama)})`, "--panorama-w": `${(ART[panorama] as ArtAsset).width ?? 1600}px` } as CSSProperties}
-      />
+      {panorama && (
+        <div
+          aria-hidden
+          className="chronicle-panorama opacity-50 md:opacity-100"
+          style={{ "--panorama": `url(${artUrl(panorama)})`, "--panorama-w": `${(ART[panorama] as ArtAsset).width ?? 1600}px` } as CSSProperties}
+        />
+      )}
       {banner && (
         <div aria-hidden data-cloth={bannerHasCloth} className="chronicle-banner hidden md:block">
           <img src={artUrl(banner)} alt="" draggable={false} />
         </div>
       )}
 
-      <div className="relative flex min-h-[9.5rem] flex-col justify-end pb-5 pt-8 md:min-h-[11.5rem] md:pr-40 lg:pr-[46%]">
+      <div className={cn("relative flex flex-col justify-end pb-5 pt-8", panorama ? "min-h-[9.5rem] md:min-h-[11.5rem] md:pr-40 lg:pr-[46%]" : "min-h-[7.5rem] md:min-h-[9rem]", banner && "md:pr-40")}>
         <p className="font-caps text-[length:--fs-meta] font-medium uppercase tracking-[0.18em] text-primary">
           Kronika kampanii
         </p>
@@ -69,8 +72,8 @@ export function CampaignHero({
                   "relative shrink-0 px-4 py-2.5 text-[length:--fs-sm] transition-colors",
                   "after:absolute after:inset-x-2 after:-bottom-px after:h-[2px] after:rounded-full",
                   isActive
-                    ? "text-foreground after:bg-oxblood-hover bg-[linear-gradient(180deg,transparent_10%,hsl(var(--oxblood)/0.32))]"
-                    : "text-secondary-foreground hover:text-brass-light after:bg-transparent",
+                    ? "text-foreground after:bg-interactive-hover bg-[linear-gradient(180deg,transparent_10%,hsl(var(--interactive)/0.32))]"
+                    : "text-secondary-foreground hover:text-highlight after:bg-transparent",
                 )
               }
             >

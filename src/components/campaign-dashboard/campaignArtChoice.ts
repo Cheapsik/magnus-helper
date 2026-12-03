@@ -2,10 +2,14 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { ART, type ArtId } from "@/lib/campaignArt";
 
 export type CampaignArtChoice = {
-  panorama: ArtId;
+  /** null: no engraving in the header. */
+  panorama: ArtId | null;
   /** null hangs no banner. */
   banner: ArtId | null;
-  /** Stock engravings for NPCs whose role names a known figure; off shows monograms only. */
+  /**
+   * Library engravings for NPCs and places that have none of their own, picked only when the role or name
+   * fits one; off shows monograms and pin icons. (Stored under its first name, when it covered NPCs alone.)
+   */
   npcEngravings: boolean;
 };
 
@@ -42,7 +46,7 @@ const isArt = (value: unknown, category: string): value is ArtId =>
 export function reviveCampaignArt(parsed: unknown): CampaignArtChoice {
   const raw = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
   return {
-    panorama: isArt(raw.panorama, "panorama") ? raw.panorama : DEFAULT_CAMPAIGN_ART.panorama,
+    panorama: raw.panorama === null ? null : isArt(raw.panorama, "panorama") ? raw.panorama : DEFAULT_CAMPAIGN_ART.panorama,
     banner: raw.banner === null ? null : isArt(raw.banner, "banner") ? raw.banner : DEFAULT_CAMPAIGN_ART.banner,
     npcEngravings: typeof raw.npcEngravings === "boolean" ? raw.npcEngravings : DEFAULT_CAMPAIGN_ART.npcEngravings,
   };

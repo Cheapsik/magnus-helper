@@ -39,7 +39,7 @@ export function SegmentedControl<T extends string>({
       value={value}
       // Clicking the chosen segment again would clear it; a segmented control always has one.
       onValueChange={(v) => v && onValueChange(v as T)}
-      className={cn("mat-well inline-flex gap-[3px] rounded-[--radius] p-[3px]", fill && "flex w-full", className)}
+      className={cn("surface-recessed inline-flex gap-[3px] rounded-[--radius] p-[3px]", fill && "flex w-full", className)}
       {...aria}
     >
       {options.map(({ value: v, label, icon: Icon }) => (

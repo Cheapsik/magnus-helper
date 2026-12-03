@@ -9,7 +9,7 @@ import { BANNER_OPTIONS, PANORAMA_OPTIONS, useCampaignArtChoice } from "./campai
 const choiceClass = (chosen: boolean) =>
   cn(
     "rounded-[--radius] p-1 outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring",
-    chosen ? "shadow-[0_0_0_2px_hsl(var(--brass-light))]" : "shadow-[0_0_0_1px_hsl(var(--rim))] hover:shadow-[0_0_0_1px_hsl(var(--rim-strong))]",
+    chosen ? "shadow-[0_0_0_2px_hsl(var(--highlight))]" : "shadow-[0_0_0_1px_hsl(var(--rim))] hover:shadow-[0_0_0_1px_hsl(var(--rim-strong))]",
   );
 
 export function CampaignArtPicker() {
@@ -38,6 +38,14 @@ export function CampaignArtPicker() {
                 <span className="mt-1 block truncate text-[length:--fs-meta] text-secondary-foreground">{option.label}</span>
               </button>
             ))}
+            <button
+              type="button"
+              aria-pressed={choice.panorama === null}
+              onClick={() => setChoice((c) => ({ ...c, panorama: null }))}
+              className={cn(choiceClass(choice.panorama === null), "flex flex-col items-center justify-center text-[length:--fs-meta] text-secondary-foreground")}
+            >
+              Bez ryciny
+            </button>
           </div>
         </fieldset>
 
@@ -54,7 +62,7 @@ export function CampaignArtPicker() {
                 onClick={() => setChoice((c) => ({ ...c, banner: option.id }))}
                 className={choiceClass(choice.banner === option.id)}
               >
-                <img src={artUrl(option.id)} alt="" className="h-14 w-6 bg-oxblood/60 object-contain" />
+                <img src={artUrl(option.id)} alt="" className="h-14 w-6 bg-interactive/60 object-contain" />
               </button>
             ))}
             <button
@@ -75,9 +83,9 @@ export function CampaignArtPicker() {
             onCheckedChange={(checked) => setChoice((c) => ({ ...c, npcEngravings: checked === true }))}
           />
           <span>
-            Ryciny dla NPC bez portretu
+            Ryciny z biblioteki
             <span className="block text-[length:--fs-meta] text-muted-foreground">
-              Dobierane po roli (np. kupiec, strażnik). Bez dopasowania zostają inicjały.
+              Dla NPC bez portretu i dla miejsc, tylko gdy rola lub nazwa pasuje (np. kupiec, port). Bez dopasowania zostają inicjały i ikona pinezki.
             </span>
           </span>
         </label>

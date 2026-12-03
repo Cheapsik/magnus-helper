@@ -1,91 +1,18 @@
+@import "./styles/theme-grimdark.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /**
- * Magnus UI — Grimdark Material.
+ * Magnus UI: structure of the materials, controls and shell.
  *
- * A game master's workbench at night: blackened paper underneath, charcoal
- * boards on top, oxblood leather where a choice is made, antique brass on the
- * edges. Every surface is a material with a light coming from above-left;
- * nothing glows, nothing is glass.
- *
- * Ink and fill are split on purpose. `--primary` is brass, the colour that
- * reads on dark (text-, border-, ring-primary). `bg-primary` is mapped to
- * oxblood leather in tailwind.config.ts, so a filled primary thing is leather
- * and a primary word or rim is brass.
- *
- * Change values here, not in pages. Nothing below 11px; body text ≥ 4.5:1.
+ * Colours, textures and decorations come from the theme file imported above;
+ * this file only reads their names. Type scale, sizes, motion and layers stay
+ * here because they are ergonomics, not looks. Nothing below 11px.
  */
 @layer base {
   :root {
-    /* Paper and boards, darkest to lightest. */
-    --background: 45 10% 7%;
-    --background-deep: 45 9% 4.5%;
-    --card: 38 13% 13%;
-    --popover: 36 15% 16%;
-    --secondary: 36 14% 15%;
-    --muted: 40 11% 12%;
-    --accent: 36 15% 18%;
-
-    /* Brass edges: a quiet divider, the usual rim, the worn-bright rim. */
-    --border: 37 21% 18%;
-    --rim-quiet: 37 21% 20%;
-    --rim: 36 24% 27%;
-    --rim-strong: 35 27% 40%;
-    --input: 36 24% 27%;
-
-    /* Inks. Muted is lifted from the brief's #82786A to clear 4.5:1 on paper. */
-    --foreground: 38 45% 82%;
-    --card-foreground: 38 45% 82%;
-    --popover-foreground: 38 45% 82%;
-    --secondary-foreground: 36 22% 71%;
-    --muted-foreground: 36 12% 62%;
-    --accent-foreground: 38 45% 86%;
-
-    /* Antique brass: the ink of interaction. */
-    --primary: 35 38% 56%;
-    --brass-light: 37 42% 63%;
-    --brass-deep: 33 32% 33%;
-    /* Text that sits on leather. */
-    --primary-foreground: 38 50% 88%;
-    --ring: 37 42% 63%;
-
-    /* Oxblood leather. */
-    --oxblood: 4 44% 23%;
-    --oxblood-hover: 5 43% 30%;
-    --oxblood-pressed: 4 39% 16%;
-    --oxblood-light: 6 40% 40%;
-
-    /* States. Danger fills use --destructive; danger words use --ember (5:1). */
-    --destructive: 4 46% 42%;
-    --destructive-foreground: 38 50% 92%;
-    --ember: 5 52% 64%;
-    --success: 87 17% 52%;
-    --success-foreground: 38 50% 92%;
-    --warning: 39 47% 57%;
-    --info: 201 15% 56%;
-
-    /* Kept for older call sites. */
-    --etch: 37 42% 63%;
-    --bronze: 4 44% 23%;
-    --lit-edge: 38 60% 78%;
-    --lit-edge-strength: 0.06;
-
-    --sidebar-background: 45 10% 6%;
-    --sidebar-foreground: 36 22% 77%;
-    --sidebar-primary: 35 38% 56%;
-    --sidebar-primary-foreground: 38 50% 88%;
-    --sidebar-accent: 36 15% 12%;
-    --sidebar-accent-foreground: 38 45% 86%;
-    --sidebar-border: 37 21% 15%;
-    --sidebar-ring: 37 42% 63%;
-
-    /* Type. Alegreya for titles and main actions, Alegreya Sans for everything read and operated. */
-    --font-display: "Alegreya", Georgia, serif;
-    --font-serif: "Alegreya", Georgia, serif;
-    --font-sans: "Alegreya Sans", system-ui, sans-serif;
-    --font-data: var(--font-sans);
     /* One scale: meta < control text < body < section < title. */
     --fs-meta: 0.875rem;
     --fs-sm: 1rem;
@@ -101,22 +28,6 @@
     --h-control: 2.5rem;
     --h-control-lg: 3rem;
     --h-row: 2.25rem;
-
-    /* Depth. Light falls from above-left; shadows fall down and soft. */
-    --shadow-raised: 0 1px 0 hsl(0 0% 0% / 0.45), 0 6px 16px -10px hsl(0 0% 0% / 0.7);
-    --shadow-overlay: 0 2px 0 hsl(0 0% 0% / 0.4), 0 24px 48px -16px hsl(0 0% 0% / 0.85);
-    --inset-lit: inset 0 1px 0 hsl(var(--lit-edge) / 0.07);
-    --inset-well: inset 0 2px 3px hsl(0 0% 0% / 0.55), inset 0 0 0 1px hsl(0 0% 0% / 0.2);
-    --inset-press: inset 0 2px 5px hsl(0 0% 0% / 0.55);
-
-    /* Material textures (public/assets/magnus). Each material sets how strongly its texture shows with a tone veil. */
-    --tex-paper: url("/assets/magnus/textures/blackened-paper.webp");
-    --tex-charcoal: url("/assets/magnus/textures/charcoal.webp");
-    --tex-leather: url("/assets/magnus/textures/oxblood-leather.webp");
-    --tex-brass: url("/assets/magnus/textures/antique-brass.webp");
-    --tex-soot: url("/assets/magnus/textures/soot-grain.webp");
-    --tex-grain: url("/assets/magnus/textures/grain.webp");
-    --tex-parchment: url("/assets/magnus/textures/parchment.webp");
 
     /* Motion: short, eased out, never bouncing. */
     --dur-fast: 110ms;
@@ -173,15 +84,15 @@
     -webkit-font-smoothing: antialiased;
     font-variant-numeric: lining-nums;
     font-kerning: normal;
-    caret-color: hsl(var(--brass-light));
-    /* Blackened paper under soot at another scale and offset, so neither tile's repeat lines up. */
+    caret-color: hsl(var(--highlight));
+    /* App background: the page material under dust at another scale and offset, so neither tile's repeat lines up. */
     background-color: hsl(var(--background));
     background-image:
       radial-gradient(140% 110% at 55% 30%, transparent 45%, hsl(0 0% 0% / 0.45)),
-      radial-gradient(80% 60% at 30% 0%, hsl(36 50% 45% / 0.06), transparent 70%),
+      radial-gradient(80% 60% at 30% 0%, hsl(var(--page-glow) / 0.06), transparent 70%),
       linear-gradient(hsl(var(--background) / 0.64), hsl(var(--background) / 0.64)),
-      var(--tex-soot),
-      var(--tex-paper);
+      var(--material-dust),
+      var(--material-page);
     background-size: auto, auto, auto, 733px, 560px;
     background-position: 0 0, 0 0, 0 0, 211px 137px, 0 0;
     background-blend-mode: normal, normal, normal, soft-light, normal;
@@ -207,11 +118,11 @@
   input[type="radio"],
   input[type="range"],
   progress {
-    accent-color: hsl(var(--oxblood-light));
+    accent-color: hsl(var(--interactive-light));
   }
 
   ::selection {
-    background: hsl(var(--oxblood-hover));
+    background: hsl(var(--interactive-hover));
     color: hsl(var(--primary-foreground));
   }
 
@@ -246,39 +157,39 @@
 /* ─── Materials ──────────────────────────────────────────────────────────
  * Each material is a stack: light and shade on top, a tone veil that sets how
  * strongly the texture shows, the texture itself, and — clipped to the border
- * box — worn brass under its own veil for the rim. The border is transparent
- * so that brass layer shows through it at any size and radius.
+ * box, the rim material under its own veil. The border is transparent
+ * so that rim layer shows through it at any size and radius.
  */
 @layer components {
-  /** Charcoal board: cards and panels. */
-  .mat-charcoal {
+  /** Standard: cards and panels. */
+  .surface-standard {
     --rim-veil: 0.55;
     border: 1px solid transparent;
     background-color: hsl(var(--card));
     background-image:
       linear-gradient(180deg, hsl(var(--lit-edge) / 0.04), transparent 35%),
-      linear-gradient(hsl(var(--card) / 0.66), hsl(var(--card) / 0.66)),
-      var(--tex-charcoal),
-      linear-gradient(hsl(30 30% 7% / var(--rim-veil)), hsl(30 30% 7% / var(--rim-veil))),
-      var(--tex-brass);
+      linear-gradient(hsl(var(--card) / var(--material-standard-veil)), hsl(var(--card) / var(--material-standard-veil))),
+      var(--material-standard),
+      linear-gradient(hsl(var(--material-rim-shade) / var(--rim-veil)), hsl(var(--material-rim-shade) / var(--rim-veil))),
+      var(--material-rim);
     background-size: auto, auto, 420px, auto, 240px;
     background-origin: padding-box, padding-box, padding-box, border-box, border-box;
     background-clip: padding-box, padding-box, padding-box, border-box, border-box;
     box-shadow: inset 0 1px 0 hsl(var(--lit-edge) / 0.07), inset 0 0 0 1px hsl(0 0% 0% / 0.3), var(--shadow-raised);
   }
 
-  /** Raised charcoal: menus, popovers, dialogs. Off the table, with soot on it. */
-  .mat-panel {
+  /** Elevated: menus, popovers, dialogs. Off the table, with dust on it. */
+  .surface-elevated {
     --rim-veil: 0.35;
     border: 1px solid transparent;
     background-color: hsl(var(--popover));
     background-image:
       linear-gradient(180deg, hsl(var(--lit-edge) / 0.05), transparent 30%),
-      linear-gradient(hsl(var(--popover) / 0.62), hsl(var(--popover) / 0.62)),
-      var(--tex-soot),
-      var(--tex-charcoal),
-      linear-gradient(hsl(30 30% 7% / var(--rim-veil)), hsl(30 30% 7% / var(--rim-veil))),
-      var(--tex-brass);
+      linear-gradient(hsl(var(--popover) / var(--material-elevated-veil)), hsl(var(--popover) / var(--material-elevated-veil))),
+      var(--material-dust),
+      var(--material-standard),
+      linear-gradient(hsl(var(--material-rim-shade) / var(--rim-veil)), hsl(var(--material-rim-shade) / var(--rim-veil))),
+      var(--material-rim);
     background-size: auto, auto, 600px, 420px, auto, 240px;
     background-blend-mode: normal, normal, soft-light, normal, normal, normal;
     background-origin: padding-box, padding-box, padding-box, padding-box, border-box, border-box;
@@ -290,14 +201,14 @@
    * A well pressed into the board: inputs, selects, segment tracks.
    * --well-image is reused by select.field, which puts its chevron on top.
    */
-  .mat-well {
+  .surface-recessed {
     --rim-veil: 0.3;
     --well-image:
       linear-gradient(180deg, hsl(0 0% 0% / 0.35), transparent 40%),
-      linear-gradient(hsl(var(--background-deep) / 0.55), hsl(var(--background-deep) / 0.55)),
-      var(--tex-charcoal),
-      linear-gradient(hsl(30 30% 7% / var(--rim-veil)), hsl(30 30% 7% / var(--rim-veil))),
-      var(--tex-brass);
+      linear-gradient(hsl(var(--background-deep) / var(--material-recessed-veil)), hsl(var(--background-deep) / var(--material-recessed-veil))),
+      var(--material-standard),
+      linear-gradient(hsl(var(--material-rim-shade) / var(--rim-veil)), hsl(var(--material-rim-shade) / var(--rim-veil))),
+      var(--material-rim);
     border: 1px solid transparent;
     background-color: hsl(var(--background-deep));
     background-image: var(--well-image);
@@ -308,88 +219,96 @@
   }
 
   /**
-   * Oxblood leather in a worn brass rim. --leather-lift raises the lit corner
-   * (hover), --leather-press sinks the face (active).
+   * Interactive: the action fill in a rim. --interactive-lift raises the lit corner
+   * (hover), --interactive-press sinks the face (active).
    */
-  .mat-leather {
+  .surface-interactive {
     --rim-veil: 0.12;
-    --leather-lift: 0.5;
-    --leather-press: 0;
+    --interactive-lift: 0.5;
+    --interactive-press: 0;
     color: hsl(var(--primary-foreground));
     border: 1px solid transparent;
-    background-color: hsl(var(--oxblood));
+    background-color: hsl(var(--interactive));
     background-image:
-      linear-gradient(180deg, hsl(12 45% 62% / 0.1), transparent 45%, hsl(0 0% 0% / 0.22)),
-      radial-gradient(120% 150% at 22% -20%, hsl(10 45% 48% / calc(var(--leather-lift) * 0.36)), transparent 62%),
+      linear-gradient(180deg, hsl(var(--interactive-sheen) / 0.1), transparent 45%, hsl(0 0% 0% / 0.22)),
+      radial-gradient(120% 150% at 22% -20%, hsl(var(--interactive-sheen) / calc(var(--interactive-lift) * 0.3)), transparent 62%),
       radial-gradient(150% 140% at 50% 45%, transparent 50%, hsl(0 0% 0% / 0.45)),
-      var(--tex-grain),
-      linear-gradient(hsl(var(--oxblood) / 0.45), hsl(var(--oxblood) / 0.45)),
-      var(--tex-leather),
-      linear-gradient(hsl(30 30% 7% / var(--rim-veil)), hsl(30 30% 7% / var(--rim-veil))),
-      var(--tex-brass);
+      var(--material-grain),
+      linear-gradient(hsl(var(--interactive) / 0.45), hsl(var(--interactive) / 0.45)),
+      var(--material-interactive),
+      linear-gradient(hsl(var(--material-rim-shade) / var(--rim-veil)), hsl(var(--material-rim-shade) / var(--rim-veil))),
+      var(--material-rim);
     background-size: auto, auto, auto, 420px, auto, 340px, auto, 180px;
     background-position: 0 0, 0 0, 0 0, 37px 11px, 0 0, 0 0, 0 0, 0 0;
     background-blend-mode: normal, normal, normal, soft-light, normal, normal, normal, normal;
     background-origin: padding-box, padding-box, padding-box, padding-box, padding-box, padding-box, border-box, border-box;
     background-clip: padding-box, padding-box, padding-box, padding-box, padding-box, padding-box, border-box, border-box;
     box-shadow:
-      inset 0 1px 0 hsl(16 50% 78% / 0.2),
+      inset 0 1px 0 hsl(var(--interactive-sheen) / 0.32),
       inset 0 -1px 0 hsl(0 0% 0% / 0.5),
       inset 0 0 0 1px hsl(0 0% 0% / 0.4),
       inset 0 -6px 8px -4px hsl(0 0% 0% / 0.35),
-      inset 0 calc(var(--leather-press) * 3px) calc(var(--leather-press) * 8px) hsl(0 0% 0% / 0.6),
+      inset 0 calc(var(--interactive-press) * 3px) calc(var(--interactive-press) * 8px) hsl(0 0% 0% / 0.6),
       0 1px 0 hsl(0 0% 0% / 0.65),
       0 4px 10px -4px hsl(0 0% 0% / 0.85);
     text-shadow: 0 1px 1px hsl(0 0% 0% / 0.6);
   }
 
-  /** Parchment: narrative documents and highlighted results only. */
-  .mat-parchment {
-    color: hsl(30 32% 13%);
-    border: 1px solid hsl(32 32% 36%);
-    background-color: hsl(38 38% 70%);
+  /** Narrative: read-aloud documents and highlighted results only. */
+  .surface-narrative {
+    color: hsl(var(--narrative-foreground));
+    border: 1px solid hsl(var(--narrative-edge));
+    background-color: hsl(var(--narrative));
     background-image:
-      radial-gradient(130% 120% at 50% 45%, transparent 48%, hsl(28 45% 18% / 0.45)),
-      var(--tex-grain),
-      var(--tex-parchment);
+      radial-gradient(130% 120% at 50% 45%, transparent 48%, hsl(var(--narrative-burn) / 0.45)),
+      var(--material-grain),
+      var(--material-narrative);
     background-size: auto, 300px, 420px;
     background-blend-mode: normal, soft-light, normal;
     box-shadow: 0 2px 0 hsl(0 0% 0% / 0.35), 0 14px 28px -14px hsl(0 0% 0% / 0.85);
   }
-  .mat-parchment ::selection {
-    background: hsl(var(--oxblood) / 0.35);
+  .surface-narrative ::selection {
+    background: hsl(var(--interactive) / 0.35);
     color: inherit;
   }
 
   /* ─── Controls ─────────────────────────────────────────────────────── */
 
   /** Primary action and chosen option. */
-  .control-leather {
-    @apply mat-leather;
+  .control-primary {
+    @apply surface-interactive;
     font-weight: 500;
     transition:
-      --leather-lift var(--dur) var(--ease-out),
+      --interactive-lift var(--dur) var(--ease-out),
       --rim-veil var(--dur) var(--ease-out),
       transform var(--dur-fast) var(--ease-out);
   }
-  .control-leather:hover:not(:disabled) {
-    --leather-lift: 1;
+  .control-primary:hover:not(:disabled) {
+    --interactive-lift: 1;
     --rim-veil: 0;
   }
-  .control-leather:active:not(:disabled) {
-    --leather-lift: 0.15;
-    --leather-press: 1;
+  .control-primary:active:not(:disabled) {
+    --interactive-lift: 0.15;
+    --interactive-press: 1;
   }
-  /* A chosen option wears bare brass, so selection is not colour alone. */
+  /* Keyboard focus bares the rim as hover does, under the focus ring. */
+  .control-primary:focus-visible {
+    --rim-veil: 0;
+  }
+  .control-primary:disabled {
+    --interactive-lift: 0;
+    text-shadow: none;
+  }
+  /* A chosen option bares its rim, so selection is not colour alone. */
   .control-chosen,
   [data-state="on"].control-toggle,
   [aria-pressed="true"].control-toggle {
-    @apply mat-leather;
+    @apply surface-interactive;
     --rim-veil: 0;
   }
 
-  /** Secondary: a charcoal board in a dimmer rim. */
-  .control-board {
+  /** Secondary: a standard board in a dimmer rim. */
+  .control-secondary {
     --rim-veil: 0.25;
     --board-veil: 0.5;
     color: hsl(var(--foreground));
@@ -398,20 +317,20 @@
     background-image:
       linear-gradient(180deg, hsl(var(--lit-edge) / 0.07), transparent 55%),
       linear-gradient(hsl(var(--secondary) / var(--board-veil)), hsl(var(--secondary) / var(--board-veil))),
-      var(--tex-charcoal),
-      linear-gradient(hsl(30 30% 7% / var(--rim-veil)), hsl(30 30% 7% / var(--rim-veil))),
-      var(--tex-brass);
+      var(--material-standard),
+      linear-gradient(hsl(var(--material-rim-shade) / var(--rim-veil)), hsl(var(--material-rim-shade) / var(--rim-veil))),
+      var(--material-rim);
     background-size: auto, auto, 360px, auto, 200px;
     background-origin: padding-box, padding-box, padding-box, border-box, border-box;
     background-clip: padding-box, padding-box, padding-box, border-box, border-box;
     box-shadow: inset 0 1px 0 hsl(var(--lit-edge) / 0.12), inset 0 -1px 0 hsl(0 0% 0% / 0.45), inset 0 0 0 1px hsl(0 0% 0% / 0.3), 0 1px 0 hsl(0 0% 0% / 0.5), 0 3px 8px -4px hsl(0 0% 0% / 0.7);
     transition: --rim-veil var(--dur) var(--ease-out), --board-veil var(--dur) var(--ease-out);
   }
-  .control-board:hover:not(:disabled) {
+  .control-secondary:hover:not(:disabled) {
     --rim-veil: 0.05;
     --board-veil: 0.3;
   }
-  .control-board:active:not(:disabled) {
+  .control-secondary:active:not(:disabled) {
     box-shadow: inset 0 0 0 1px hsl(0 0% 0% / 0.4), var(--inset-press);
   }
 
@@ -424,9 +343,9 @@
     background-color: hsl(var(--background-deep));
     background-image:
       linear-gradient(hsl(var(--background-deep) / var(--board-veil)), hsl(var(--background-deep) / var(--board-veil))),
-      var(--tex-charcoal),
-      linear-gradient(hsl(30 30% 7% / var(--rim-veil)), hsl(30 30% 7% / var(--rim-veil))),
-      var(--tex-brass);
+      var(--material-standard),
+      linear-gradient(hsl(var(--material-rim-shade) / var(--rim-veil)), hsl(var(--material-rim-shade) / var(--rim-veil))),
+      var(--material-rim);
     background-size: auto, 360px, auto, 200px;
     background-origin: padding-box, padding-box, border-box, border-box;
     background-clip: padding-box, padding-box, border-box, border-box;
@@ -446,13 +365,13 @@
     transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
   }
   .control-ghost:hover:not(:disabled) {
-    color: hsl(var(--brass-light));
+    color: hsl(var(--highlight));
     background-color: hsl(var(--secondary) / 0.8);
   }
 
-  /** Destructive: the rim and the word turn to ember; a solid fill only inside a confirm. */
+  /** Destructive: the rim and the word turn to the danger ink; a solid fill only inside a confirm. */
   .control-destructive {
-    color: hsl(var(--ember));
+    color: hsl(var(--destructive-ink));
     background-color: hsl(var(--destructive) / 0.1);
     border: 1px solid hsl(var(--destructive) / 0.7);
     transition: background-color var(--dur) var(--ease-out);
@@ -463,19 +382,19 @@
   [role="alertdialog"] .control-destructive {
     color: hsl(var(--destructive-foreground));
     background-color: hsl(var(--destructive));
-    border-color: hsl(4 40% 55%);
+    border-color: hsl(var(--destructive-ink) / 0.8);
     box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.12), 0 1px 0 hsl(0 0% 0% / 0.5);
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    :is(.control-leather, .control-board, .control-outline):active:not(:disabled) {
+    :is(.control-primary, .control-secondary, .control-outline):active:not(:disabled) {
       transform: translateY(1px);
     }
   }
 
   /** Every text input, textarea and select trigger. */
   .field {
-    @apply mat-well flex h-[--h-control] min-w-0 rounded-[--radius] px-3 text-foreground;
+    @apply surface-recessed flex h-[--h-control] min-w-0 rounded-[--radius] px-3 text-foreground;
     font-size: var(--fs-sm);
     transition: --rim-veil var(--dur) var(--ease-out);
   }
@@ -490,7 +409,7 @@
   .field[data-state="open"] {
     outline: none;
     --rim-veil: 0;
-    box-shadow: inset 0 0 0 1px hsl(0 0% 0% / 0.35), inset 0 2px 4px hsl(0 0% 0% / 0.45), 0 0 0 1px hsl(var(--brass-light) / 0.7);
+    box-shadow: inset 0 0 0 1px hsl(0 0% 0% / 0.35), inset 0 2px 4px hsl(0 0% 0% / 0.45), 0 0 0 1px hsl(var(--highlight) / 0.7);
   }
   .field:disabled {
     @apply cursor-not-allowed;
@@ -498,7 +417,7 @@
     --rim-veil: 0.7;
   }
   .field[aria-invalid="true"] {
-    border-color: hsl(var(--ember));
+    border-color: hsl(var(--destructive-ink));
   }
   .field[readonly] {
     --rim-veil: 0.8;
@@ -534,7 +453,7 @@
 
   /** Numeric field with − / + on either side. */
   .number-stepper {
-    @apply mat-well;
+    @apply surface-recessed;
     display: grid;
     grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
     align-items: stretch;
@@ -556,19 +475,19 @@
     transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
   }
   .number-stepper > button:hover:enabled {
-    color: hsl(var(--brass-light));
+    color: hsl(var(--highlight));
     background: hsl(var(--secondary) / 0.7);
   }
   .number-stepper:focus-within {
     --rim-veil: 0;
   }
 
-  /** Caption above or beside a value: brass, set like a rubric. */
+  /** Caption above or beside a value, set like a rubric. */
   .field-label {
     font-family: var(--font-sans);
     font-weight: 600;
     letter-spacing: var(--tracking-label);
-    color: hsl(var(--brass-light));
+    color: hsl(var(--highlight));
     font-size: var(--fs-sm);
   }
 
@@ -583,19 +502,19 @@
   /* ─── Surfaces ─────────────────────────────────────────────────────── */
 
   .surface {
-    @apply mat-charcoal relative rounded-[--radius];
+    @apply surface-standard relative rounded-[--radius];
   }
   .panel {
-    @apply mat-charcoal rounded-[--radius];
+    @apply surface-standard rounded-[--radius];
   }
   .panel-raised {
-    @apply mat-panel rounded-[--radius];
+    @apply surface-elevated rounded-[--radius];
   }
 
-  /** The supplied brass divider with its central lozenge. */
-  .ornament-rule {
+  /** The theme divider (--decoration-divider). */
+  .decoration-divider {
     height: 19px;
-    background: url("/assets/magnus/ornaments/divider-diamond.png") center / auto 100% no-repeat;
+    background: var(--decoration-divider) center / auto 100% no-repeat;
     opacity: 0.8;
   }
 
@@ -612,7 +531,7 @@
   .live-marker::before {
     content: "";
     @apply absolute inset-y-0 -left-px w-0.5 rounded-full;
-    background: hsl(var(--brass-light));
+    background: hsl(var(--highlight));
   }
 
   .meta-row {
@@ -626,7 +545,7 @@
 
   /* ─── Shell ────────────────────────────────────────────────────────── */
 
-  /** Sidebar: a charcoal board darker toward the page, the heraldry sunk into it. */
+  /** Sidebar: a standard board darker toward the page, the emblem sunk into it. */
   .shell-sidebar {
     position: relative;
     background-color: hsl(var(--sidebar-background));
@@ -634,8 +553,8 @@
       linear-gradient(90deg, transparent 55%, hsl(0 0% 0% / 0.35)),
       linear-gradient(180deg, hsl(var(--lit-edge) / 0.03), transparent 30%, hsl(0 0% 0% / 0.25)),
       linear-gradient(hsl(var(--sidebar-background) / 0.35), hsl(var(--sidebar-background) / 0.35)),
-      var(--tex-soot),
-      var(--tex-charcoal);
+      var(--material-dust),
+      var(--material-standard);
     background-size: auto, auto, auto, 640px, 460px;
     background-position: 0 0, 0 0, 0 0, 93px 41px, 0 0;
     background-blend-mode: normal, normal, normal, soft-light, normal;
@@ -653,6 +572,8 @@
     bottom: 0.5rem;
     width: 13rem;
     max-width: 85%;
+    aspect-ratio: 267 / 237;
+    background: var(--decoration-emblem) bottom right / contain no-repeat;
     pointer-events: none;
     opacity: 0.2;
     -webkit-mask-image: linear-gradient(180deg, transparent, #000 45%);
@@ -663,20 +584,20 @@
     background-color: hsl(var(--background) / 0.9);
     background-image:
       linear-gradient(hsl(var(--background) / 0.55), hsl(var(--background) / 0.55)),
-      var(--tex-paper);
+      var(--material-page);
     background-size: auto, 560px;
     border-bottom: 1px solid hsl(var(--border));
     box-shadow: 0 1px 0 hsl(0 0% 0% / 0.4);
   }
 
-  /** Sidebar entry. The current page is a strip of leather. */
+  /** Sidebar entry. The current page wears the interactive material. */
   .nav-item {
     color: hsl(var(--sidebar-foreground));
     border: 1px solid transparent;
     transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
   }
   .nav-item > svg {
-    color: hsl(var(--brass-light) / 0.85);
+    color: hsl(var(--highlight) / 0.85);
     transition: color var(--dur) var(--ease-out);
   }
   .nav-item:hover {
@@ -684,16 +605,16 @@
     background-color: hsl(var(--sidebar-accent) / 0.8);
   }
   .nav-item:hover > svg {
-    color: hsl(var(--brass-light));
+    color: hsl(var(--highlight));
   }
   .nav-item[aria-current="page"] {
-    @apply mat-leather;
+    @apply surface-interactive;
   }
   .nav-item[aria-current="page"] > svg {
-    color: hsl(var(--brass-light));
+    color: hsl(var(--highlight));
   }
 
-  /** Group heading in the sidebar: small brass capitals. */
+  /** Group heading in the sidebar: small capitals in the accent ink. */
   .nav-heading {
     @apply font-caps;
     font-weight: 600;
@@ -710,7 +631,7 @@
    * Page masthead engraving: sepia, sunk into the paper, fading toward the
    * title on the left and into the rule below.
    */
-  .masthead-engraving {
+  .masthead-art {
     position: absolute;
     inset: 0 0 0 auto;
     width: min(56%, 46rem);
@@ -732,7 +653,7 @@
 
   /* ─── Campaign chronicle (Start page) ─────────────────────────────── */
 
-  /** The river-city engraving, printed dark into the page and fading toward the title. */
+  /** The campaign header engraving, printed dark into the page and fading toward the title. */
   .chronicle-panorama {
     position: absolute;
     inset: 0 0 0 auto;
@@ -752,7 +673,7 @@
 
   /**
    * A hanging banner: the gold-worked frame is a transparent PNG, so the cloth
-   * behind it is oxblood leather cut to the banner's swallowtail.
+   * behind it is the interactive material cut to the banner's swallowtail.
    */
   .chronicle-banner {
     position: absolute;
@@ -773,9 +694,9 @@
     background:
       linear-gradient(90deg, hsl(0 0% 0% / 0.55), transparent 22%, transparent 70%, hsl(0 0% 0% / 0.6)),
       linear-gradient(180deg, hsl(0 0% 0% / 0.35), transparent 30%, hsl(0 0% 0% / 0.45)),
-      linear-gradient(hsl(var(--oxblood) / 0.35), hsl(var(--oxblood) / 0.35)),
-      var(--tex-leather) center / 200px;
-    background-color: hsl(var(--oxblood));
+      linear-gradient(hsl(var(--interactive) / 0.35), hsl(var(--interactive) / 0.35)),
+      var(--material-interactive) center / 200px;
+    background-color: hsl(var(--interactive));
   }
   .chronicle-banner > img {
     position: relative;
@@ -798,46 +719,59 @@
     to { transform: rotate(0.6deg); }
   }
 
-  /** The acanthus frame as a 9-slice, so the corners keep their shape whatever the panel holds. */
-  /* The fill is the panel's own background, painted under the border-image, so the leaves stay visible. */
-  .ornate-frame {
+  /**
+   * Ornate: a panel the theme may frame. The frame is a 9-slice on a layer of
+   * its own, so the theme sets how strongly it shows (the scan's gilding is
+   * loud at full strength). With no frame the panel keeps a plain rim.
+   */
+  .surface-ornate {
     position: relative;
-    border: 1px solid transparent;
-    border-image: url("/assets/magnus/frames/acanthus-frame.webp") 96 104 84 112 / 44px 48px 38px 50px / 4px stretch;
+    border: 1px solid hsl(var(--rim-quiet));
     background-clip: padding-box;
     background-color: hsl(var(--card));
     background-image:
-      radial-gradient(120% 90% at 50% 0%, hsl(var(--lit-edge) / 0.05), transparent 60%),
-      linear-gradient(hsl(var(--card) / 0.6), hsl(var(--card) / 0.6)),
-      var(--tex-charcoal);
+      radial-gradient(120% 90% at 50% 0%, hsl(var(--lit-edge) / 0.04), transparent 60%),
+      linear-gradient(hsl(var(--card) / var(--material-standard-veil)), hsl(var(--card) / var(--material-standard-veil))),
+      var(--material-standard);
     background-size: auto, auto, 420px;
     box-shadow: var(--shadow-raised);
   }
+  .surface-ornate::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    border: 1px solid transparent;
+    border-image: var(--decoration-frame) 96 104 84 112 / 44px 48px 38px 50px / 4px stretch;
+    opacity: var(--decoration-frame-opacity);
+    filter: saturate(0.6) brightness(0.9);
+  }
 
   /** A torn sheet lying on the board: the scan's edges stay intact as a 9-slice around any amount of text. */
-  .parchment-sheet {
-    --ink: 28 38% 12%;
-    --ink-soft: 28 30% 21%;
+  .document-surface {
+    --ink: var(--narrative-foreground);
+    --ink-soft: var(--narrative-foreground-soft);
     position: relative;
     color: hsl(var(--ink));
     border-style: solid;
     border-width: 46px 34px 58px 28px;
     padding: 0 6px 0 12px;
-    border-image: url("/assets/magnus/parchment/torn-blank-sheet.webp") 56 44 66 34 fill / 46px 34px 58px 28px stretch;
+    border-image: var(--decoration-document) 56 44 66 34 fill / 46px 34px 58px 28px stretch;
     filter: drop-shadow(0 10px 14px hsl(0 0% 0% / 0.6)) drop-shadow(0 1px 1px hsl(0 0% 0% / 0.5));
   }
-  .parchment-sheet ::selection {
-    background: hsl(var(--oxblood) / 0.3);
+  .document-surface ::selection {
+    background: hsl(var(--interactive) / 0.3);
     color: inherit;
   }
-  .parchment-rule {
+  .document-rule {
     height: 1px;
     background: linear-gradient(90deg, transparent, hsl(var(--ink) / 0.35) 12%, hsl(var(--ink) / 0.35) 88%, transparent);
   }
 
   /** Wax seal on its cord, pinned over the sheet's lower right edge. */
-  .wax-seal {
+  .document-seal {
     position: absolute;
+    background: var(--decoration-seal) center / contain no-repeat;
     right: -0.5rem;
     bottom: -6.375rem;
     width: 6rem;
@@ -847,22 +781,22 @@
     filter: drop-shadow(0 6px 6px hsl(0 0% 0% / 0.55));
   }
 
-  /** Small engravings: portraits and places, printed in sepia inside a thin brass rule. */
-  .engraving-thumb {
+  /** Small art: portraits and places, inside a thin rule. */
+  .art-thumb {
     position: relative;
     flex-shrink: 0;
     overflow: hidden;
     border-radius: 2px;
     background-color: hsl(var(--background-deep));
-    box-shadow: 0 0 0 1px hsl(var(--brass-deep) / 0.9), 0 0 0 2px hsl(0 0% 0% / 0.55), 0 3px 6px hsl(0 0% 0% / 0.5);
+    box-shadow: 0 0 0 1px hsl(var(--highlight-deep) / 0.9), 0 0 0 2px hsl(0 0% 0% / 0.55), 0 3px 6px hsl(0 0% 0% / 0.5);
   }
-  .engraving-thumb > img {
+  .art-thumb > img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     filter: sepia(0.25) contrast(1.05) brightness(0.92);
   }
-  .engraving-thumb::after {
+  .art-thumb::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -887,8 +821,8 @@
   initial-value: 0.42;
 }
 
-/* @property lets the leather's light ease instead of jumping. */
-@property --leather-lift {
+/* @property lets the interactive light ease instead of jumping. */
+@property --interactive-lift {
   syntax: "<number>";
   inherits: false;
   initial-value: 0.5;

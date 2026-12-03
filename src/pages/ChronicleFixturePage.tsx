@@ -11,7 +11,8 @@ import { reviveNoteSessionCatalog } from "@/lib/sessionNotesMigration";
 
 /**
  * Dev-only preview of the Start page chronicle with made-up, generic data, so screenshots and reviewers
- * can see it without signing in. Nothing here reads or writes storage. Route: /dev/kronika (?stan=pusta).
+ * can see it without signing in. Nothing here reads or writes storage. Route: /dev/kronika
+ * (?stan=pusta: a fresh campaign; ?grafika=bez: no engraving, banner or library art, only the neutral fallbacks).
  */
 
 const npc = (id: string, name: string, notes = ""): Card => ({ id, kind: "npc", name, portrait: "", notes, values: {} });
@@ -85,6 +86,7 @@ const FRESH: OverviewInput = { ...EMPTY, sessions: freshCatalog.sessions, active
 export default function ChronicleFixturePage() {
   const [params] = useSearchParams();
   const empty = params.get("stan") === "pusta";
+  const plain = params.get("grafika") === "bez";
   const base = empty ? FRESH : RICH;
   const [preps, setPreps] = useState(base.preps);
   const [secrets, setSecrets] = useState<Secret[]>(base.secrets);
@@ -98,11 +100,12 @@ export default function ChronicleFixturePage() {
           campaignName={empty ? "Nowa kampania" : "Cienie nad rzeką"}
           sessionLine={overview.nextSession ? overview.nextSession.name : null}
           chapter={overview.chapter}
+          {...(plain && { panorama: null, banner: null })}
         />
         <ChronicleBoard
           overview={overview}
           worldDate="Dzień Targowy, 14 dnia Miesiąca Mgieł"
-          npcEngravings
+          libraryArt={!plain}
           onAddScene={(text) => {
             const id = overview.nextSession?.id;
             if (id) setPreps((p) => appendScene(p, base.sessions, id, secrets, text));

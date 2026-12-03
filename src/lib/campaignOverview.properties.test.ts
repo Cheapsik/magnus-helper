@@ -126,6 +126,10 @@ describe("campaign overview properties", () => {
         if (own) expect(shown.art, at).toBeNull();
       }
 
+      const open = input.quests.filter((q) => q.column === input.activeQuestColumn);
+      expect(o.threads.map((t) => t.id), at).toEqual(open.slice(0, 6).map((q) => q.id));
+      for (const t of o.threads) expect(t.title.trim(), at).not.toBe("");
+
       const labels = new Set(input.maps.flatMap((m) => m.pins.map((p) => p.label.trim())));
       expect(o.places.length, at).toBeLessThanOrEqual(4);
       expect(new Set(o.places.map((p) => p.key)).size, at).toBe(o.places.length);

@@ -32,6 +32,7 @@ export default {
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
+          ink: "hsl(var(--destructive-ink))",
         },
         muted: {
           DEFAULT: "hsl(var(--muted))",
@@ -53,13 +54,14 @@ export default {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
         },
-        oxblood: {
-          DEFAULT: "hsl(var(--oxblood))",
-          hover: "hsl(var(--oxblood-hover))",
-          pressed: "hsl(var(--oxblood-pressed))",
+        // Fill of a primary action or a chosen option; the theme decides the material.
+        interactive: {
+          DEFAULT: "hsl(var(--interactive))",
+          hover: "hsl(var(--interactive-hover))",
+          pressed: "hsl(var(--interactive-pressed))",
         },
-        brass: { DEFAULT: "hsl(var(--primary))", light: "hsl(var(--brass-light))", deep: "hsl(var(--brass-deep))" },
-        ember: "hsl(var(--ember))",
+        // Ink for hover, focus and live markers: brighter than primary.
+        highlight: { DEFAULT: "hsl(var(--highlight))", deep: "hsl(var(--highlight-deep))" },
         warning: "hsl(var(--warning))",
         info: "hsl(var(--info))",
         sidebar: {
@@ -73,10 +75,10 @@ export default {
           ring: "hsl(var(--sidebar-ring))",
         },
       },
-      // A filled primary thing is oxblood leather; primary text, rims and rings stay brass (src/index.css).
+      // A filled primary thing uses the interactive fill; primary text, rims and rings keep --primary (src/styles/theme-grimdark.css).
       backgroundColor: {
         primary: {
-          DEFAULT: "hsl(var(--oxblood))",
+          DEFAULT: "hsl(var(--interactive))",
           foreground: "hsl(var(--primary-foreground))",
         },
       },
@@ -90,6 +92,7 @@ export default {
         sans: ['"Alegreya Sans"', "system-ui", "sans-serif"],
         serif: ["Alegreya", "Georgia", "serif"],
         display: ["Alegreya", "Georgia", "serif"],
+        narrative: ["var(--font-narrative)"],
         caps: ['"Alegreya Sans SC"', '"Alegreya Sans"', "sans-serif"],
         data: ['"Alegreya Sans"', "system-ui", "sans-serif"],
         "app-brand": ["Alegreya", "Georgia", "serif"],

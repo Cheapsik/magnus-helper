@@ -70,7 +70,7 @@ export default function Index() {
       <ChronicleBoard
         overview={overview}
         worldDate={worldDate}
-        npcEngravings={art.npcEngravings}
+        libraryArt={art.npcEngravings}
         onAddScene={addScene}
         onRevealSecret={setRevealed}
       />

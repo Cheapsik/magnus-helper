@@ -1,24 +1,50 @@
 /**
- * Every piece of art the campaign overview uses, in one place.
+ * The art library: every picture a page may pick for a campaign, in one place.
  * Files live in public/assets/magnus; ids are stable, paths are not part of any stored data.
+ *
+ * Art is decoration and never required. The GM's own picture always wins (a card portrait);
+ * library art is picked only when a record's words fit it, by a stable rule, never at random;
+ * and with nothing fitting, the page shows CATEGORY_FALLBACK instead.
  */
 
 export type ArtCategory = "panorama" | "banner" | "seal" | "parchment" | "frame" | "portrait" | "place" | "icon";
+
+/** Which themes a picture belongs to. Only Grimdark exists today; a picture of another theme is skipped there. */
+export type ArtTheme = "grimdark";
 
 export type ArtAsset = {
   path: string;
   category: ArtCategory;
   purpose: string;
+  theme: ArtTheme;
+  /** Look of the picture, so a future theme or setting can filter the library. */
+  style: string[];
   /** Lowercase word stems that make this picture a fair illustration of a record. */
   keywords?: string[];
   /** Native pixel width, so wide art is never stretched past it. */
   width?: number;
 };
 
+/** What a page shows when no picture fits. */
+export const CATEGORY_FALLBACK: Record<ArtCategory, "none" | "monogram" | "icon"> = {
+  panorama: "none",
+  banner: "none",
+  seal: "none",
+  parchment: "none",
+  frame: "none",
+  portrait: "monogram",
+  place: "icon",
+  icon: "icon",
+};
+
+const ENGRAVING = ["engraving", "sepia", "late-medieval"];
+
 const A = (path: string, category: ArtCategory, purpose: string, keywords?: string[]): ArtAsset => ({
   path,
   category,
   purpose,
+  theme: "grimdark",
+  style: category === "icon" ? ["brass-line"] : ENGRAVING,
   keywords,
 });
 
@@ -36,7 +62,7 @@ export const ART = {
   "banner.skull-black": A("heraldry/banners/skull-black.webp", "banner", "hero banner, small opaque"),
   "banner.cross-ivory": A("heraldry/banners/cross-ivory.webp", "banner", "hero banner, small opaque"),
   "seal.griffin-cord": A("heraldry/seals/griffin-wax-seal-with-cord.webp", "seal", "wax seal on the next-session parchment"),
-  // These two are drawn by border-image in index.css (.parchment-sheet, .ornate-frame); keep the paths in step.
+  // These two are drawn by border-image in index.css (.document-surface, .surface-ornate); keep the paths in step.
   "parchment.torn": A("parchment/torn-blank-sheet.webp", "parchment", "next-session card, 9-slice"),
   "frame.acanthus": A("frames/acanthus-frame.webp", "frame", "campaign status panel, 9-slice"),
 
@@ -138,18 +164,9 @@ export function portraitArtFor(text: string): ArtId | null {
   return matchByKeyword(text, "portrait");
 }
 
-const PIN_ICON_PLACES: Record<string, ArtId> = {
-  castle: "place.watchtower",
-  home: "place.roadside-inn",
-  skull: "place.cavern",
-  star: "place.cathedral",
-  flag: "place.town-square",
-  pin: "place.old-town-street",
-};
-
-/** Places always get a picture: the label's words first, then the pin's icon. */
-export function placeArtFor(text: string, pinIcon: string): ArtId {
-  return matchByKeyword(text, "place") ?? PIN_ICON_PLACES[pinIcon] ?? "place.old-town-street";
+/** A place gets a picture only when its words name what one shows; otherwise the caller shows the pin's icon. */
+export function placeArtFor(text: string): ArtId | null {
+  return matchByKeyword(text, "place");
 }
 
 export function sceneIconFor(text: string): ArtId {

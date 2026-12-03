@@ -18,8 +18,17 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { cn } from "@/lib/utils";
 import { RefPicker } from "./RefPicker";
 import { TableRollTile } from "./TableRollTile";
+import { EffectsTile, NarrativeTile, NpcsTile, PartyTile, PlacesTile, SceneListTile, ThreadsTile, ToolsTile } from "./ScreenWidgets";
 
 export const TILE_LABELS: Record<TileType, string> = {
+  sceneList: "Sceny",
+  narrative: "Narracja",
+  party: "Drużyna",
+  npcs: "Powiązane NPC",
+  effects: "Efekty",
+  places: "Miejsca",
+  threads: "Wątki",
+  tools: "Szybkie narzędzia",
   initiative: "Inicjatywa",
   clocks: "Koła postępu",
   table: "Tabela losowa",
@@ -235,6 +244,22 @@ export function TileBody({
 }) {
   const pick = (refId: string) => onConfig({ refId });
   switch (tile.type) {
+    case "sceneList":
+      return <SceneListTile />;
+    case "narrative":
+      return <NarrativeTile surface={tile.config.surface ?? "narrative"} onSurface={(surface) => onConfig({ surface })} />;
+    case "party":
+      return <PartyTile />;
+    case "npcs":
+      return <NpcsTile />;
+    case "effects":
+      return <EffectsTile />;
+    case "places":
+      return <PlacesTile />;
+    case "threads":
+      return <ThreadsTile />;
+    case "tools":
+      return <ToolsTile />;
     case "initiative":
       return <InitiativeTile />;
     case "clocks":

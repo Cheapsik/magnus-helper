@@ -176,7 +176,7 @@ function TableStructureEditor({
             className={cn(
               "flex-1 rounded px-2 py-1 transition-colors",
               (isFixed ? "fixed" : "dynamic") === kind
-                ? "bg-[hsl(var(--bronze))] text-foreground shadow-[inset_0_0_0_1px_hsl(var(--rim))]"
+                ? "bg-interactive text-foreground shadow-[inset_0_0_0_1px_hsl(var(--rim))]"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

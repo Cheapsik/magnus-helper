@@ -21,17 +21,17 @@ export function CampaignStatusPanel({ overview }: { overview: CampaignOverview }
   ];
 
   return (
-    <section aria-labelledby="campaign-status" className="ornate-frame px-7 pb-5 pt-7">
+    <section aria-labelledby="campaign-status" className="surface-ornate px-7 pb-5 pt-7">
       <h2 id="campaign-status" className="px-1 font-display text-[1.5rem] font-semibold leading-tight">
         Status kampanii
       </h2>
 
       {(chapter || activeScene) && (
-        <div className="mx-1 mt-3 border-l-2 border-oxblood-hover/80 pl-3">
+        <div className="mx-1 mt-3 border-l-2 border-interactive-hover/80 pl-3">
           <p className="field-label text-[length:--fs-meta]">Obecny rozdział</p>
           <Link
             to="/prep?tab=fabula"
-            className="-my-2 block py-2 font-display text-[1.3125rem] font-semibold leading-snug text-foreground transition-colors hover:text-brass-light"
+            className="-my-2 block py-2 font-display text-[1.3125rem] font-semibold leading-snug text-foreground transition-colors hover:text-highlight"
           >
             {chapter ?? activeScene}
           </Link>

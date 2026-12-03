@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { CalendarDays, ScrollText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { artUrl } from "@/lib/campaignArt";
 import type { CampaignOverview } from "@/lib/campaignOverview";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +26,7 @@ export function NextSessionCard({ overview, worldDate }: Props) {
 
   return (
     <section aria-labelledby="next-session" className={cn("relative mr-2 max-w-[30rem]", session && "mb-24")}>
-      <div className="parchment-sheet">
+      <div className="document-surface">
         <div className="flex items-center gap-2.5">
           <ScrollText aria-hidden className="h-6 w-6 shrink-0 text-[hsl(var(--ink-soft))]" strokeWidth={1.5} />
           <h2 id="next-session" className="font-display text-[1.5rem] font-semibold leading-none">
@@ -43,7 +42,7 @@ export function NextSessionCard({ overview, worldDate }: Props) {
             {details.length > 0 && (
               <p className="mt-0.5 text-[length:--fs-meta] font-medium text-[hsl(var(--ink))]">{details.join(" · ")}</p>
             )}
-            <div className="parchment-rule my-3" />
+            <div className="document-rule my-3" />
             <p className="flex items-center gap-2.5 text-[length:--fs-sm]">
               <CalendarDays aria-hidden className="h-5 w-5 shrink-0 text-[hsl(var(--ink-soft))]" strokeWidth={1.5} />
               <span>
@@ -70,7 +69,7 @@ export function NextSessionCard({ overview, worldDate }: Props) {
           </>
         )}
       </div>
-      {session && <img src={artUrl("seal.griffin-cord")} alt="" aria-hidden className="wax-seal" draggable={false} />}
+      {session && <span aria-hidden className="document-seal" />}
     </section>
   );
 }

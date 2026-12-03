@@ -37,6 +37,8 @@ Tests live next to the code as `src/**/*.test.ts(x)`. `src/test/setup.ts` clears
 
 **Routing (`src/App.tsx`).** `/auth` and `/join/:token` are public. Everything else is behind `AuthGuard`. `/player/*` is the player panel (`PlayerApp.tsx`). The GM app (`GmEntry`) sends users to `/player` when an invite is pending or they have no campaigns of their own but are members elsewhere. It shows `FirstCampaignScreen` when no campaign exists. `/player-screen` is the players' second-window view without GM chrome. GM pages live in `src/pages`, and feature components sit in matching folders under `src/components`. Cross-page UI comes from the providers in `src/context` (global drawer, command palette, scene, ambient).
 
+**Theme layer (ADR 0011).** Colours, fonts, material textures and decorations live only in `src/styles/theme-grimdark.css`. `src/index.css` defines neutral surfaces and controls (`surface-*`, `control-*`, `document-surface`) that read those tokens. Components use only neutral names (Button `primary`, colours `interactive`, `highlight`, `destructive-ink`). Never name a material (leather, brass, parchment) in a component. Campaign art (`src/lib/campaignArt.ts`) is optional decoration with neutral fallbacks.
+
 **IP guard.** `src/test/ipGuard.test.ts` fails if `src/`, `public/`, `docs/`, or `index.html` contains third-party game trademarks or terminology. Keep sample data, placeholders, and templates generic.
 
 ## Local caveats

@@ -57,7 +57,7 @@ export function SessionPlanPanel({ overview, onAddScene, onRevealSecret }: Props
             </p>
           )}
 
-          <div className="ornament-rule mx-auto mt-4 max-w-[18rem]" aria-hidden />
+          <div className="decoration-divider mx-auto mt-4 max-w-[18rem]" aria-hidden />
 
           <h3 className="mt-5 font-display text-[1.3125rem] font-semibold leading-tight">Kluczowe sceny</h3>
           {plan.scenes.length === 0 ? (

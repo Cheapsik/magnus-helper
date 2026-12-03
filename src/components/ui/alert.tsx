@@ -4,12 +4,12 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const alertVariants = cva(
-  "mat-charcoal relative w-full rounded-[--radius] p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground",
+  "surface-standard relative w-full rounded-[--radius] p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground",
   {
     variants: {
       variant: {
         default: "text-foreground [&>svg]:text-primary",
-        destructive: "border-destructive/60 bg-destructive/10 text-ember [&>svg]:text-ember",
+        destructive: "border-destructive/60 bg-destructive/10 text-destructive-ink [&>svg]:text-destructive-ink",
       },
     },
     defaultVariants: {
