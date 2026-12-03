@@ -8,7 +8,7 @@ function Widget({ id, title, more, children }: { id: string; title: string; more
   return (
     <section aria-labelledby={id} className="panel px-5 pb-4 pt-5">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id={id} className="font-display text-[1.375rem] font-semibold leading-tight">{title}</h2>
+        <h2 id={id} className="font-display text-[1.3125rem] font-semibold leading-tight">{title}</h2>
         {more && (
           <Link
             to={more.to}
@@ -40,7 +40,7 @@ function NpcFace({ npc, stock }: { npc: NpcPreview; stock: boolean }) {
       ) : (
         <span
           aria-hidden
-          className="flex h-full w-full items-center justify-center font-display text-[1.25rem] font-semibold text-primary [background:radial-gradient(circle_at_50%_35%,hsl(var(--secondary)),hsl(var(--background-deep)))]"
+          className="flex h-full w-full items-center justify-center font-display text-[1.3125rem] font-semibold text-primary [background:radial-gradient(circle_at_50%_35%,hsl(var(--secondary)),hsl(var(--background-deep)))]"
         >
           {initials(npc.name) || "?"}
         </span>

@@ -28,14 +28,9 @@ export function SessionPlanPanel({ overview, onAddScene, onRevealSecret }: Props
   return (
     <section aria-labelledby="session-plan" className="panel px-6 pb-5 pt-6 md:px-8 md:pt-7">
       <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h2 id="session-plan" className="font-display text-[1.75rem] font-semibold leading-tight">
-            Plan sesji
-          </h2>
-          {nextSession && (
-            <p className="truncate text-[length:--fs-sm] text-muted-foreground">{nextSession.name}</p>
-          )}
-        </div>
+        <h2 id="session-plan" className="font-display text-[1.5rem] font-semibold leading-tight">
+          Plan sesji
+        </h2>
         <Button asChild size="icon-sm" variant="ghost" aria-label="Edytuj w Przygotowaniu" title="Edytuj w Przygotowaniu">
           <Link to="/prep">
             <Pencil />
@@ -63,7 +58,7 @@ export function SessionPlanPanel({ overview, onAddScene, onRevealSecret }: Props
 
           <div className="ornament-rule mt-6" aria-hidden />
 
-          <h3 className="mt-5 font-display text-[1.3125rem] font-semibold">Kluczowe sceny</h3>
+          <h3 className="mt-5 font-display text-[1.3125rem] font-semibold leading-tight">Kluczowe sceny</h3>
           {plan.scenes.length === 0 ? (
             <p className="mt-2 text-[length:--fs-sm] text-muted-foreground">Nie zaplanowano jeszcze żadnej sceny.</p>
           ) : (
@@ -73,7 +68,7 @@ export function SessionPlanPanel({ overview, onAddScene, onRevealSecret }: Props
                   key={i}
                   className="flex items-center gap-4 rounded-[--radius] border border-rim-quiet bg-[hsl(var(--secondary)/0.4)] px-4 py-3 shadow-[inset_0_1px_0_hsl(var(--lit-edge)/0.06),0_1px_2px_hsl(0_0%_0%/0.4)]"
                 >
-                  <span aria-hidden className="w-5 shrink-0 text-center font-display text-[1.125rem] text-primary/80 tabular-nums">
+                  <span aria-hidden className="w-5 shrink-0 text-center font-display text-[length:--fs-base] text-primary/80 tabular-nums">
                     {i + 1}
                   </span>
                   <img src={artUrl(scene.icon)} alt="" className="h-8 w-8 shrink-0 object-contain" />
@@ -104,7 +99,7 @@ export function SessionPlanPanel({ overview, onAddScene, onRevealSecret }: Props
                     setDraft("");
                   }
                 }}
-                placeholder="Tytuł sceny — krótki opis"
+                placeholder="Tytuł sceny: krótki opis"
                 aria-label="Nowa scena"
                 className="field flex-1"
               />
@@ -121,7 +116,7 @@ export function SessionPlanPanel({ overview, onAddScene, onRevealSecret }: Props
 
           {plan.secrets.length > 0 && (
             <>
-              <h3 className="mt-6 font-display text-[1.3125rem] font-semibold">Sekrety do odkrycia</h3>
+              <h3 className="mt-6 font-display text-[1.3125rem] font-semibold leading-tight">Sekrety do odkrycia</h3>
               <ul className="mt-2 space-y-1">
                 {plan.secrets.map((secret) => {
                   const revealed = Boolean(secret.revealedInSessionId);

@@ -58,6 +58,7 @@ describe("campaign dashboard panels", () => {
     });
     expect(screen.getAllByText("Mgła nad portem").length).toBeGreaterThan(0);
     expect(screen.getByText(/Sesja nr 2 · 2 sceny/)).toBeInTheDocument();
+    expect(screen.queryByText(/Sesja nr 1/)).toBeNull();
     expect(screen.getByText("Prowadź sesję").closest("a")).toHaveAttribute("href", "/gm-screen");
   });
 });

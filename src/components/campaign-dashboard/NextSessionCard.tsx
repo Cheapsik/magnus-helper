@@ -18,6 +18,11 @@ export function NextSessionCard({ overview, worldDate }: Props) {
   const session = overview.nextSession;
   const scenes = overview.plan.scenes.length;
   const secrets = overview.plan.secrets.filter((s) => !s.revealedInSessionId).length;
+  const details = [
+    session && !/^sesja\s*\d+$/i.test(session.name.trim()) ? `Sesja nr ${session.number}` : null,
+    scenes > 0 ? `${scenes} ${plural(scenes, "scena", "sceny", "scen")}` : null,
+    secrets > 0 ? `${secrets} ${plural(secrets, "sekret", "sekrety", "sekretów")} do odkrycia` : null,
+  ].filter((d): d is string => d !== null);
 
   return (
     <section aria-labelledby="next-session" className="relative mb-24 mr-2">
@@ -31,14 +36,12 @@ export function NextSessionCard({ overview, worldDate }: Props) {
 
         {session ? (
           <>
-            <p className="mt-3 font-display text-[1.375rem] font-semibold leading-tight [overflow-wrap:anywhere]">
+            <p className="mt-3 font-display text-[1.3125rem] font-semibold leading-tight [overflow-wrap:anywhere]">
               {session.name}
             </p>
-            <p className="mt-0.5 text-[length:--fs-meta] text-[hsl(var(--ink-soft))]">
-              Sesja nr {session.number}
-              {scenes > 0 && ` · ${scenes} ${plural(scenes, "scena", "sceny", "scen")}`}
-              {secrets > 0 && ` · ${secrets} ${plural(secrets, "sekret", "sekrety", "sekretów")} do odkrycia`}
-            </p>
+            {details.length > 0 && (
+              <p className="mt-0.5 text-[length:--fs-meta] text-[hsl(var(--ink-soft))]">{details.join(" · ")}</p>
+            )}
             <div className="parchment-rule my-3" />
             <p className="flex items-center gap-2.5 text-[length:--fs-sm]">
               <CalendarDays aria-hidden className="h-5 w-5 shrink-0 text-[hsl(var(--ink-soft))]" strokeWidth={1.5} />
