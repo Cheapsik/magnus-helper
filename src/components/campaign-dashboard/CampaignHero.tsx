@@ -1,3 +1,4 @@
+import type { CSSProperties, ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { artUrl, type ArtId } from "@/lib/campaignArt";
 import { cn } from "@/lib/utils";
@@ -11,22 +12,34 @@ const CAMPAIGN_TABS = [
   { to: "/chronicle", label: "Kronika" },
 ] as const;
 
-/** shortcut: one banner for every campaign; a per-campaign choice needs a field on the campaign registry. */
-export const CAMPAIGN_BANNER: ArtId = "banner.griffin";
-
 type Props = {
   campaignName: string;
   sessionLine: string | null;
   chapter: string | null;
+  panorama?: ArtId;
+  banner?: ArtId | null;
+  /** Banners whose field is hollow get a cloth backing. */
+  bannerHasCloth?: boolean;
+  /** Extra controls at the end of the tab strip. */
+  tools?: ReactNode;
 };
 
-export function CampaignHero({ campaignName, sessionLine, chapter }: Props) {
+export function CampaignHero({
+  campaignName, sessionLine, chapter,
+  panorama = "panorama.river-city", banner = "banner.griffin", bannerHasCloth = banner === "banner.griffin", tools,
+}: Props) {
   return (
     <header className="relative isolate">
-      <div aria-hidden className="chronicle-panorama opacity-50 md:opacity-100" />
-      <div aria-hidden className="chronicle-banner hidden md:block">
-        <img src={artUrl(CAMPAIGN_BANNER)} alt="" draggable={false} />
-      </div>
+      <div
+        aria-hidden
+        className="chronicle-panorama opacity-50 md:opacity-100"
+        style={{ "--panorama": `url(${artUrl(panorama)})` } as CSSProperties}
+      />
+      {banner && (
+        <div aria-hidden data-cloth={bannerHasCloth} className="chronicle-banner hidden md:block">
+          <img src={artUrl(banner)} alt="" draggable={false} />
+        </div>
+      )}
 
       <div className="relative flex min-h-[9.5rem] flex-col justify-end pb-6 pt-8 md:min-h-[12.5rem] md:pr-40 lg:pr-[46%]">
         <p className="font-caps text-[length:--fs-meta] font-medium uppercase tracking-[0.18em] text-primary">
@@ -44,29 +57,29 @@ export function CampaignHero({ campaignName, sessionLine, chapter }: Props) {
         )}
       </div>
 
-      <nav
-        aria-label="Kampania"
-        className="relative -mx-1 flex overflow-x-auto border-b border-rim-quiet [scrollbar-width:none]"
-      >
-        {CAMPAIGN_TABS.map((tab) => (
-          <NavLink
-            key={tab.to}
-            to={tab.to}
-            end
-            className={({ isActive }) =>
-              cn(
-                "relative shrink-0 px-4 py-2.5 text-[length:--fs-sm] transition-colors",
-                "after:absolute after:inset-x-2 after:-bottom-px after:h-[2px] after:rounded-full",
-                isActive
-                  ? "text-foreground after:bg-oxblood-hover bg-[linear-gradient(180deg,transparent_10%,hsl(var(--oxblood)/0.32))]"
-                  : "text-secondary-foreground hover:text-brass-light after:bg-transparent",
-              )
-            }
-          >
-            {tab.label}
-          </NavLink>
-        ))}
-      </nav>
+      <div className="relative flex items-end gap-2 border-b border-rim-quiet">
+        <nav aria-label="Kampania" className="-mx-1 -mb-px flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
+          {CAMPAIGN_TABS.map((tab) => (
+            <NavLink
+              key={tab.to}
+              to={tab.to}
+              end
+              className={({ isActive }) =>
+                cn(
+                  "relative shrink-0 px-4 py-2.5 text-[length:--fs-sm] transition-colors",
+                  "after:absolute after:inset-x-2 after:-bottom-px after:h-[2px] after:rounded-full",
+                  isActive
+                    ? "text-foreground after:bg-oxblood-hover bg-[linear-gradient(180deg,transparent_10%,hsl(var(--oxblood)/0.32))]"
+                    : "text-secondary-foreground hover:text-brass-light after:bg-transparent",
+                )
+              }
+            >
+              {tab.label}
+            </NavLink>
+          ))}
+        </nav>
+        {tools && <div className="mb-1 shrink-0">{tools}</div>}
+      </div>
     </header>
   );
 }

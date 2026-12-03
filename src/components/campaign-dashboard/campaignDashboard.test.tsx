@@ -7,6 +7,7 @@ import { CampaignStatusPanel } from "./CampaignStatusPanel";
 import { NextSessionCard } from "./NextSessionCard";
 import { SessionPlanPanel } from "./SessionPlanPanel";
 import { PlacesPanel, QuickToolsPanel, RelatedNpcsPanel } from "./ChronicleWidgets";
+import { DEFAULT_CAMPAIGN_ART, reviveCampaignArt } from "./campaignArtChoice";
 
 const emptyCampaign: OverviewInput = {
   sessions: [], activeSessionId: "", preps: {}, secrets: [], quests: [], heroCount: 0, npcs: [],
@@ -58,5 +59,20 @@ describe("campaign dashboard panels", () => {
     expect(screen.getAllByText("Mgła nad portem").length).toBeGreaterThan(0);
     expect(screen.getByText(/Sesja nr 2 · 2 sceny/)).toBeInTheDocument();
     expect(screen.getByText("Prowadź sesję").closest("a")).toHaveAttribute("href", "/gm-screen");
+  });
+});
+
+describe("reviveCampaignArt", () => {
+  it("falls back to the defaults for unknown or wrong-category ids", () => {
+    expect(reviveCampaignArt(undefined)).toEqual(DEFAULT_CAMPAIGN_ART);
+    expect(reviveCampaignArt({ panorama: "banner.griffin", banner: "panorama.forest", npcEngravings: "yes" })).toEqual(DEFAULT_CAMPAIGN_ART);
+  });
+
+  it("keeps a valid choice, including no banner", () => {
+    expect(reviveCampaignArt({ panorama: "panorama.forest", banner: null, npcEngravings: false })).toEqual({
+      panorama: "panorama.forest",
+      banner: null,
+      npcEngravings: false,
+    });
   });
 });

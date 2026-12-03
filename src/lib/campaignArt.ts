@@ -22,8 +22,17 @@ const A = (path: string, category: ArtCategory, purpose: string, keywords?: stri
 
 export const ART = {
   "panorama.river-city": A("panoramas/imperial-river-city.webp", "panorama", "campaign hero engraving"),
+  "panorama.harbour": A("panoramas/merchant-harbour.webp", "panorama", "campaign hero engraving"),
+  "panorama.mountain-fortress": A("panoramas/mountain-fortress.webp", "panorama", "campaign hero engraving"),
+  "panorama.forest": A("panoramas/ancient-forest.webp", "panorama", "campaign hero engraving"),
+  "panorama.ruins": A("panoramas/ruined-abbey.webp", "panorama", "campaign hero engraving"),
   "banner.griffin": A("heraldry/banners/griffin-banner.webp", "banner", "hero banner, gold frame over a cloth backing"),
-  "banner.griffin-red": A("heraldry/banners/griffin-red.webp", "banner", "hero banner, small opaque variant"),
+  "banner.griffin-red": A("heraldry/banners/griffin-red.webp", "banner", "hero banner, small opaque"),
+  "banner.wolf-black": A("heraldry/banners/wolf-black.webp", "banner", "hero banner, small opaque"),
+  "banner.tree-green": A("heraldry/banners/tree-green.webp", "banner", "hero banner, small opaque"),
+  "banner.serpent-purple": A("heraldry/banners/serpent-purple.webp", "banner", "hero banner, small opaque"),
+  "banner.skull-black": A("heraldry/banners/skull-black.webp", "banner", "hero banner, small opaque"),
+  "banner.cross-ivory": A("heraldry/banners/cross-ivory.webp", "banner", "hero banner, small opaque"),
   "seal.griffin-cord": A("heraldry/seals/griffin-wax-seal-with-cord.webp", "seal", "wax seal on the next-session parchment"),
   "parchment.torn": A("parchment/torn-blank-sheet.webp", "parchment", "next-session card, 9-slice"),
   "frame.acanthus": A("frames/acanthus-frame.webp", "frame", "campaign status panel, 9-slice"),

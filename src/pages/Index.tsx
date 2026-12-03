@@ -10,6 +10,8 @@ import { NextSessionCard } from "@/components/campaign-dashboard/NextSessionCard
 import { SessionPlanPanel } from "@/components/campaign-dashboard/SessionPlanPanel";
 import { PlacesPanel, QuickToolsPanel, RelatedNpcsPanel } from "@/components/campaign-dashboard/ChronicleWidgets";
 import { useCampaignOverview } from "@/hooks/useCampaignOverview";
+import { CampaignArtPicker } from "@/components/campaign-dashboard/CampaignArtPicker";
+import { CLOTH_BANNERS, useCampaignArtChoice } from "@/components/campaign-dashboard/campaignArtChoice";
 
 /** Whose turn it is, when a fight is on: the one thing worth shouting. */
 function CombatCue() {
@@ -53,6 +55,7 @@ export default function Index() {
   const { activeCampaign } = useCampaigns();
   const worldDate = useCampaignDate();
   const { overview, addScene, setRevealed } = useCampaignOverview();
+  const [art] = useCampaignArtChoice();
 
   return (
     <div className="mx-auto w-full max-w-[100rem]">
@@ -60,6 +63,10 @@ export default function Index() {
         campaignName={activeCampaign?.name ?? "Kampania"}
         sessionLine={sessionLineOf(overview.nextSession)}
         chapter={overview.chapter}
+        panorama={art.panorama}
+        banner={art.banner}
+        bannerHasCloth={art.banner !== null && CLOTH_BANNERS.has(art.banner)}
+        tools={<CampaignArtPicker />}
       />
       <CombatCue />
 
@@ -74,7 +81,7 @@ export default function Index() {
         <SessionPlanPanel overview={overview} onAddScene={addScene} onRevealSecret={setRevealed} />
 
         <div className="grid gap-5 md:grid-cols-2 lg:col-span-2 min-[1440px]:col-span-1 min-[1440px]:grid-cols-1">
-          <RelatedNpcsPanel overview={overview} />
+          <RelatedNpcsPanel overview={overview} stockPortraits={art.npcEngravings} />
           <PlacesPanel overview={overview} />
           <div className="md:col-span-2 min-[1440px]:col-span-1">
             <QuickToolsPanel />

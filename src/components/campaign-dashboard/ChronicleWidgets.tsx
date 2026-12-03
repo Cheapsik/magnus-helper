@@ -31,8 +31,8 @@ const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase())
     .join("");
 
-function NpcFace({ npc }: { npc: NpcPreview }) {
-  const src = npc.portrait ?? (npc.art ? artUrl(npc.art) : null);
+function NpcFace({ npc, stock }: { npc: NpcPreview; stock: boolean }) {
+  const src = npc.portrait ?? (stock && npc.art ? artUrl(npc.art) : null);
   return (
     <span className="engraving-thumb h-12 w-12">
       {src ? (
@@ -49,7 +49,7 @@ function NpcFace({ npc }: { npc: NpcPreview }) {
   );
 }
 
-export function RelatedNpcsPanel({ overview }: { overview: CampaignOverview }) {
+export function RelatedNpcsPanel({ overview, stockPortraits = true }: { overview: CampaignOverview; stockPortraits?: boolean }) {
   const { npcs, npcScope } = overview;
   return (
     <Widget
@@ -70,7 +70,7 @@ export function RelatedNpcsPanel({ overview }: { overview: CampaignOverview }) {
                 to={`/npcs?id=${encodeURIComponent(npc.id)}`}
                 className="flex items-center gap-3 rounded-[--radius] px-2 py-1.5 transition-colors hover:bg-secondary/50"
               >
-                <NpcFace npc={npc} />
+                <NpcFace npc={npc} stock={stockPortraits} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[length:--fs-base] font-medium text-foreground">{npc.name}</span>
                   {npc.subtitle && (
