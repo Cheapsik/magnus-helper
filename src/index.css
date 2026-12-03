@@ -799,17 +799,12 @@
   }
 
   /** The acanthus frame as a 9-slice, so the corners keep their shape whatever the panel holds. */
+  /* The fill is the panel's own background, painted under the border-image, so the leaves stay visible. */
   .ornate-frame {
     position: relative;
-    isolation: isolate;
     border: 1px solid transparent;
     border-image: url("/assets/magnus/frames/acanthus-frame.webp") 96 104 84 112 / 44px 48px 38px 50px / 4px stretch;
-  }
-  .ornate-frame::before {
-    content: "";
-    position: absolute;
-    inset: 3px;
-    z-index: -1;
+    background-clip: padding-box;
     background-color: hsl(var(--card));
     background-image:
       radial-gradient(120% 90% at 50% 0%, hsl(var(--lit-edge) / 0.05), transparent 60%),

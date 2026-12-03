@@ -7,6 +7,7 @@ import { EMPTY_STATE, EMPTY_STRUCTURE } from "@/lib/narrativeEngine";
 import type { Card } from "@/lib/cardSchema";
 import type { CampaignMap } from "@/lib/maps";
 import type { Secret } from "@/lib/secrets";
+import { reviveNoteSessionCatalog } from "@/lib/sessionNotesMigration";
 
 /**
  * Dev-only preview of the Start page chronicle with made-up, generic data, so screenshots and reviewers
@@ -59,7 +60,7 @@ const RICH: OverviewInput = {
   ],
   heroCount: 4,
   npcs: [
-    npc("n1", "Odo Granz"), npc("n2", "Hilda Brenner"), npc("n3", "Matka Irmina"), npc("n4", "Lis"), npc("n5", "Stary Jost"),
+    npc("n1", "Odo Granz"), npc("n2", "Hilda Brenner"), npc("n3", "Matka Irmina Ottilie von Hohenstein-Brückenwald"), npc("n4", "Lis"), npc("n5", "Stary Jost"),
   ],
   npcSubtitle: (card) => SUBTITLES[card.id] ?? "",
   maps: [
@@ -67,7 +68,7 @@ const RICH: OverviewInput = {
       id: "m1", name: "Miasto nad rzeką", createdAt: "",
       pins: [
         pin("p1", "Przystań", "Barka z solą", "pin", [{ kind: "quest", id: "q1" }]),
-        pin("p2", "Karczma pod Złamanym Wiosłem", "Spotkanie ze zleceniodawcą", "home", [{ kind: "npc", id: "n1" }]),
+        pin("p2", "Karczma pod Złamanym Wiosłem w Dolnym Mieście za bramą", "Spotkanie ze zleceniodawcą", "home", [{ kind: "npc", id: "n1" }]),
         pin("p3", "Świątynia przy rynku", "Kanał pod posadzką", "star"),
         pin("p4", "Zaułki portowe", "Kryjówka przemytników", "skull"),
       ],
@@ -77,10 +78,14 @@ const RICH: OverviewInput = {
   narrative: { ...EMPTY_STATE, activeSceneId: "sc1" },
 };
 
+/** A brand-new campaign exactly as storage creates it: one empty "Sesja 1". */
+const freshCatalog = reviveNoteSessionCatalog(null);
+const FRESH: OverviewInput = { ...EMPTY, sessions: freshCatalog.sessions, activeSessionId: freshCatalog.activeSessionId };
+
 export default function ChronicleFixturePage() {
   const [params] = useSearchParams();
   const empty = params.get("stan") === "pusta";
-  const base = empty ? EMPTY : RICH;
+  const base = empty ? FRESH : RICH;
   const [preps, setPreps] = useState(base.preps);
   const [secrets, setSecrets] = useState<Secret[]>(base.secrets);
   const input = { ...base, preps, secrets };
@@ -96,7 +101,7 @@ export default function ChronicleFixturePage() {
         />
         <ChronicleBoard
           overview={overview}
-          worldDate={empty ? "" : "Dzień Targowy, 14 dnia Miesiąca Mgieł"}
+          worldDate="Dzień Targowy, 14 dnia Miesiąca Mgieł"
           npcEngravings
           onAddScene={(text) => {
             const id = overview.nextSession?.id;

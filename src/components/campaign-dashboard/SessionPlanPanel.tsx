@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { artUrl } from "@/lib/campaignArt";
 import type { CampaignOverview } from "@/lib/campaignOverview";
-import { secretName, type Secret } from "@/lib/secrets";
+import type { Secret } from "@/lib/secrets";
+import { cn } from "@/lib/utils";
 
 type Props = {
   overview: CampaignOverview;
@@ -128,8 +129,11 @@ export function SessionPlanPanel({ overview, onAddScene, onRevealSecret }: Props
                           checked={revealed}
                           onCheckedChange={(checked) => onRevealSecret(secret, checked === true)}
                         />
-                        <span className={revealed ? "text-muted-foreground line-through" : "text-foreground"}>
-                          {secretName(secret)}
+                        <span
+                          title={secret.text}
+                          className={cn("line-clamp-2 [overflow-wrap:anywhere]", revealed ? "text-muted-foreground line-through" : "text-foreground")}
+                        >
+                          {secret.name?.trim() || secret.text}
                         </span>
                       </label>
                     </li>

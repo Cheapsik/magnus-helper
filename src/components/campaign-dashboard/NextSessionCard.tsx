@@ -3,6 +3,7 @@ import { CalendarDays, ScrollText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { artUrl } from "@/lib/campaignArt";
 import type { CampaignOverview } from "@/lib/campaignOverview";
+import { cn } from "@/lib/utils";
 
 const plural = (n: number, one: string, few: string, many: string) => {
   const tens = n % 100;
@@ -25,7 +26,7 @@ export function NextSessionCard({ overview, worldDate }: Props) {
   ].filter((d): d is string => d !== null);
 
   return (
-    <section aria-labelledby="next-session" className="relative mb-24 mr-2">
+    <section aria-labelledby="next-session" className={cn("relative mr-2 max-w-[30rem]", session && "mb-24")}>
       <div className="parchment-sheet">
         <div className="flex items-center gap-2.5">
           <ScrollText aria-hidden className="h-6 w-6 shrink-0 text-[hsl(var(--ink-soft))]" strokeWidth={1.5} />
@@ -69,7 +70,7 @@ export function NextSessionCard({ overview, worldDate }: Props) {
           </>
         )}
       </div>
-      <img src={artUrl("seal.griffin-cord")} alt="" aria-hidden className="wax-seal" draggable={false} />
+      {session && <img src={artUrl("seal.griffin-cord")} alt="" aria-hidden className="wax-seal" draggable={false} />}
     </section>
   );
 }

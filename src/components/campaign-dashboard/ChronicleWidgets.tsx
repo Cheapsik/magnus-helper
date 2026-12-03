@@ -72,7 +72,7 @@ export function RelatedNpcsPanel({ overview, stockPortraits = true }: { overview
               >
                 <NpcFace npc={npc} stock={stockPortraits} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[length:--fs-base] font-medium text-foreground">{npc.name}</span>
+                  <span className="line-clamp-2 text-[length:--fs-base] font-medium leading-snug text-foreground [overflow-wrap:anywhere]">{npc.name}</span>
                   {npc.subtitle && (
                     <span className="block truncate text-[length:--fs-meta] text-muted-foreground">{npc.subtitle}</span>
                   )}
@@ -107,7 +107,7 @@ export function PlacesPanel({ overview }: { overview: CampaignOverview }) {
                   <img src={artUrl(place.art)} alt="" loading="lazy" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[length:--fs-base] font-medium text-foreground">{place.label}</span>
+                  <span className="line-clamp-3 text-[length:--fs-base] font-medium leading-snug text-foreground [overflow-wrap:anywhere]">{place.label}</span>
                   <span className="block truncate text-[length:--fs-meta] text-muted-foreground">{place.detail}</span>
                 </span>
               </Link>
@@ -131,7 +131,7 @@ const QUICK_TOOLS: { to: string; label: string; icon: ArtId }[] = [
 export function QuickToolsPanel() {
   return (
     <Widget id="quick-tools" title="Szybkie narzędzia">
-      <ul className="grid grid-cols-3 gap-2">
+      <ul className="grid grid-cols-3 gap-2 md:grid-cols-6 xl:grid-cols-3">
         {QUICK_TOOLS.map((tool) => (
           <li key={tool.to}>
             <Link
