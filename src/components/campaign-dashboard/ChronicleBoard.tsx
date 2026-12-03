@@ -16,7 +16,7 @@ type Props = {
 /** The three chronicle columns under the hero: 3 → 2 → 1 as the screen narrows. */
 export function ChronicleBoard({ overview, worldDate, npcEngravings, onAddScene, onRevealSecret }: Props) {
   return (
-    <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(17rem,1fr)_minmax(0,1.7fr)] min-[1440px]:grid-cols-[minmax(16rem,1fr)_minmax(0,1.72fr)_minmax(17rem,1.12fr)]">
+    <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(17rem,1fr)_minmax(0,1.7fr)] xl:grid-cols-[minmax(17rem,1fr)_minmax(0,1.72fr)_minmax(17rem,1.12fr)]">
       <div className="flex flex-col gap-5">
         <div className="order-last lg:order-none">
           <CampaignStatusPanel overview={overview} />
@@ -26,10 +26,10 @@ export function ChronicleBoard({ overview, worldDate, npcEngravings, onAddScene,
 
       <SessionPlanPanel overview={overview} onAddScene={onAddScene} onRevealSecret={onRevealSecret} />
 
-      <div className="grid gap-5 md:grid-cols-2 lg:col-span-2 min-[1440px]:col-span-1 min-[1440px]:grid-cols-1">
+      <div className="grid gap-5 md:grid-cols-2 lg:col-span-2 xl:col-span-1 xl:grid-cols-1">
         <RelatedNpcsPanel overview={overview} stockPortraits={npcEngravings} />
         <PlacesPanel overview={overview} />
-        <div className="md:col-span-2 min-[1440px]:col-span-1">
+        <div className="md:col-span-2 xl:col-span-1">
           <QuickToolsPanel />
         </div>
       </div>

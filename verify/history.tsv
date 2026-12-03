@@ -7,3 +7,12 @@ ts	id	event	commit	hash	note	result
 2026-12-03T21:30:11Z	overview-counts	run	3c90e09	8ceebf29742ccd93	exit 0, 1.2 s	holds
 2026-12-03T21:30:12Z	overview-previews	run	3c90e09	c440ccc8938da9b3	exit 0, 1.2 s	holds
 2026-12-03T21:30:13Z	append-scene	run	3c90e09	8ceebf29742ccd93	exit 0, 1 s	holds
+2026-12-03T21:43:03Z	overview-counts	run	5a05d9f	d129b0152c25dab3	exit 0, 1.3 s	holds
+2026-12-03T21:43:05Z	overview-counts	sync	5a05d9f	d129b0152c25dab3	review round 1: active column from the board layout, unnamed/default pins skipped, roster top-up; red re-run	holds
+2026-12-03T21:43:05Z	overview-previews	run	5a05d9f	bd1e4d908cbc0e2e	exit 0, 1.2 s	holds
+2026-12-03T21:43:06Z	overview-previews	sync	5a05d9f	bd1e4d908cbc0e2e	review round 1: active column from the board layout, unnamed/default pins skipped, roster top-up; red re-run	holds
+2026-12-03T21:43:06Z	append-scene	run	5a05d9f	d129b0152c25dab3	exit 0, 1.1 s	holds
+2026-12-03T21:43:07Z	append-scene	sync	5a05d9f	d129b0152c25dab3	review round 1: active column from the board layout, unnamed/default pins skipped, roster top-up; red re-run	holds
+2026-12-03T21:43:14Z	overview-counts	amend	5a05d9f	d129b0152c25dab3	was {"property":"Every Start-page count equals its storage source: sessions, open quests (column not zamkniete), heroes, NPCs, all map pins, revealed and total secrets","covers":"src/lib/campaignOverview.ts,src/lib/secrets.ts","command":"npx vitest run src/lib/campaignOverview.properties.test.ts -t overview-counts","level":"sampled"} evidence: review round 1 (F2, F7): threads count the board's active column; places count only named pins	unchecked
+2026-12-03T21:43:14Z	overview-counts	run	5a05d9f	d129b0152c25dab3	exit 0, 1.2 s	holds
+2026-12-03T21:43:15Z	overview-counts	sync	5a05d9f	d129b0152c25dab3	amended property text	holds

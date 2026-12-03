@@ -8,9 +8,10 @@ import { NextSessionCard } from "./NextSessionCard";
 import { SessionPlanPanel } from "./SessionPlanPanel";
 import { PlacesPanel, QuickToolsPanel, RelatedNpcsPanel } from "./ChronicleWidgets";
 import { DEFAULT_CAMPAIGN_ART, reviveCampaignArt } from "./campaignArtChoice";
+import { reviveNoteSessionCatalog } from "@/lib/sessionNotesMigration";
 
 const emptyCampaign: OverviewInput = {
-  sessions: [], activeSessionId: "", preps: {}, secrets: [], quests: [], heroCount: 0, npcs: [],
+  sessions: [], activeSessionId: "", preps: {}, secrets: [], quests: [], activeQuestColumn: "aktywne", heroCount: 0, npcs: [],
   npcSubtitle: () => "", notes: [], maps: [], structure: EMPTY_STRUCTURE, narrative: EMPTY_STATE,
 };
 
@@ -36,6 +37,15 @@ describe("campaign dashboard panels", () => {
     expect(screen.getByText(/Brak NPC/)).toBeInTheDocument();
     expect(screen.getByText(/Postaw pinezki na mapie/)).toBeInTheDocument();
     expect(screen.queryByText("Prowadź sesję")).toBeNull();
+  });
+
+  it("a brand-new campaign, as storage really creates it, opens on its first session with empty plan prompts", () => {
+    const catalog = reviveNoteSessionCatalog(null);
+    renderAll({ ...emptyCampaign, sessions: catalog.sessions, activeSessionId: catalog.activeSessionId });
+    expect(screen.getByText("Prowadź sesję")).toBeInTheDocument();
+    expect(screen.getByText(/Brak mocnego początku/)).toBeInTheDocument();
+    expect(screen.getByText(/Nie zaplanowano jeszcze żadnej sceny/)).toBeInTheDocument();
+    expect(screen.getByText(/Brak NPC/)).toBeInTheDocument();
   });
 
   it("links every quick tool and status row to a page that exists", () => {

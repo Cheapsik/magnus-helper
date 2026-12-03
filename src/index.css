@@ -736,7 +736,7 @@
   .chronicle-panorama {
     position: absolute;
     inset: 0 0 0 auto;
-    width: min(64%, 62rem);
+    width: min(64%, 62rem, var(--panorama-w, 62rem));
     pointer-events: none;
     background: var(--panorama) right 0 top 42% / cover no-repeat;
     filter: sepia(0.3) saturate(0.85) brightness(0.62) contrast(1.12);

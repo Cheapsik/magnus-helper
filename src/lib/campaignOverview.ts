@@ -1,14 +1,18 @@
 import type { Card } from "@/lib/cardSchema";
 import { cardTitle } from "@/lib/cardSchema";
 import { placeArtFor, portraitArtFor, sceneIconFor, type ArtId } from "@/lib/campaignArt";
-import type { CampaignMap } from "@/lib/maps";
+import { DEFAULT_PIN_LABEL, type CampaignMap } from "@/lib/maps";
 import type { NarrativeState, NarrativeStructure } from "@/lib/narrativeEngine";
 import { prepForSession, splitSecretsForSession, type Secret, type SessionPrep, type SessionPrepMap } from "@/lib/secrets";
 import type { NamedNoteSession, SessionNote } from "@/lib/sessionNoteModel";
 
 export type QuestSummary = { id: string; title: string; column: string; linkedNpcs?: string[]; updatedAt?: string };
 
-export const CLOSED_QUEST_COLUMN = "zamkniete";
+/** Same rule as the Wątki board: the "aktywne" column, or the first column when the GM renamed it. */
+export function activeQuestColumnOf(layout: { columns?: { id: string }[] } | null | undefined): string {
+  const columns = layout?.columns ?? [];
+  return columns.find((c) => c.id === "aktywne")?.id ?? columns[0]?.id ?? "aktywne";
+}
 
 export type OverviewInput = {
   sessions: NamedNoteSession[];
@@ -16,6 +20,8 @@ export type OverviewInput = {
   preps: SessionPrepMap;
   secrets: Secret[];
   quests: QuestSummary[];
+  /** The board column whose threads count as active (`activeQuestColumnOf`). */
+  activeQuestColumn: string;
   heroCount: number;
   npcs: Card[];
   /** Role or profession line the GM configured for NPC cards. */
@@ -78,6 +84,8 @@ export function splitScene(text: string): { title: string; description: string }
   return { title: first.trim(), description: more };
 }
 
+const isNamedPin = (pin: { label: string }) => pin.label.trim() !== "" && pin.label.trim() !== DEFAULT_PIN_LABEL;
+
 const firstLine = (text: string) => text.trim().split("\n")[0]?.trim() ?? "";
 
 export function buildCampaignOverview(input: OverviewInput): CampaignOverview {
@@ -89,7 +97,7 @@ export function buildCampaignOverview(input: OverviewInput): CampaignOverview {
     : { strongStart: "", scenes: [], secretIds: [] };
   const readySecrets = session ? splitSecretsForSession(secrets, prep, session.id).ready : [];
 
-  const openQuests = quests.filter((q) => q.column !== CLOSED_QUEST_COLUMN);
+  const openQuests = quests.filter((q) => q.column === input.activeQuestColumn);
 
   const activeSceneId = input.narrative.activeSceneId;
   const activeScene = activeSceneId ? input.structure.scenes.find((s) => s.id === activeSceneId) ?? null : null;
@@ -104,9 +112,10 @@ export function buildCampaignOverview(input: OverviewInput): CampaignOverview {
   for (const secret of readySecrets) secret.npcIds?.forEach((id) => linkedIds.add(id));
   for (const quest of openQuests) quest.linkedNpcs?.forEach((id) => linkedIds.add(id));
 
-  const linkedNpcs = npcs.filter((c) => linkedIds.has(c.id));
-  const npcScope = linkedNpcs.length > 0 ? "session" : "campaign";
-  const shownNpcs = (npcScope === "session" ? linkedNpcs : npcs).slice(0, NPC_LIMIT).map((card): NpcPreview => {
+  // Linked NPCs first, then the roster fills the rest of the panel.
+  const ordered = [...npcs.filter((c) => linkedIds.has(c.id)), ...npcs.filter((c) => !linkedIds.has(c.id))].slice(0, NPC_LIMIT);
+  const npcScope = ordered.length > 0 && ordered.every((c) => linkedIds.has(c.id)) ? "session" : "campaign";
+  const shownNpcs = ordered.map((card): NpcPreview => {
     const subtitle = input.npcSubtitle(card);
     const portrait = card.portrait.trim() || null;
     return {
@@ -114,14 +123,15 @@ export function buildCampaignOverview(input: OverviewInput): CampaignOverview {
       name: cardTitle(card),
       subtitle,
       portrait,
-      art: portrait ? null : portraitArtFor(`${card.name} ${subtitle} ${firstLine(card.notes)}`),
+      // What the card says the person is beats what their name happens to contain.
+      art: portrait ? null : portraitArtFor(subtitle) ?? portraitArtFor(firstLine(card.notes)) ?? portraitArtFor(card.name),
       linked: linkedIds.has(card.id),
     };
   });
 
   const openQuestIds = new Set(openQuests.map((q) => q.id));
   const allPins = maps.flatMap((map) =>
-    map.pins.map((pin) => {
+    map.pins.filter(isNamedPin).map((pin) => {
       const related = pin.links.some(
         (l) => (l.kind === "npc" && linkedIds.has(l.id)) || (l.kind === "quest" && openQuestIds.has(l.id)),
       );
@@ -129,7 +139,6 @@ export function buildCampaignOverview(input: OverviewInput): CampaignOverview {
     }),
   );
   const places = [...allPins.filter((p) => p.related), ...allPins.filter((p) => !p.related)]
-    .filter(({ pin }) => pin.label.trim())
     .slice(0, PLACE_LIMIT)
     .map(({ map, pin }): PlacePreview => ({
       key: `${map.id}:${pin.id}`,

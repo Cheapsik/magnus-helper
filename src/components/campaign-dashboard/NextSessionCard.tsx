@@ -55,7 +55,7 @@ export function NextSessionCard({ overview, worldDate }: Props) {
             </Button>
             <Link
               to="/prep"
-              className="mt-2.5 inline-block text-[length:--fs-meta] font-medium text-[hsl(var(--ink))] underline decoration-[hsl(var(--ink)/0.45)] underline-offset-4 hover:text-[hsl(var(--ink))]"
+              className="-mb-3 mt-0 inline-block py-3 text-[length:--fs-meta] font-medium text-[hsl(var(--ink))] underline decoration-[hsl(var(--ink)/0.45)] underline-offset-4 hover:text-[hsl(var(--ink))]"
             >
               Przygotowanie sesji
             </Link>

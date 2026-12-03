@@ -36,8 +36,11 @@ export function newMap(name: string): CampaignMap {
   return { id: newId(), name, createdAt: new Date().toISOString(), pins: [] };
 }
 
+/** The label a fresh pin gets; a pin still carrying it has not been named yet. */
+export const DEFAULT_PIN_LABEL = "Nowa pinezka";
+
 export function newPin(x: number, y: number): MapPin {
-  return { id: newId(), x, y, label: "Nowa pinezka", color: PIN_COLORS[0], icon: "pin", note: "", links: [] };
+  return { id: newId(), x, y, label: DEFAULT_PIN_LABEL, color: PIN_COLORS[0], icon: "pin", note: "", links: [] };
 }
 
 /** Viewport-relative point → clamped image fraction. */

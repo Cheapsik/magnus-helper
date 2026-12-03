@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appendScene, buildCampaignOverview, splitScene, type OverviewInput } from "@/lib/campaignOverview";
+import { activeQuestColumnOf, appendScene, buildCampaignOverview, splitScene, type OverviewInput } from "@/lib/campaignOverview";
 import { placeArtFor, portraitArtFor, sceneIconFor } from "@/lib/campaignArt";
 import { EMPTY_STATE, EMPTY_STRUCTURE } from "@/lib/narrativeEngine";
 import type { Card } from "@/lib/cardSchema";
@@ -19,6 +19,7 @@ const empty: OverviewInput = {
   preps: {},
   secrets: [],
   quests: [],
+  activeQuestColumn: "aktywne",
   heroCount: 0,
   npcs: [],
   npcSubtitle: () => "",
@@ -66,10 +67,10 @@ describe("buildCampaignOverview", () => {
     const o = buildCampaignOverview(planted);
     expect(o.counts).toEqual({
       sessions: 3,
-      activeThreads: 2,
+      activeThreads: 1,
       heroes: 4,
       npcs: 4,
-      places: 3,
+      places: 2,
       secretsRevealed: 2,
       secretsTotal: 3,
     });
@@ -90,8 +91,10 @@ describe("buildCampaignOverview", () => {
 
   it("lists NPCs tied to the session first, keeps the GM's portrait, and leaves unknown roles without art", () => {
     const o = buildCampaignOverview(planted);
-    expect(o.npcScope).toBe("session");
-    expect(o.npcs.map((n) => n.id)).toEqual(["n2", "n3"]);
+    // Two are tied to the session; the roster fills the panel, so the heading stays campaign-wide.
+    expect(o.npcScope).toBe("campaign");
+    expect(o.npcs.map((n) => n.id)).toEqual(["n2", "n3", "n1", "n4"]);
+    expect(buildCampaignOverview({ ...planted, npcs: planted.npcs.slice(1, 3) }).npcScope).toBe("session");
     expect(o.npcs[0].portrait).toBe("data:image/png;base64,AAA");
     expect(o.npcs[0].art).toBeNull();
     expect(o.npcs[1].art).toBe("portrait.aged-merchant");
@@ -173,5 +176,36 @@ describe("art matching", () => {
   it("gives a plain scroll to scenes it cannot read", () => {
     expect(sceneIconFor("asdasd")).toBe("icon.scroll");
     expect(sceneIconFor("Zasadzka na trakcie")).toBe("icon.swords");
+  });
+
+  it("counts threads in the board's active column, even after the GM renames columns", () => {
+    expect(activeQuestColumnOf(null)).toBe("aktywne");
+    expect(activeQuestColumnOf({ columns: [{ id: "teraz" }, { id: "aktywne" }] })).toBe("aktywne");
+    expect(activeQuestColumnOf({ columns: [{ id: "teraz" }, { id: "potem" }] })).toBe("teraz");
+    const o = buildCampaignOverview({ ...planted, activeQuestColumn: "uspione" });
+    expect(o.counts.activeThreads).toBe(1);
+  });
+
+  it("skips pins that still carry the default label", () => {
+    const maps = [{ id: "m", name: "M", createdAt: "", pins: [pin("a", "Nowa pinezka"), pin("b", "Karczma")] }];
+    const o = buildCampaignOverview({ ...empty, maps });
+    expect(o.counts.places).toBe(1);
+    expect(o.places.map((p) => p.label)).toEqual(["Karczma"]);
+  });
+
+  it("picks art from the role before the name, and ignores look-alike words", () => {
+    const pick = (name: string, subtitle: string) =>
+      buildCampaignOverview({ ...empty, npcs: [npc("x", name)], npcSubtitle: () => subtitle }).npcs[0].art;
+    expect(pick("Elfriede Brandt", "")).toBeNull();
+    expect(pick("Lordan", "bard")).toBeNull();
+    expect(pick("Hilda Brenner", "Kapitan straży")).toBe("portrait.helmeted-guard");
+    expect(pick("Kupiec Jan", "Kapłan")).toBe("portrait.monk");
+    expect(placeArtFor("Pieczęć burmistrza", "pin")).toBe("place.old-town-street");
+    expect(placeArtFor("Murowana kamienica", "pin")).toBe("place.old-town-street");
+    expect(placeArtFor("Placek u babci", "pin")).toBe("place.old-town-street");
+    expect(sceneIconFor("Drogi trunek w karczmie")).toBe("icon.campfire");
+    expect(sceneIconFor("Lasso i liny")).toBe("icon.scroll");
+    expect(sceneIconFor("Noc w lesie")).toBe("icon.tent");
+    expect(portraitArtFor("Elf z północy")).toBe("portrait.elf-woman");
   });
 });

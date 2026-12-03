@@ -11,6 +11,8 @@ export type ArtAsset = {
   purpose: string;
   /** Lowercase word stems that make this picture a fair illustration of a record. */
   keywords?: string[];
+  /** Native pixel width, so wide art is never stretched past it. */
+  width?: number;
 };
 
 const A = (path: string, category: ArtCategory, purpose: string, keywords?: string[]): ArtAsset => ({
@@ -21,11 +23,11 @@ const A = (path: string, category: ArtCategory, purpose: string, keywords?: stri
 });
 
 export const ART = {
-  "panorama.river-city": A("panoramas/imperial-river-city.webp", "panorama", "campaign hero engraving"),
-  "panorama.harbour": A("panoramas/merchant-harbour.webp", "panorama", "campaign hero engraving"),
-  "panorama.mountain-fortress": A("panoramas/mountain-fortress.webp", "panorama", "campaign hero engraving"),
-  "panorama.forest": A("panoramas/ancient-forest.webp", "panorama", "campaign hero engraving"),
-  "panorama.ruins": A("panoramas/ruined-abbey.webp", "panorama", "campaign hero engraving"),
+  "panorama.river-city": { ...A("panoramas/imperial-river-city.webp", "panorama", "campaign hero engraving"), width: 1604 },
+  "panorama.harbour": { ...A("panoramas/merchant-harbour.webp", "panorama", "campaign hero engraving"), width: 783 },
+  "panorama.mountain-fortress": { ...A("panoramas/mountain-fortress.webp", "panorama", "campaign hero engraving"), width: 782 },
+  "panorama.forest": { ...A("panoramas/ancient-forest.webp", "panorama", "campaign hero engraving"), width: 782 },
+  "panorama.ruins": { ...A("panoramas/ruined-abbey.webp", "panorama", "campaign hero engraving"), width: 783 },
   "banner.griffin": A("heraldry/banners/griffin-banner.webp", "banner", "hero banner, gold frame over a cloth backing"),
   "banner.griffin-red": A("heraldry/banners/griffin-red.webp", "banner", "hero banner, small opaque"),
   "banner.wolf-black": A("heraldry/banners/wolf-black.webp", "banner", "hero banner, small opaque"),
@@ -34,6 +36,7 @@ export const ART = {
   "banner.skull-black": A("heraldry/banners/skull-black.webp", "banner", "hero banner, small opaque"),
   "banner.cross-ivory": A("heraldry/banners/cross-ivory.webp", "banner", "hero banner, small opaque"),
   "seal.griffin-cord": A("heraldry/seals/griffin-wax-seal-with-cord.webp", "seal", "wax seal on the next-session parchment"),
+  // These two are drawn by border-image in index.css (.parchment-sheet, .ornate-frame); keep the paths in step.
   "parchment.torn": A("parchment/torn-blank-sheet.webp", "parchment", "next-session card, 9-slice"),
   "frame.acanthus": A("frames/acanthus-frame.webp", "frame", "campaign status panel, 9-slice"),
 
@@ -44,7 +47,7 @@ export const ART = {
   "portrait.cultist": A("portraits/cultist.webp", "portrait", "npc", ["kult", "heret", "cultist", "nekromant", "czarnoksięż"]),
   "portrait.dwarf-warrior": A("portraits/dwarf-warrior.webp", "portrait", "npc", ["krasnolud", "dwarf"]),
   "portrait.elder-scholar": A("portraits/elder-scholar.webp", "portrait", "npc", ["uczon", "mędrc", "medrc", "magist", "mag ", "alchemi", "skryb", "bibliotek", "scholar", "wizard", "profesor", "lekarz", "medyk"]),
-  "portrait.elf-woman": A("portraits/elf-woman.webp", "portrait", "npc", ["elf"]),
+  "portrait.elf-woman": A("portraits/elf-woman.webp", "portrait", "npc", ["elf$", "elfk", "elfi", "elfa$", "elfów"]),
   "portrait.helmeted-guard": A("portraits/helmeted-guard.webp", "portrait", "npc", ["straż", "strażni", "wartown", "guard", "kapitan", "sierżant", "rycerz", "knight"]),
   "portrait.hooded-scout": A("portraits/hooded-scout.webp", "portrait", "npc", ["zwiad", "tropiciel", "łowc", "myśliw", "scout", "ranger", "hunter"]),
   "portrait.hooded-wanderer": A("portraits/hooded-wanderer.webp", "portrait", "npc", ["wędrow", "tułacz", "nieznajom", "zakapturz", "wanderer", "stranger"]),
@@ -52,25 +55,25 @@ export const ART = {
   "portrait.monk": A("portraits/monk.webp", "portrait", "npc", ["mnich", "kapłan", "kaplan", "zakonni", "opat", "przeor", "monk", "priest", "duchown"]),
   "portrait.street-rogue": A("portraits/street-rogue.webp", "portrait", "npc", ["złodziej", "łotr", "rzezimieszek", "przemytni", "szpieg", "rogue", "thief", "kieszonkow"]),
   "portrait.veteran": A("portraits/veteran.webp", "portrait", "npc", ["weteran", "żołnierz", "zolnierz", "wojak", "veteran", "soldier", "sierżant"]),
-  "portrait.young-noble": A("portraits/young-noble.webp", "portrait", "npc", ["szlachci", "szlachet", "hrabi", "baron", "książ", "dziedzic", "noble", "lord", "dama", "lady"]),
+  "portrait.young-noble": A("portraits/young-noble.webp", "portrait", "npc", ["szlachci", "szlachet", "hrabi", "baron", "książ", "dziedzic", "noble", "lord$", "dama$", "damy$", "lady$"]),
 
   "place.cathedral": A("locations/cathedral.webp", "place", "map pin", ["katedr", "świątyni", "swiatyni", "kości", "kaplic", "klasztor", "opactw", "temple", "church"]),
-  "place.cavern": A("locations/cavern.webp", "place", "map pin", ["jaskin", "grot", "piecz", "kopalni", "loch", "krypt", "kanał", "cave", "crypt"]),
+  "place.cavern": A("locations/cavern.webp", "place", "map pin", ["jaskin", "grot", "pieczar", "kopalni", "loch", "krypt", "kanał", "cave", "crypt"]),
   "place.city-alley": A("locations/city-alley.webp", "place", "map pin", ["zaułek", "zaulek", "slums", "nory", "alley"]),
-  "place.city-gate": A("locations/city-gate.webp", "place", "map pin", ["bram", "mur", "gate", "rogatk"]),
+  "place.city-gate": A("locations/city-gate.webp", "place", "map pin", ["bram", "mury$", "murów", "murach", "gate", "rogatk"]),
   "place.harbour-docks": A("locations/harbour-docks.webp", "place", "map pin", ["doki", "doków", "dokach", "dok ", "port ", "portu", "porcie", "portow", "przystań", "nabrzeż", "harbour", "harbor"]),
   "place.market-square": A("locations/market-square.webp", "place", "map pin", ["targ", "rynek", "bazar", "jarmark", "market"]),
   "place.old-town-street": A("locations/old-town-street.webp", "place", "map pin", ["ulic", "dzielnic", "miast", "stare", "street", "district", "town"]),
   "place.roadside-inn": A("locations/roadside-inn.webp", "place", "map pin", ["zajazd", "gospod", "oberż", "inn"]),
   "place.shipyard": A("locations/shipyard.webp", "place", "map pin", ["stoczni", "magazyn", "skład", "warehouse", "shipyard"]),
   "place.tavern-exterior": A("locations/tavern-exterior.webp", "place", "map pin", ["karczm", "tawern", "szynk", "tavern", "pub"]),
-  "place.town-square": A("locations/town-square.webp", "place", "map pin", ["plac", "ratusz", "square", "wieś", "wies", "osad", "village"]),
+  "place.town-square": A("locations/town-square.webp", "place", "map pin", ["plac$", "placu", "placem", "ratusz", "square", "wieś", "wies", "osad", "village"]),
   "place.watchtower": A("locations/watchtower.webp", "place", "map pin", ["wież", "wiez", "strażnic", "twierdz", "zamek", "zamk", "fort", "tower", "castle"]),
 
   "icon.book": A("icons/book.png", "icon", "sessions, tables, lore", ["księg", "ksieg", "bibliotek", "lektur", "kronik", "wspomn", "retrospek"]),
   "icon.campfire": A("icons/campfire.png", "icon", "rest scenes", ["ognisk", "obóz", "oboz", "odpoczyn", "nocleg", "karczm", "gospod", "zajazd", "uczt"]),
   "icon.coins": A("icons/coins.png", "icon", "trade scenes", ["handel", "targ", "kupi", "kupc", "zapłat", "zaplat", "łapów", "lapow", "skarb", "nagrod"]),
-  "icon.compass": A("icons/compass.png", "icon", "travel scenes", ["podróż", "podroz", "drog", "wypraw", "przybyc", "wyjazd", "rzek", "barka", "statek", "rejs"]),
+  "icon.compass": A("icons/compass.png", "icon", "travel scenes", ["podróż", "podroz", "droga$", "drodze", "drogą", "drogę", "wypraw", "przybyc", "wyjazd", "rzek", "barka", "statek", "rejs"]),
   "icon.crown": A("icons/crown.png", "icon", "court scenes", ["dwór", "dwor", "audiencj", "hrabi", "baron", "król", "krol", "książ", "ksiaz", "szlacht"]),
   "icon.dice": A("icons/dice.png", "icon", "dice roller"),
   "icon.eye": A("icons/eye.png", "icon", "investigation scenes", ["śledz", "sledz", "obserw", "szpieg", "przeszuk", "tropy", "trop", "inwigil", "podsłuch", "podsluch", "zwiad"]),
@@ -81,7 +84,7 @@ export const ART = {
   "icon.scroll": A("icons/scroll.png", "icon", "threads, default scene"),
   "icon.skull": A("icons/skull.png", "icon", "danger scenes", ["śmier", "smier", "trup", "ciał", "cial", "nieumar", "kult", "rytuał", "rytual", "krypt", "cmentarz", "morderst", "zabój"]),
   "icon.swords": A("icons/swords.png", "icon", "combat", ["walk", "bitw", "atak", "zasadzk", "starci", "pojedyn", "bójk", "bojk", "napad", "obron"]),
-  "icon.tent": A("icons/tent.png", "icon", "camp scenes", ["namiot", "biwak", "las", "puszcz", "dzicz", "postój", "postoj"]),
+  "icon.tent": A("icons/tent.png", "icon", "camp scenes", ["namiot", "biwak", "las$", "lasu", "lesie", "lasem", "lasy", "puszcz", "dzicz", "postój", "postoj"]),
 } as const satisfies Record<string, ArtAsset>;
 
 export type ArtId = keyof typeof ART;
@@ -96,15 +99,33 @@ function idsOf(category: ArtCategory): ArtId[] {
 
 const escape = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/**
+ * Keywords match at the start of a word ("kup" never fires inside "skupisko"); a trailing "$" asks for the whole
+ * word ("elf$" skips "Elfriede"). No lookbehind, which older Safari cannot parse. Compiled once per category.
+ */
+const matchers = new Map<ArtCategory, { id: ArtId; re: RegExp }[]>();
+function matchersOf(category: ArtCategory) {
+  let list = matchers.get(category);
+  if (!list) {
+    list = idsOf(category).flatMap((id) =>
+      ((ART[id] as ArtAsset).keywords ?? []).map((word) => {
+        const whole = word.endsWith("$");
+        const stem = escape(whole ? word.slice(0, -1) : word);
+        return { id, re: new RegExp(`[^\\p{L}]${stem}${whole ? "(?![\\p{L}])" : ""}`, "u") };
+      }),
+    );
+    matchers.set(category, list);
+  }
+  return list;
+}
+
 /** The asset whose keyword starts a word earliest in the text; ties go to registry order. */
 function matchByKeyword(text: string, category: ArtCategory): ArtId | null {
   const haystack = ` ${text.toLowerCase()} `;
   let best: { id: ArtId; at: number } | null = null;
-  for (const id of idsOf(category)) {
-    for (const word of (ART[id] as ArtAsset).keywords ?? []) {
-      const at = haystack.search(new RegExp(`(?<=[^\\p{L}])${escape(word)}`, "u"));
-      if (at >= 0 && (!best || at < best.at)) best = { id, at };
-    }
+  for (const { id, re } of matchersOf(category)) {
+    const at = haystack.search(re);
+    if (at >= 0 && (!best || at < best.at)) best = { id, at };
   }
   return best?.id ?? null;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { appendScene, buildCampaignOverview, CLOSED_QUEST_COLUMN, type OverviewInput } from "@/lib/campaignOverview";
+import { appendScene, buildCampaignOverview, type OverviewInput } from "@/lib/campaignOverview";
+import { DEFAULT_PIN_LABEL } from "@/lib/maps";
 import { prepForSession } from "@/lib/secrets";
 import { EMPTY_STATE } from "@/lib/narrativeEngine";
 import type { Card } from "@/lib/cardSchema";
@@ -22,9 +23,9 @@ function rng(seed: number) {
   };
 }
 
-const WORDS = ["Kupiec", "strażnik", "Kapłan", "Doki", "karczma", "Wieża", "las", "  ", "", "Mgła", "kult", "Olbrecht"];
+const WORDS = [DEFAULT_PIN_LABEL, "Kupiec", "strażnik", "Kapłan", "Doki", "karczma", "Wieża", "las", "  ", "", "Mgła", "kult", "Olbrecht"];
 const ICONS = ["pin", "castle", "home", "skull", "star", "flag"] as const;
-const COLUMNS = ["aktywne", "uspione", CLOSED_QUEST_COLUMN];
+const COLUMNS = ["aktywne", "uspione", "zamkniete", "wlasna"];
 
 function randomCampaign(seed: number): OverviewInput {
   const r = rng(seed);
@@ -64,6 +65,7 @@ function randomCampaign(seed: number): OverviewInput {
     preps,
     secrets,
     quests,
+    activeQuestColumn: pick(COLUMNS),
     heroCount: int(6),
     npcs,
     npcSubtitle: (c) => (c.id.endsWith("1") ? "Kupiec · Sojusznik" : ""),
@@ -84,10 +86,11 @@ describe("campaign overview properties", () => {
   it("overview-counts: every count equals its source", () => {
     forEachCampaign((input, seed) => {
       const { counts } = buildCampaignOverview(input);
-      const pins = input.maps.reduce((n, m) => n + m.pins.length, 0);
+      const named = (label: string) => label.trim() !== "" && label.trim() !== DEFAULT_PIN_LABEL;
+      const pins = input.maps.reduce((n, m) => n + m.pins.filter((p) => named(p.label)).length, 0);
       expect(counts, `seed ${seed}`).toEqual({
         sessions: input.sessions.length,
-        activeThreads: input.quests.filter((q) => q.column !== CLOSED_QUEST_COLUMN).length,
+        activeThreads: input.quests.filter((q) => q.column === input.activeQuestColumn).length,
         heroes: input.heroCount,
         npcs: input.npcs.length,
         places: pins,
@@ -128,6 +131,7 @@ describe("campaign overview properties", () => {
       expect(new Set(o.places.map((p) => p.key)).size, at).toBe(o.places.length);
       for (const place of o.places) {
         expect(place.label, at).not.toBe("");
+        expect(place.label, at).not.toBe(DEFAULT_PIN_LABEL);
         expect(labels.has(place.label), at).toBe(true);
       }
     });

@@ -3,7 +3,7 @@ import { useApp } from "@/context/AppContext";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useCardType, useCards } from "@/lib/cardStore";
 import { cardSubtitle } from "@/lib/cardSchema";
-import { appendScene, buildCampaignOverview, type QuestSummary } from "@/lib/campaignOverview";
+import { activeQuestColumnOf, appendScene, buildCampaignOverview, type QuestSummary } from "@/lib/campaignOverview";
 import { MAPS_KEY, type CampaignMap } from "@/lib/maps";
 import {
   EMPTY_STATE, EMPTY_STRUCTURE, NARRATIVE_STATE_KEY, NARRATIVE_STRUCTURE_KEY,
@@ -24,6 +24,7 @@ export function useCampaignOverview() {
   const [secrets, setSecrets] = useLocalStorage<Secret[]>(SECRETS_KEY, [], { revive: reviveSecrets });
   const [preps, setPreps] = useLocalStorage<SessionPrepMap>("rpg_session_prep", {}, { revive: reviveSessionPreps });
   const [questState] = useLocalStorage<{ quests?: QuestSummary[] }>("rpg_quests", {});
+  const [questLayout] = useLocalStorage<{ columns?: { id: string }[] } | null>("rpg_quests_layout", null);
   const [maps] = useLocalStorage<CampaignMap[]>(MAPS_KEY, []);
   const [structure] = useLocalStorage<NarrativeStructure>(NARRATIVE_STRUCTURE_KEY, EMPTY_STRUCTURE);
   const [narrative] = useLocalStorage<NarrativeState>(NARRATIVE_STATE_KEY, EMPTY_STATE);
@@ -38,6 +39,7 @@ export function useCampaignOverview() {
         preps,
         secrets,
         quests: Array.isArray(questState.quests) ? questState.quests : [],
+        activeQuestColumn: activeQuestColumnOf(questLayout),
         heroCount: heroes.length,
         npcs,
         npcSubtitle: (card) => cardSubtitle(npcType, card),
@@ -46,7 +48,7 @@ export function useCampaignOverview() {
         structure: structure ?? EMPTY_STRUCTURE,
         narrative: narrative ?? EMPTY_STATE,
       }),
-    [sessions, activeSessionId, preps, secrets, questState, heroes.length, npcs, npcType, sessionNotes, maps, structure, narrative],
+    [sessions, activeSessionId, preps, secrets, questState, questLayout, heroes.length, npcs, npcType, sessionNotes, maps, structure, narrative],
   );
 
   const addScene = (text: string) => {

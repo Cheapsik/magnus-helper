@@ -19,7 +19,7 @@ const pin = (id: string, label: string, note: string, icon: CampaignMap["pins"][
 });
 
 const EMPTY: OverviewInput = {
-  sessions: [], activeSessionId: "", preps: {}, secrets: [], quests: [], heroCount: 0, npcs: [],
+  sessions: [], activeSessionId: "", preps: {}, secrets: [], quests: [], activeQuestColumn: "aktywne", heroCount: 0, npcs: [],
   npcSubtitle: () => "", notes: [], maps: [], structure: EMPTY_STRUCTURE, narrative: EMPTY_STATE,
 };
 

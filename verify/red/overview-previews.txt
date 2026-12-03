@@ -1,5 +1,5 @@
-seeded defect: .filter(({ pin }) => pin.label.trim())  ->  
-FAIL campaign overview properties > overview-previews: everything shown comes from storage, within limits, and is stable 67ms
+seeded defect in src/lib/campaignOverview.ts: map.pins.filter(isNamedPin).map(  ->  map.pins.map(
+FAIL campaign overview properties > overview-previews: everything shown comes from storage, within limits, and is stable 63ms
      → seed 3: expected '' not to be '' // Object.is equality
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
  FAIL  src/lib/campaignOverview.properties.test.ts > campaign overview properties > overview-previews: everything shown comes from storage, within limits, and is stable

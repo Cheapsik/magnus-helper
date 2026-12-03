@@ -12,7 +12,7 @@ function Widget({ id, title, more, children }: { id: string; title: string; more
         {more && (
           <Link
             to={more.to}
-            className="inline-flex shrink-0 items-center gap-1 text-[length:--fs-meta] text-secondary-foreground transition-colors hover:text-brass-light"
+            className="-my-3 inline-flex shrink-0 items-center gap-1 py-3 text-[length:--fs-meta] text-secondary-foreground transition-colors hover:text-brass-light"
           >
             {more.label} <ArrowRight className="h-3.5 w-3.5" />
           </Link>

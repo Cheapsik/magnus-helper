@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { NavLink } from "react-router-dom";
-import { artUrl, type ArtId } from "@/lib/campaignArt";
+import { ART, artUrl, type ArtAsset, type ArtId } from "@/lib/campaignArt";
 import { cn } from "@/lib/utils";
 
 const CAMPAIGN_TABS = [
@@ -33,7 +33,7 @@ export function CampaignHero({
       <div
         aria-hidden
         className="chronicle-panorama opacity-50 md:opacity-100"
-        style={{ "--panorama": `url(${artUrl(panorama)})` } as CSSProperties}
+        style={{ "--panorama": `url(${artUrl(panorama)})`, "--panorama-w": `${(ART[panorama] as ArtAsset).width ?? 1600}px` } as CSSProperties}
       />
       {banner && (
         <div aria-hidden data-cloth={bannerHasCloth} className="chronicle-banner hidden md:block">
