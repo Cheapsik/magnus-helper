@@ -72,9 +72,9 @@ export function RelatedNpcsPanel({ overview, stockPortraits = true }: { overview
               >
                 <NpcFace npc={npc} stock={stockPortraits} />
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 text-[length:--fs-base] font-medium leading-snug text-foreground [overflow-wrap:anywhere]">{npc.name}</span>
+                  <span className="block text-[length:--fs-base] font-medium leading-snug text-foreground [overflow-wrap:anywhere]">{npc.name}</span>
                   {npc.subtitle && (
-                    <span className="block truncate text-[length:--fs-meta] text-muted-foreground">{npc.subtitle}</span>
+                    <span className="block text-[length:--fs-meta] text-muted-foreground [overflow-wrap:anywhere]">{npc.subtitle}</span>
                   )}
                 </span>
               </Link>
@@ -107,8 +107,8 @@ export function PlacesPanel({ overview }: { overview: CampaignOverview }) {
                   <img src={artUrl(place.art)} alt="" loading="lazy" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-3 text-[length:--fs-base] font-medium leading-snug text-foreground [overflow-wrap:anywhere]">{place.label}</span>
-                  <span className="block truncate text-[length:--fs-meta] text-muted-foreground">{place.detail}</span>
+                  <span className="block text-[length:--fs-base] font-medium leading-snug text-foreground [overflow-wrap:anywhere]">{place.label}</span>
+                  <span className="block text-[length:--fs-meta] text-muted-foreground [overflow-wrap:anywhere]">{place.detail}</span>
                 </span>
               </Link>
             </li>

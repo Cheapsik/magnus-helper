@@ -31,7 +31,7 @@ export function CampaignStatusPanel({ overview }: { overview: CampaignOverview }
           <p className="field-label text-[length:--fs-meta]">Obecny rozdział</p>
           <Link
             to="/prep?tab=fabula"
-            className="block font-display text-[1.3125rem] font-semibold leading-snug text-foreground transition-colors hover:text-brass-light"
+            className="-my-2 block py-2 font-display text-[1.3125rem] font-semibold leading-snug text-foreground transition-colors hover:text-brass-light"
           >
             {chapter ?? activeScene}
           </Link>
@@ -49,7 +49,7 @@ export function CampaignStatusPanel({ overview }: { overview: CampaignOverview }
               className="group flex items-center gap-3 rounded-[--radius] px-1 py-1.5 transition-colors hover:bg-secondary/40"
             >
               <img src={artUrl(row.icon)} alt="" className="h-6 w-6 shrink-0 object-contain opacity-90" />
-              <span className="min-w-0 flex-1 truncate text-[length:--fs-sm] text-secondary-foreground transition-colors group-hover:text-foreground">
+              <span className="min-w-0 flex-1 text-[length:--fs-sm] [overflow-wrap:anywhere] text-secondary-foreground transition-colors group-hover:text-foreground">
                 {row.label}
               </span>
               <span className="shrink-0 font-display text-[1.3125rem] font-semibold tabular-nums text-foreground">

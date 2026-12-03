@@ -131,7 +131,7 @@ export function SessionPlanPanel({ overview, onAddScene, onRevealSecret }: Props
                         />
                         <span
                           title={secret.text}
-                          className={cn("line-clamp-2 [overflow-wrap:anywhere]", revealed ? "text-muted-foreground line-through" : "text-foreground")}
+                          className={cn("[overflow-wrap:anywhere]", revealed ? "text-muted-foreground line-through" : "text-foreground")}
                         >
                           {secret.name?.trim() || secret.text}
                         </span>
