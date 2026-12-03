@@ -20,7 +20,7 @@ export function NextSessionCard({ overview, worldDate }: Props) {
   const secrets = overview.plan.secrets.filter((s) => !s.revealedInSessionId).length;
 
   return (
-    <section aria-labelledby="next-session" className="relative mb-16 mr-2">
+    <section aria-labelledby="next-session" className="relative mb-24 mr-2">
       <div className="parchment-sheet">
         <div className="flex items-center gap-2.5">
           <ScrollText aria-hidden className="h-6 w-6 shrink-0 text-[hsl(var(--ink-soft))]" strokeWidth={1.5} />
