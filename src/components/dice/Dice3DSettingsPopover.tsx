@@ -76,7 +76,7 @@ export function Dice3DSettingsPopover({ value, onChange, disabled, triggerClassN
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="z-[100] max-h-64">
+            <SelectContent className="max-h-64">
               {DICE_3D_TEXTURE_OPTIONS.map((o) => {
                 const isUwU = o.value === DICE_3D_UWU_TEXTURE_KEY;
                 return (
@@ -107,7 +107,7 @@ export function Dice3DSettingsPopover({ value, onChange, disabled, triggerClassN
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="z-[100]">
+            <SelectContent>
               {DICE_3D_MATERIAL_OPTIONS.map((o) => (
                 <SelectItem key={o.value} value={o.value} className="text-xs">
                   {o.label}
