@@ -5,10 +5,7 @@ import { useCampaigns } from "@/context/CampaignContext";
 import { Button } from "@/components/ui/button";
 import { useCampaignDate } from "@/components/calendar/useCampaignDate";
 import { CampaignHero } from "@/components/campaign-dashboard/CampaignHero";
-import { CampaignStatusPanel } from "@/components/campaign-dashboard/CampaignStatusPanel";
-import { NextSessionCard } from "@/components/campaign-dashboard/NextSessionCard";
-import { SessionPlanPanel } from "@/components/campaign-dashboard/SessionPlanPanel";
-import { PlacesPanel, QuickToolsPanel, RelatedNpcsPanel } from "@/components/campaign-dashboard/ChronicleWidgets";
+import { ChronicleBoard } from "@/components/campaign-dashboard/ChronicleBoard";
 import { useCampaignOverview } from "@/hooks/useCampaignOverview";
 import { CampaignArtPicker } from "@/components/campaign-dashboard/CampaignArtPicker";
 import { CLOTH_BANNERS, useCampaignArtChoice } from "@/components/campaign-dashboard/campaignArtChoice";
@@ -70,24 +67,13 @@ export default function Index() {
       />
       <CombatCue />
 
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(17rem,1fr)_minmax(0,1.7fr)] min-[1440px]:grid-cols-[minmax(16rem,1fr)_minmax(0,1.72fr)_minmax(17rem,1.12fr)]">
-        <div className="flex flex-col gap-5">
-          <div className="order-last lg:order-none">
-            <CampaignStatusPanel overview={overview} />
-          </div>
-          <NextSessionCard overview={overview} worldDate={worldDate} />
-        </div>
-
-        <SessionPlanPanel overview={overview} onAddScene={addScene} onRevealSecret={setRevealed} />
-
-        <div className="grid gap-5 md:grid-cols-2 lg:col-span-2 min-[1440px]:col-span-1 min-[1440px]:grid-cols-1">
-          <RelatedNpcsPanel overview={overview} stockPortraits={art.npcEngravings} />
-          <PlacesPanel overview={overview} />
-          <div className="md:col-span-2 min-[1440px]:col-span-1">
-            <QuickToolsPanel />
-          </div>
-        </div>
-      </div>
+      <ChronicleBoard
+        overview={overview}
+        worldDate={worldDate}
+        npcEngravings={art.npcEngravings}
+        onAddScene={addScene}
+        onRevealSecret={setRevealed}
+      />
     </div>
   );
 }

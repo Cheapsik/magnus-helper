@@ -58,6 +58,8 @@ import { useAuth } from "@/context/AuthContext";
 
 // Dev-only design system catalogue; the import is dropped from production builds.
 const UiShowcasePage = import.meta.env.DEV ? lazy(() => import("@/pages/UiShowcasePage")) : null;
+// Dev-only chronicle preview with sample data, reachable without signing in (screenshots, reviewers).
+const ChronicleFixturePage = import.meta.env.DEV ? lazy(() => import("@/pages/ChronicleFixturePage")) : null;
 
 function ProtectedApp() {
   return (
@@ -185,6 +187,9 @@ const App = () => (
                             <Route path="/auth" element={<AuthPage />} />
                             <Route path="/reset-password" element={<AuthPage />} />
                             <Route path="/join/:token" element={<JoinLink />} />
+                            {ChronicleFixturePage && (
+                              <Route path="/dev/kronika" element={<Suspense fallback={null}><ChronicleFixturePage /></Suspense>} />
+                            )}
                             <Route path="/*" element={<ProtectedApp />} />
                           </Routes>
                         </AuthProvider>
