@@ -62,7 +62,7 @@ export function CampaignArtPicker() {
                 onClick={() => setChoice((c) => ({ ...c, banner: option.id }))}
                 className={choiceClass(choice.banner === option.id)}
               >
-                <img src={artUrl(option.id)} alt="" className="h-14 w-6 bg-interactive/60 object-contain" />
+                <img src={artUrl(option.id)} alt="" className="h-14 w-6 object-contain" />
               </button>
             ))}
             <button

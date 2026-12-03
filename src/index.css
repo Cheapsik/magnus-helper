@@ -675,11 +675,14 @@
    * A hanging banner: the gold-worked frame is a transparent PNG, so the cloth
    * behind it is the interactive material cut to the banner's swallowtail.
    */
+  /* It hangs from the top of the header down to just above the tab strip; its width follows the art. */
   .chronicle-banner {
     position: absolute;
     top: -0.25rem;
+    bottom: calc(var(--h-control) + 0.75rem);
     right: clamp(1rem, 3vw, 2.5rem);
-    width: clamp(5.75rem, 7.5vw, 7.5rem);
+    width: auto;
+    max-width: 7.5rem;
     aspect-ratio: 253 / 464;
     pointer-events: none;
     transform-origin: 50% 4%;
@@ -707,8 +710,8 @@
   }
   /* The small banners are woven whole, so they need no backing and hang a little narrower. */
   .chronicle-banner[data-cloth="false"] {
-    width: clamp(3.75rem, 4.5vw, 4.75rem);
-    aspect-ratio: 90 / 265;
+    max-width: 4.75rem;
+    aspect-ratio: 84 / 242;
     top: 0;
   }
   .chronicle-banner[data-cloth="false"]::before {
