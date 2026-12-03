@@ -1,0 +1,7 @@
+seeded defect: .filter(({ pin }) => pin.label.trim())  ->  
+FAIL campaign overview properties > overview-previews: everything shown comes from storage, within limits, and is stable 67ms
+     → seed 3: expected '' not to be '' // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/lib/campaignOverview.properties.test.ts > campaign overview properties > overview-previews: everything shown comes from storage, within limits, and is stable
+AssertionError: seed 3: expected '' not to be '' // Object.is equality
+      Tests  1 failed | 2 skipped (3)

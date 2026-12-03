@@ -1,0 +1,7 @@
+seeded defect: activeThreads: openQuests.length  ->  activeThreads: quests.length
+FAIL campaign overview properties > overview-counts: every count equals its source 56ms
+     → seed 3: expected { sessions: 3, activeThreads: 2, …(5) } to deeply equal { sessions: 3, activeThreads: 1, …(5) }
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/lib/campaignOverview.properties.test.ts > campaign overview properties > overview-counts: every count equals its source
+AssertionError: seed 3: expected { sessions: 3, activeThreads: 2, …(5) } to deeply equal { sessions: 3, activeThreads: 1, …(5) }
+      Tests  1 failed | 2 skipped (3)

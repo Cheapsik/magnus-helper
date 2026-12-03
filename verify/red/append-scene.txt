@@ -1,0 +1,7 @@
+seeded defect: const scene = text.trim();  ->  const scene = text;
+FAIL campaign overview properties > append-scene: adds exactly one trimmed scene to that session and nothing else 5ms
+     → seed 1: expected { s0: { strongStart: '', …(2) }, …(1) } to be { s0: { strongStart: '', …(2) } } // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/lib/campaignOverview.properties.test.ts > campaign overview properties > append-scene: adds exactly one trimmed scene to that session and nothing else
+AssertionError: seed 1: expected { s0: { strongStart: '', …(2) }, …(1) } to be { s0: { strongStart: '', …(2) } } // Object.is equality
+      Tests  1 failed | 2 skipped (3)

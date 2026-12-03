@@ -40,7 +40,7 @@ export function NextSessionCard({ overview, worldDate }: Props) {
               {session.name}
             </p>
             {details.length > 0 && (
-              <p className="mt-0.5 text-[length:--fs-meta] text-[hsl(var(--ink-soft))]">{details.join(" · ")}</p>
+              <p className="mt-0.5 text-[length:--fs-meta] font-medium text-[hsl(var(--ink))]">{details.join(" · ")}</p>
             )}
             <div className="parchment-rule my-3" />
             <p className="flex items-center gap-2.5 text-[length:--fs-sm]">
@@ -55,7 +55,7 @@ export function NextSessionCard({ overview, worldDate }: Props) {
             </Button>
             <Link
               to="/prep"
-              className="mt-2.5 inline-block text-[length:--fs-meta] text-[hsl(var(--ink-soft))] underline decoration-[hsl(var(--ink)/0.3)] underline-offset-4 hover:text-[hsl(var(--ink))]"
+              className="mt-2.5 inline-block text-[length:--fs-meta] font-medium text-[hsl(var(--ink))] underline decoration-[hsl(var(--ink)/0.45)] underline-offset-4 hover:text-[hsl(var(--ink))]"
             >
               Przygotowanie sesji
             </Link>

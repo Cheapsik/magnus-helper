@@ -21,7 +21,7 @@ export function CampaignStatusPanel({ overview }: { overview: CampaignOverview }
   ];
 
   return (
-    <section aria-labelledby="campaign-status" className="ornate-frame px-7 pb-6 pt-9">
+    <section aria-labelledby="campaign-status" className="ornate-frame px-7 pb-5 pt-7">
       <h2 id="campaign-status" className="px-1 font-display text-[1.5rem] font-semibold leading-tight">
         Status kampanii
       </h2>
@@ -46,9 +46,9 @@ export function CampaignStatusPanel({ overview }: { overview: CampaignOverview }
           <li key={row.label}>
             <Link
               to={row.to}
-              className="group flex items-center gap-3 rounded-[--radius] px-1 py-2 transition-colors hover:bg-secondary/40"
+              className="group flex items-center gap-3 rounded-[--radius] px-1 py-1.5 transition-colors hover:bg-secondary/40"
             >
-              <img src={artUrl(row.icon)} alt="" className="h-7 w-7 shrink-0 object-contain opacity-90" />
+              <img src={artUrl(row.icon)} alt="" className="h-6 w-6 shrink-0 object-contain opacity-90" />
               <span className="min-w-0 flex-1 truncate text-[length:--fs-sm] text-secondary-foreground transition-colors group-hover:text-foreground">
                 {row.label}
               </span>

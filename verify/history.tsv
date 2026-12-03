@@ -1,0 +1,9 @@
+ts	id	event	commit	hash	note	result
+2026-12-03T21:30:11Z	overview-counts	add	3c90e09	8ceebf29742ccd93	Every Start-page count equals its storage source: sessions, open quests (column not zamkniete), heroes, NPCs, all map pins, revealed and total secrets	unchecked
+2026-12-03T21:30:11Z	overview-previews	add	3c90e09	c440ccc8938da9b3	Next session is the active one (null when missing); shown scenes are the non-blank prep scenes; at most 4 NPCs and 4 places, each taken from storage, a user portrait always wins over stock art, and the same input gives the same overview	unchecked
+2026-12-03T21:30:11Z	append-scene	add	3c90e09	8ceebf29742ccd93	appendScene adds exactly one trimmed scene to the target session's prep, keeps its strong start, leaves other sessions untouched, and blank text returns the same map	unchecked
+2026-12-03T21:30:11Z	waived-src-hooks-usecampaignoverview-ts	waive	3c90e09		glue: reads storage and hands it to buildCampaignOverview; revive validation is covered by campaignDashboard.test.tsx	waived
+2026-12-03T21:30:11Z	waived-src-components-campaign-dashboard-campaignartchoice-ts	waive	3c90e09		glue: reads storage and hands it to buildCampaignOverview; revive validation is covered by campaignDashboard.test.tsx	waived
+2026-12-03T21:30:11Z	overview-counts	run	3c90e09	8ceebf29742ccd93	exit 0, 1.2 s	holds
+2026-12-03T21:30:12Z	overview-previews	run	3c90e09	c440ccc8938da9b3	exit 0, 1.2 s	holds
+2026-12-03T21:30:13Z	append-scene	run	3c90e09	8ceebf29742ccd93	exit 0, 1 s	holds

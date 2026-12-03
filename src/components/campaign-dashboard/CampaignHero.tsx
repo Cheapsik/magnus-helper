@@ -41,7 +41,7 @@ export function CampaignHero({
         </div>
       )}
 
-      <div className="relative flex min-h-[9.5rem] flex-col justify-end pb-6 pt-8 md:min-h-[12.5rem] md:pr-40 lg:pr-[46%]">
+      <div className="relative flex min-h-[9.5rem] flex-col justify-end pb-5 pt-8 md:min-h-[11.5rem] md:pr-40 lg:pr-[46%]">
         <p className="font-caps text-[length:--fs-meta] font-medium uppercase tracking-[0.18em] text-primary">
           Kronika kampanii
         </p>

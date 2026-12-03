@@ -70,8 +70,8 @@ export default function Index() {
       />
       <CombatCue />
 
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(17rem,1fr)_minmax(0,1.7fr)] min-[1440px]:grid-cols-[minmax(16rem,1fr)_minmax(0,1.72fr)_minmax(17rem,1.12fr)]">
-        <div className="flex flex-col gap-6">
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(17rem,1fr)_minmax(0,1.7fr)] min-[1440px]:grid-cols-[minmax(16rem,1fr)_minmax(0,1.72fr)_minmax(17rem,1.12fr)]">
+        <div className="flex flex-col gap-5">
           <div className="order-last lg:order-none">
             <CampaignStatusPanel overview={overview} />
           </div>
