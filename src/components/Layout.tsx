@@ -230,6 +230,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   const isMoreActive = MORE_LINKS.some((l) => isActive(l.path));
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
   const isDicePage = location.pathname === "/dice";
+  /* Start brings its own header: the campaign chronicle. */
+  const ownsHeader = isDicePage || location.pathname === "/";
   const pageTitle =
     ALL_ITEMS.find((item) => item.path === location.pathname)?.label ??
     EXTRA_TITLES[location.pathname] ??
@@ -437,7 +439,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 : "px-5 pb-32 md:px-8 md:pb-6",
             )}
           >
-            {isDicePage ? children : <PageFrame title={pageTitle}>{children}</PageFrame>}
+            {ownsHeader ? children : <PageFrame title={pageTitle}>{children}</PageFrame>}
           </div>
         </main>
         <LiveBar />
