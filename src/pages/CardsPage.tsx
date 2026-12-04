@@ -1,26 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, ChevronDown, Dices, FolderPlus, Plus, ScrollText, Swords, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, Dices, FolderPlus, LayoutGrid, Plus, ScrollText, Swords, Table2, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/context/AppContext";
 import { usePageHeader } from "@/context/PageHeaderContext";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { PartyXPButton, XPPanel } from "@/components/progression/XPPanel";
 import { CardRenderer } from "@/components/card/CardRenderer";
 import { MentionTimeline } from "@/components/card/MentionTimeline";
-import { useCardType, useCards } from "@/lib/cardStore";
+import { useCampaignSystem, useCardType, useCards } from "@/lib/cardStore";
+import { CardActions, CardGroupSelect, type CardGroup } from "@/components/card/CardActions";
+import { CardTable } from "@/components/card/CardTable";
+import { availableColumns } from "@/lib/cardTable";
 import {
   type Card,
   type CardKind,
@@ -35,7 +29,13 @@ import {
 import { cardToCombatant } from "@/lib/cardRoster";
 import { generateCard } from "@/lib/cardGenerator";
 
-type CardGroup = { id: string; name: string; collapsed: boolean };
+/** How the registry is shown; `toggled` holds table columns switched from their default. */
+type RegistryView = { mode: "tiles" | "table"; toggled?: string[] };
+
+const VIEW_OPTIONS = [
+  { value: "tiles", label: "Kafelki", icon: LayoutGrid },
+  { value: "table", label: "Tabela", icon: Table2 },
+] as const;
 
 const NEW_CARD_NAME: Record<CardKind, string> = { hero: "Nowy bohater", npc: "Nowy NPC", monster: "Nowy potwór" };
 const ADD_LABEL: Record<CardKind, string> = { hero: "Dodaj bohatera", npc: "Dodaj NPC", monster: "Dodaj potwora" };
@@ -51,6 +51,8 @@ export default function CardsPage({ kind }: { kind: CardKind }) {
   const cardType = useCardType(kind);
   const [cards, setCards] = useCards(kind);
   const [groups, setGroups] = useLocalStorage<CardGroup[]>(`rpg_card_groups_${kind}`, []);
+  const [view, setView] = useLocalStorage<RegistryView>(`rpg_card_view_${kind}`, { mode: "tiles" });
+  const [system] = useCampaignSystem();
   const [params, setParams] = useSearchParams();
   const activeId = params.get("id");
   const activeCard = useMemo(() => cards.find((card) => card.id === activeId) ?? null, [cards, activeId]);
@@ -160,8 +162,40 @@ export default function CardsPage({ kind }: { kind: CardKind }) {
     );
   }
 
+  const viewSwitch = (
+    <SegmentedControl
+      size="sm"
+      aria-label="Widok listy"
+      value={view.mode}
+      onValueChange={(mode) => setView((v) => ({ ...v, mode }))}
+      options={VIEW_OPTIONS}
+      className="self-end"
+    />
+  );
+
+  if (view.mode === "table") {
+    return (
+      <div className="animate-fade-in flex flex-col gap-3">
+        {viewSwitch}
+        <CardTable
+          cards={cards}
+          columns={availableColumns(cardType, system.defenseTypes, groups)}
+          toggled={view.toggled ?? []}
+          onToggledChange={(toggled) => setView((v) => ({ ...v, toggled }))}
+          groups={groups}
+          fallbackName={NEW_CARD_NAME[kind]}
+          onOpen={(card) => open(card.id)}
+          onCombat={addToCombat}
+          onDelete={(card) => deleteCard(card.id)}
+          onMove={(card, groupId) => moveToGroup(card.id, groupId)}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="animate-fade-in space-y-4">
+    <div className="animate-fade-in flex flex-col gap-4">
+      {viewSwitch}
       {groups.map((group) => {
         const inGroup = cards.filter((card) => card.groupId === group.id);
         return (
@@ -235,7 +269,6 @@ function CardListItem({
   onDelete: () => void;
   onMove: (groupId: string | undefined) => void;
 }) {
-  const [confirm, setConfirm] = useState(false);
   const name = cardTitle(card, fallbackName);
   const subtitle = cardSubtitle(cardType, card);
   const resource = getCardCombatStats(cardType, card.values).resource;
@@ -255,47 +288,9 @@ function CardListItem({
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
-        {groups.length > 0 && (
-          <select
-            value={card.groupId ?? ""}
-            onChange={(e) => onMove(e.target.value || undefined)}
-            className="field field-sm max-w-[7rem]"
-            aria-label="Grupa"
-          >
-            <option value="">Bez grupy</option>
-            {groups.map((group) => (
-              <option key={group.id} value={group.id}>
-                {group.name}
-              </option>
-            ))}
-          </select>
-        )}
-        <Button size="sm" variant="secondary" className="gap-1 px-2" onClick={onCombat}>
-          <Swords className="h-3 w-3" /> Walka
-        </Button>
-        <button
-          type="button"
-          onClick={() => setConfirm(true)}
-          className="flex items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-          aria-label={`Usuń kartę ${name}`}
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
+        {groups.length > 0 && <CardGroupSelect value={card.groupId} groups={groups} onMove={onMove} />}
+        <CardActions name={name} onCombat={onCombat} onDelete={onDelete} />
       </div>
-      <AlertDialog open={confirm} onOpenChange={setConfirm}>
-        <AlertDialogContent onClick={(e) => e.stopPropagation()}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Usunąć kartę „{name}”?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Tej operacji nie można cofnąć. Powiązania z notatkami, wątkami i mapą relacji przestaną działać.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anuluj</AlertDialogCancel>
-            <AlertDialogAction onClick={onDelete}>Usuń</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

@@ -46,7 +46,7 @@ Decyzje: **zachować**, **rozszerzyć** (dopracować istniejący), **zaadaptowa�
 | Toast (sonner) | Animated Toast | — | sonner ma już animacje i reduced motion | — | brak | MIT | usunięty martwy Radix toast | P0 | zachować ✔ |
 | Notatki, opisy (`Textarea`) | Editor | Kibo UI (TipTap) | formatowanie, listy, linki | zmiana formatu danych (tekst → dokument), duży bundle, sync per klucz | `@tiptap/*` | MIT | moduły notatek, scen, kroniki | P0 (faza 2) | do decyzji: migracja danych |
 | Wgrywanie obrazów (`input type=file`) | Dropzone | Kibo / Intent UI (wzór) | przeciąganie plików | — | najpewniej brak (natywne zdarzenia) | MIT | Mapy, Materiały, karty | P1 | rozszerzyć |
-| Rejestry kart (kafelki) | Data Grid | ReUI (TanStack Table) | sortowanie, filtry, kolumny z pól karty | nowy silnik tabel; kolumny tylko z ról pól (ADR 0003) | `@tanstack/react-table` | MIT | wzorcowo NPC | P1 (faza 3) | zaadaptować na próbę |
+| Rejestry kart (kafelki) | Data Grid | ReUI (TanStack Table) — tylko wzór | sortowanie, filtr, wybór kolumn | kolumny z ról i z pól wybranych przez MG (ADR 0003) | brak (własny kod na `ui/table`) | — | Bohaterowie, NPC, Potwory | P1 (faza 3) | zrobione ✔ |
 | Wątki, przygotowanie sesji (natywne DnD) | Kanban | Kibo / ReUI (dnd-kit) | DnD z klawiatury, overlay | nowa biblioteka DnD obok natywnego | `@dnd-kit/*` | MIT | `QuestsPage`, `/prep` | P1 (faza 4) | do decyzji |
 | Kolejność w trackerze walki (natywne DnD) | Sortable List | Kibo / ReUI (dnd-kit) | DnD z klawiatury | jak wyżej | `@dnd-kit/*` | MIT | `combat/*` | P1 | razem z Kanbanem |
 | Tagi, wyszukiwarki wyboru | Tags, Combobox | Kibo (cmdk) | — | — | brak (`cmdk` jest) | MIT | wg potrzeb | P1 | rozszerzyć |
@@ -163,3 +163,33 @@ Ta sama zasada co w Notatkach: Markdown w tym samym polu, stary tekst czytany be
 - Opisy kart, sceny, materiały dla graczy i pozostałe pola `Textarea` — nieruszone. Materiały trafiają do graczy, więc też wymagają widoku tylko do odczytu.
 
 **Weryfikacja:** `tsc` 0 błędów, testy 319/319 (nowy: mocny początek jako czysty tekst), ESLint 23 błędy jak przed zmianą (żaden w zmienionych plikach), build OK, rozmiar pliku edytora bez zmian. Przeglądarka (kampania testowa): wątek z listą i wzmianką zapisany jako Markdown, pasek kompaktowy, zaznaczanie myszą w karcie, przeciąganie karty, opis w wyszukiwarce, edytor w podglądzie; mocny początek z pogrubieniem i wzmianką → ekran MG pokazuje „Burza nad portem, Losowa karta (NPC)”; istniejące podsumowanie kroniki otwiera się z plakietkami i nie zmienia zapisu; wydarzenie z pogrubieniem. Dane testowe usunięte, „XXXXX” w mocnym początku przywrócone.
+
+## Faza 3: tabela w rejestrach kart (2026-12-04)
+
+Decyzje właściciela: tabela jako drugi widok obok kafelków (kafelki domyślne), bez TanStack Table, kolumny z ról plus pola wybrane przez MG, grupa jako kolumna z filtrem, bez edycji w komórkach, sortowanie i filtr do przeładowania strony, przewijanie w poziomie z przyklejoną nazwą, od razu wszystkie trzy rejestry.
+
+### Co powstało
+
+| Plik | Rola |
+|---|---|
+| `src/lib/cardTable.ts` | Czysta logika: dostępne kolumny (podtytuł, grupa, zasób główny, inicjatywa, obrony z ról, potem proste pola: tekst, liczba, aktualne/maks., wybór, wielokrotny wybór, pole wyboru, kości), domyślne kolumny (wszystko poza zwykłymi polami), sortowanie (liczby jak liczby, tekst po polsku, puste zawsze na końcu), filtr (każde słowo, bez wielkości liter i polskich znaków, tylko w widocznych kolumnach), cykl nagłówka. Pole, które kolumna roli pokazuje w całości, nie jest proponowane drugi raz. Testy: `cardTable.test.ts` (10). |
+| `src/components/card/CardTable.tsx` | Widok: pole „Szukaj w widocznych kolumnach”, filtr grupy, menu „Kolumny” (zaznaczanie kilku bez zamykania, „Przywróć domyślne”), nagłówki-przyciski z `aria-sort`, nazwa jako przycisk (Enter otwiera kartę) przyklejona przy przewijaniu w poziomie, grupa jako lista wyboru w komórce, akcje na końcu wiersza. |
+| `src/components/card/CardActions.tsx` | „Walka” i usuwanie z potwierdzeniem oraz lista grup — wydzielone z kafelka, wspólne dla kafelka i wiersza. |
+| `CardsPage` | Przełącznik „Kafelki / Tabela” (`SegmentedControl`). Stan w kluczu kampanii `rpg_card_view_<rodzaj>`: `{ mode, toggled }`. |
+
+**Zapis kolumn:** zapamiętywane są tylko kolumny przełączone względem domyślnych (`toggled`). Kolumna, która pojawi się później — pierwsza grupa, nowa rola — pokazuje się sama także u MG, który już zmieniał kolumny.
+
+**Zależności:** brak nowych. Główny pakiet 732,8 → 735,5 kB gzip.
+
+### Weryfikacja
+
+- `tsc` 0 błędów, testy 329/329, ESLint 23 błędy jak przed zmianą, build OK.
+- Przeglądarka (kampania testowa, 1440 i 700 px): kafelki bez zmian poza przełącznikiem; tabela NPC i Potworów; sortowanie po zasobie malejąco (`aria-sort="descending"`); menu kolumn bez duplikatów ról; dodanie kolumny zapisane w kampanii; wyszukiwanie „losowa”; Enter na nazwie otwiera kartę, „wstecz” wraca do tabeli; przyklejona nazwa przy przewijaniu; nowa grupa → kolumna „Grupa” i filtr pojawiają się same; przeniesienie karty i filtr grupy. Grupa testowa usunięta, widoki wrócone na kafelki.
+- Zrzuty (przed/po): `/private/tmp/claude-501/s/832374807711/scratchpad/faza3/`.
+
+### Nie zrobione / zauważone
+
+- Edycja w komórkach (np. bieżący zasób) — odłożona zgodnie z decyzją.
+- Kafelek z listą grup przy ~700 px nie ma miejsca na nazwę (było tak przed fazą 3).
+- Licznik w nagłówku: „2 kart” zamiast „2 karty” (było tak przed fazą 3).
+- Nie sprawdzono: dotyk, czytnik ekranu, kilkaset kart (bez wirtualizacji; przy dziesiątkach kart nie jest potrzebna).
