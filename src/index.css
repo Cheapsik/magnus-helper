@@ -430,6 +430,28 @@
   textarea.field {
     @apply h-auto min-h-[4.5rem] py-2 leading-relaxed;
   }
+  /* A compact field shows its toolbar only while in use (or while a toolbar popover is open). */
+  .rich-text-field[data-compact]:not(:focus-within):not(:has([data-state="open"])) > [role="toolbar"] {
+    display: none;
+  }
+  .rich-text-field[data-compact] .rich-text {
+    min-height: 3.5rem;
+  }
+  /* Below the text, so showing it on focus does not move the text under the pointer. */
+  .rich-text-field[data-compact] > [role="toolbar"] {
+    order: 1;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    border-top-width: 1px;
+    border-bottom-width: 0;
+  }
+  @media (pointer: fine) {
+    .rich-text-field[data-compact] > [role="toolbar"] button {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+  }
+
   .field.rich-text-field:focus-within {
     --rim-veil: 0;
     box-shadow: inset 0 0 0 1px hsl(0 0% 0% / 0.35), inset 0 2px 4px hsl(0 0% 0% / 0.45), 0 0 0 1px hsl(var(--highlight) / 0.7);
@@ -440,6 +462,8 @@
     font-size: var(--fs-sm);
     line-height: 1.6;
     overflow-wrap: anywhere;
+    /* Text stays selectable inside containers that turn selection off (draggable board cards). */
+    user-select: text;
   }
   .rich-text > * + * {
     margin-top: 1.6em;

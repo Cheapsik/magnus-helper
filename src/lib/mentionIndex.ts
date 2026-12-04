@@ -85,7 +85,7 @@ export function findMentions(cardId: string, sources: MentionSources): MentionHi
   }
 
   for (const quest of sources.quests ?? []) {
-    const snippet = mentionSnippet(quest.notes ?? "", cardId, quest.linkedNpcs?.includes(cardId) ?? false);
+    const snippet = mentionSnippet(markdownToPlainText(quest.notes ?? ""), cardId, quest.linkedNpcs?.includes(cardId) ?? false);
     if (snippet === null) continue;
     hits.push({
       sourceKind: "quest",

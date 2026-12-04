@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { readStorageValue, writeStorageValue } from "@/components/global-drawer/drawerStorage";
+
+const RichTextEditor = lazy(() => import("@/components/editor/RichTextEditor"));
 
 const QUEST_STORAGE_KEY = "rpg_quests";
 
@@ -61,7 +62,9 @@ export function QuestDrawerView({ id }: QuestDrawerViewProps) {
         <Input value={quest.type} onChange={(e) => updateQuest({ type: e.target.value })} placeholder="Typ" />
         <Input value={quest.column} onChange={(e) => updateQuest({ column: e.target.value })} placeholder="Status" />
       </div>
-      <Textarea value={quest.notes} onChange={(e) => updateQuest({ notes: e.target.value })} className="min-h-[160px]" placeholder="Notatki MG" />
+      <Suspense fallback={<div className="field h-[calc(7rem+var(--h-control-sm)+0.5rem)]" aria-busy />}>
+        <RichTextEditor value={quest.notes} onChange={(notes) => updateQuest({ notes })} placeholder="Notatki MG" aria-label="Notatki wątku" />
+      </Suspense>
       {quest.column !== "gorace" ? (
         <Button type="button" variant="secondary" onClick={() => updateQuest({ column: "gorace" })} className="w-full">
           Przenies do Goracych

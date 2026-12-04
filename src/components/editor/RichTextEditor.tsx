@@ -33,6 +33,8 @@ export interface RichTextEditorProps {
   placeholder?: string;
   "aria-label"?: string;
   className?: string;
+  /** For a field among many (a board card): shorter, toolbar only while the field is in use. */
+  compact?: boolean;
 }
 
 type MentionAttrs = MentionNodeAttrs & { kind: string };
@@ -66,7 +68,7 @@ function TaskItemView({ node, updateAttributes, editor }: ReactNodeViewProps) {
 }
 
 /** Markdown editor for notes, with `@` mentions of campaign entities. Loaded lazily. */
-export default function RichTextEditor({ value, onChange, placeholder, className, ...aria }: RichTextEditorProps) {
+export default function RichTextEditor({ value, onChange, placeholder, className, compact, ...aria }: RichTextEditorProps) {
   const { openDrawer } = useDrawer();
   const [suggest, setSuggest] = useState<Suggest | null>(null);
   const [active, setActive] = useState(0);
@@ -160,13 +162,14 @@ export default function RichTextEditor({ value, onChange, placeholder, className
   return (
     <div
       className={cn("field rich-text-field relative h-auto flex-col p-0", className)}
+      data-compact={compact || undefined}
       onClick={(event) => {
         const chip = (event.target as HTMLElement).closest<HTMLElement>(".rich-text-mention");
         if (!chip?.dataset.id) return;
         openDrawer(mapTypeToDrawerType(chip.dataset.kind ?? ""), chip.dataset.id, chip.dataset.label);
       }}
     >
-      {editor && <Toolbar editor={editor} />}
+      {editor && <Toolbar editor={editor} compact={compact} />}
       <EditorContent editor={editor} />
       <MentionDropdown
         isOpen={suggest !== null}
@@ -182,7 +185,8 @@ function pick(s: Suggest, item: SearchResultItem) {
   s.command({ id: item.id, label: item.title, kind: item.typeLabel });
 }
 
-function Toolbar({ editor }: { editor: Editor }) {
+/** Compact drops strikethrough, headings and undo/redo; `## ` and the keyboard shortcuts still work. */
+function Toolbar({ editor, compact }: { editor: Editor; compact?: boolean }) {
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -210,16 +214,20 @@ function Toolbar({ editor }: { editor: Editor }) {
       <Tool label="Kursywa" keys={`${MOD}I`} active={state.italic} onRun={() => run().toggleItalic().run()}>
         <Italic />
       </Tool>
-      <Tool label="Przekreślenie" keys={`${MOD}Shift+S`} active={state.strike} onRun={() => run().toggleStrike().run()}>
-        <Strikethrough />
-      </Tool>
-      <Divider />
-      <Tool label="Nagłówek" keys="## " active={state.h2} onRun={() => run().toggleHeading({ level: 2 }).run()}>
-        <Heading2 />
-      </Tool>
-      <Tool label="Podtytuł" keys="### " active={state.h3} onRun={() => run().toggleHeading({ level: 3 }).run()}>
-        <Heading3 />
-      </Tool>
+      {!compact && (
+        <>
+          <Tool label="Przekreślenie" keys={`${MOD}Shift+S`} active={state.strike} onRun={() => run().toggleStrike().run()}>
+            <Strikethrough />
+          </Tool>
+          <Divider />
+          <Tool label="Nagłówek" keys="## " active={state.h2} onRun={() => run().toggleHeading({ level: 2 }).run()}>
+            <Heading2 />
+          </Tool>
+          <Tool label="Podtytuł" keys="### " active={state.h3} onRun={() => run().toggleHeading({ level: 3 }).run()}>
+            <Heading3 />
+          </Tool>
+        </>
+      )}
       <Divider />
       <Tool label="Lista" keys="- " active={state.bullet} onRun={() => run().toggleBulletList().run()}>
         <List />
@@ -234,13 +242,17 @@ function Toolbar({ editor }: { editor: Editor }) {
         <Quote />
       </Tool>
       <LinkTool editor={editor} active={state.link} />
-      <span aria-hidden className="ml-auto" />
-      <Tool label="Cofnij" keys={`${MOD}Z`} disabled={!state.canUndo} onRun={() => run().undo().run()}>
-        <Undo2 />
-      </Tool>
-      <Tool label="Ponów" keys={`${MOD}Shift+Z`} disabled={!state.canRedo} onRun={() => run().redo().run()}>
-        <Redo2 />
-      </Tool>
+      {!compact && (
+        <>
+          <span aria-hidden className="ml-auto" />
+          <Tool label="Cofnij" keys={`${MOD}Z`} disabled={!state.canUndo} onRun={() => run().undo().run()}>
+            <Undo2 />
+          </Tool>
+          <Tool label="Ponów" keys={`${MOD}Shift+Z`} disabled={!state.canRedo} onRun={() => run().redo().run()}>
+            <Redo2 />
+          </Tool>
+        </>
+      )}
     </div>
   );
 }

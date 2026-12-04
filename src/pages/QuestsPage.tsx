@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo, useCallback, type CSSProperties } from "react";
+import { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, type CSSProperties } from "react";
 import {
   Plus,
   Search,
@@ -14,7 +14,6 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -35,10 +34,11 @@ import { toast } from "sonner";
 import { CardQuickPreview } from "@/components/card/CardQuickPreview";
 import { CARD_KIND_ROUTES, cardSubtitle, cardTitle } from "@/lib/cardSchema";
 import { useCardType, useCards } from "@/lib/cardStore";
-import { MentionTextarea } from "@/components/mention/MentionTextarea";
 import { readJson, writeJson } from "@/lib/storage";
 import { Link } from "react-router-dom";
 import { confirmDialog } from "@/components/ui/dialogs";
+
+const RichTextEditor = lazy(() => import("@/components/editor/RichTextEditor"));
 
 const STORAGE_QUEST_LAYOUT = "rpg_quests_layout";
 const STORAGE_QUESTS = "rpg_quests";
@@ -484,12 +484,15 @@ function QuestCard({
 
         {!bodyCollapsed && (
           <>
-            <MentionTextarea
-              value={notesDraft}
-              onChange={handleNotesChange}
-              placeholder="Co wiadomo? Co jest niejasne? Co dalej?"
-              className="text-xs"
-            />
+            <Suspense fallback={<div className="field h-[calc(3.5rem+1rem)]" aria-busy />}>
+              <RichTextEditor
+                compact
+                value={notesDraft}
+                onChange={handleNotesChange}
+                placeholder="Co wiadomo? Co jest niejasne? Co dalej? (@ wstawia wzmiankę)"
+                aria-label={`Notatki wątku ${quest.title}`}
+              />
+            </Suspense>
 
             <div className="space-y-1.5">
               {linkedNpcsObjs.length > 0 && (
@@ -1383,12 +1386,14 @@ export default function QuestsPage() {
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Notatki (opcjonalne)</label>
-              <Textarea
-                value={draftNotes}
-                onChange={(e) => setDraftNotes(e.target.value)}
-                placeholder="Pierwsze przemyślenia…"
-                className="min-h-[80px]"
-              />
+              <Suspense fallback={<div className="field h-[calc(7rem+var(--h-control-sm)+0.5rem)]" aria-busy />}>
+                <RichTextEditor
+                  value={draftNotes}
+                  onChange={setDraftNotes}
+                  placeholder="Pierwsze przemyślenia… (@ wstawia wzmiankę)"
+                  aria-label="Notatki nowego wątku"
+                />
+              </Suspense>
             </div>
           </div>
           <DialogFooter>

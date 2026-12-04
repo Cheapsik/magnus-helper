@@ -1,5 +1,7 @@
 import type { DrawerEntityType } from "@/context/DrawerContext";
 import { readJson } from "@/lib/storage";
+import { markdownToPlainText } from "@/lib/markdownText";
+import { mentionsAsLabels } from "@/components/mention/mentionUtils";
 import { readCampaignSystem, readCards } from "@/lib/cardStore";
 import { CARD_KIND_LABELS, type CardKind, cardSubtitle, cardTitle } from "@/lib/cardSchema";
 
@@ -65,8 +67,8 @@ export function buildSearchIndex(): SearchResultItem[] {
     typeLabel: "Watek",
     icon: "📌",
     title: String(quest.title ?? "Watek"),
-    description: String(quest.notes ?? ""),
-    keywords: `${String(quest.title ?? "")} ${String(quest.notes ?? "")}`.toLowerCase(),
+    description: mentionsAsLabels(markdownToPlainText(String(quest.notes ?? ""))),
+    keywords: `${String(quest.title ?? "")} ${markdownToPlainText(String(quest.notes ?? ""))}`.toLowerCase(),
   }));
 
   const rumors = parseJson<{ templates?: Array<Record<string, unknown>> }>("rpg_rumors_config", { templates: [] }).templates?.map((tpl) => ({
