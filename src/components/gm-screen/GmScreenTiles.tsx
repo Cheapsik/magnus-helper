@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { ClocksPanel } from "@/components/clocks/ClocksPanel";
 import { PlayerScreenControls } from "@/components/player-screen/PlayerScreenControls";
+import { MarkdownView } from "@/components/editor/MarkdownView";
 import { useCalendarState, useCampaignDate } from "@/components/calendar/useCampaignDate";
 import { useApp } from "@/context/AppContext";
 import { useScene } from "@/context/SceneContext";
@@ -159,7 +160,7 @@ function CodexTile({ refId, editing, onPick }: { refId?: string; editing: boolea
   return (
     <div className="space-y-1">
       <h3 className="font-semibold">{entry.title}</h3>
-      <p className="whitespace-pre-wrap text-sm text-muted-foreground">{entry.content}</p>
+      <MarkdownView markdown={entry.content} className="text-muted-foreground" />
     </div>
   );
 }

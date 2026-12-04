@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ZoomableImage } from "@/components/media/ZoomableImage";
+import { MarkdownView } from "@/components/editor/MarkdownView";
 import type { Material } from "@/lib/sharedCampaigns";
 
 /**
@@ -57,7 +58,16 @@ export function MaterialViewer({
           {browsing ? "Strzałki w lewo i w prawo przechodzą między materiałami." : ""}
         </DialogDescription>
         <div className="relative min-h-0 flex-1">
-          {imageUrl && <ZoomableImage key={imageUrl} src={imageUrl} alt={material?.title ?? ""} className="h-full w-full" />}
+          {imageUrl ? (
+            <ZoomableImage key={imageUrl} src={imageUrl} alt={material?.title ?? ""} className="h-full w-full" />
+          ) : (
+            // A text-only material (a letter, a riddle) gets the whole screen, in a readable column.
+            material?.body && (
+              <div className="h-full overflow-y-auto px-14 py-6">
+                <MarkdownView markdown={material.body} mentions="label" className="mx-auto max-w-prose !text-[length:--fs-base] text-white/90" />
+              </div>
+            )
+          )}
           {browsing && (
             <>
               <Button size="icon" variant="ghost" className={`${side} left-2`} disabled={!prev} onClick={() => prev && onNavigate?.(prev)} aria-label="Poprzedni materiał (←)">
@@ -69,8 +79,8 @@ export function MaterialViewer({
             </>
           )}
         </div>
-        {material?.body && (
-          <p className="max-h-[30vh] shrink-0 overflow-y-auto whitespace-pre-wrap px-4 py-3 text-sm text-white/90">{material.body}</p>
+        {imageUrl && material?.body && (
+          <MarkdownView markdown={material.body} mentions="label" className="max-h-[30vh] shrink-0 overflow-y-auto px-4 py-3 text-white/90" />
         )}
       </DialogContent>
     </Dialog>

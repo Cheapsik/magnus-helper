@@ -98,7 +98,7 @@ export function findMentions(cardId: string, sources: MentionSources): MentionHi
   }
 
   for (const entry of sources.codex ?? []) {
-    const snippet = mentionSnippet(entry.content ?? "", cardId);
+    const snippet = mentionSnippet(markdownToPlainText(entry.content ?? ""), cardId);
     if (snippet === null) continue;
     hits.push({ sourceKind: "codex", sourceId: entry.id, sourceTitle: entry.title || "Wpis kodeksu", snippet });
   }

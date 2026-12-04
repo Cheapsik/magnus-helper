@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { Suspense, lazy, useState, useMemo, useEffect } from "react";
 import { Search, Pin, PinOff, Plus, Edit2, Check, X, Trash2 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import type { CodexEntry } from "@/context/AppContext";
@@ -12,7 +12,22 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
-import { MentionTextarea } from "@/components/mention/MentionTextarea";
+import { MarkdownView } from "@/components/editor/MarkdownView";
+import { mentionsAsLabels } from "@/components/mention/mentionUtils";
+import { markdownToPlainText } from "@/lib/markdownText";
+
+const RichTextEditor = lazy(() => import("@/components/editor/RichTextEditor"));
+
+/** The entry's text as plain words: search and the one-line preview read this. */
+const plainContent = (content: string) => mentionsAsLabels(markdownToPlainText(content));
+
+function ContentEditor({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  return (
+    <Suspense fallback={<div className="field h-32" aria-busy />}>
+      <RichTextEditor value={value} onChange={onChange} placeholder="Treść… (@ wzmianka)" aria-label={label} />
+    </Suspense>
+  );
+}
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AbilitiesReference } from "@/components/kodeks/AbilitiesReference";
 
@@ -63,7 +78,7 @@ export default function CheatSheetsPage() {
     if (search.trim()) {
       const q = search.toLowerCase();
       sheets = sheets.filter(
-        (s) => s.title.toLowerCase().includes(q) || s.content.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)
+        (s) => s.title.toLowerCase().includes(q) || plainContent(s.content).toLowerCase().includes(q) || s.category.toLowerCase().includes(q)
       );
     }
     return sheets;
@@ -135,7 +150,7 @@ export default function CheatSheetsPage() {
             <h3 className="text-xs font-semibold">Nowy wpis</h3>
             <Input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Tytuł" className="field-sm" />
             <Input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="Kategoria" className="field-sm" />
-            <MentionTextarea value={newContent} onChange={setNewContent} placeholder="Treść…" className="min-h-[100px] text-xs" />
+            <ContentEditor value={newContent} onChange={setNewContent} label="Treść nowego wpisu" />
             <div className="flex gap-1.5">
               <Button size="sm" className="flex-1 gap-1" onClick={addEntry}><Check className="h-3 w-3" />Dodaj</Button>
               <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Anuluj</Button>
@@ -345,7 +360,7 @@ function SheetAccordion({
               <div className="space-y-2 p-4">
                 <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="field-sm" placeholder="Tytuł" />
                 <Input value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="field-sm" placeholder="Kategoria" />
-                <MentionTextarea value={editContent} onChange={setEditContent} className="min-h-[100px] text-xs" placeholder="Treść…" />
+                <ContentEditor value={editContent} onChange={setEditContent} label={`Treść wpisu ${editTitle}`} />
                 <div className="flex gap-1.5">
                   <Button size="sm" className="flex-1 gap-1" onClick={onSaveEdit}><Check className="h-3 w-3" />Zapisz</Button>
                   <Button size="sm" variant="ghost" onClick={onCancelEdit}>Anuluj</Button>
@@ -354,7 +369,7 @@ function SheetAccordion({
             ) : (
               <>
                 <div className={cn("flex min-w-0 items-stretch", CODEX_CARD_ROW)}>
-                  <CodexCardPreview title={sheet.title} category={sheet.category} firstLine={firstLine} isPinned={isPinned} />
+                  <CodexCardPreview title={sheet.title} category={sheet.category} firstLine={plainContent(firstLine)} isPinned={isPinned} />
                   <CodexCardActions variant="strip" {...actionProps} className="hidden md:flex" />
                   {isExpandable && (
                     <AccordionTrigger
@@ -367,9 +382,7 @@ function SheetAccordion({
                 </div>
                 {isExpandable && (
                   <AccordionContent className="border-t border-border/40 bg-muted/10 pb-0">
-                    <div className="px-4 py-3 text-sm leading-relaxed text-muted-foreground whitespace-pre-line">
-                      {expandedContent}
-                    </div>
+                    <MarkdownView markdown={expandedContent} className="px-4 py-3 text-muted-foreground" />
                   </AccordionContent>
                 )}
                 <CodexCardActions variant="footer" {...actionProps} className="md:hidden" />

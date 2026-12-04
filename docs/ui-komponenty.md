@@ -258,3 +258,33 @@ Decyzje właściciela: kadrowanie portretów (kwadrat, `react-image-crop`), opcj
 - Panel gracza na żywo (ten sam komponent podglądu, lista z `PlayerApp`).
 - Wklejanie z prawdziwego schowka systemu (sprawdzone zdarzeniami `paste` z plikiem).
 - Ponowne kadrowanie istniejącego portretu lub obrazu materiału — celowo tylko dla nowo wybranego pliku (oryginał nie jest przechowywany).
+
+## Widok Markdown tylko do odczytu (2026-12-04)
+
+Decyzje właściciela: jeden widok dla ściąg i materiałów; ściągi z edytorem i klikalnymi wzmiankami; materiały z edytorem bez wyboru wzmianek (gracze nie otwierają kart MG); pola „Długi tekst” i notatki kart bez zmian, dopóki karta nie ma trybu tylko do odczytu.
+
+### Co powstało
+
+| Plik | Rola |
+|---|---|
+| `src/components/editor/MarkdownView.tsx` | Markdown → elementy React przez `marked` (już w projekcie), bez `innerHTML`. Akapity i przejścia linii, pogrubienie, kursywa, przekreślenie, H2/H3, listy (także zadań, pola tylko do odczytu), cytat, kod, linki tylko `http(s)` w nowej karcie z `rel="noopener noreferrer"`. Surowy HTML i obrazki jako tekst. Wzmianki: `mentions="link"` otwiera kartę w panelu bocznym, `"label"` pokazuje samą nazwę. Te same znaczniki i klasy co treść edytora (`.rich-text`), więc bez nowych stylów. Lista zadań zaraz po zwykłej (Markdown łączy je w jedną) jest rozdzielana jak w edytorze. Testy: `MarkdownView.test.tsx` (3). |
+| `RichTextEditor` | Nowa właściwość `mentions` (domyślnie włączona); `false` wyłącza okienko wyboru po „@”. |
+| `CheatSheetsPage` | Edytor zamiast pola ze wzmiankami (dodawanie i edycja). Pierwsza linia jako czysty tekst z nazwami (wcześniej widać było tokeny `@[typ:id:nazwa]`), rozwinięcie w widoku Markdown, wyszukiwanie po czystym tekście. |
+| Kafelek „Kodeks” na ekranie MG, indeks wzmianek | Treść wpisu w widoku Markdown; fragment we „Wzmiankach” karty jako czysty tekst. |
+| `MaterialsPage`, `MaterialViewer`, `PlayerApp` | Edytor bez wzmianek (okno poszerzone do `max-w-xl`, żeby pasek narzędzi mieścił się w jednej linii), sprawdzenie limitu 20 000 znaków przed zapisem (limit bazy), treść w podglądzie w widoku Markdown u MG i u gracza, skróty na kafelkach jako czysty tekst. Materiał bez obrazu zajmuje w podglądzie cały ekran w kolumnie o szerokości do czytania (wcześniej tekst był przyklejony do dołu pustego ekranu). |
+
+**Zgodność danych:** stare wpisy i materiały to zwykły tekst; Markdown czyta je tak samo, przejścia linii zostają. Zapis zmienia się dopiero przy edycji.
+
+**Zależności:** brak nowych. Główny pakiet 758,2 → 759,6 kB gzip.
+
+### Weryfikacja
+
+- `tsc` 0 błędów, testy 340/340, ESLint 23 błędy jak przed zmianą, build OK, brak błędów w konsoli.
+- Przeglądarka (kampania testowa): nowa ściąga z pogrubieniem, listą i wzmianką wybraną z okienka → zapis `Inicjatywa: **rzut na start** …\n\n- remis…\n- pytaj @[NPC:…:Losowa karta (NPC)]`, podgląd pierwszej linii bez gwiazdek, rozwinięcie z listą i plakietką, kliknięcie otwiera kartę w panelu, a jej „Wzmianki” pokazują fragment bez znaczników; edycja wczytuje pogrubienie, listę i plakietkę. Materiał z nagłówkiem i kursywą: „@” nie otwiera okienka, kafelek pokazuje czysty tekst, podgląd nagłówek i kursywę w kolumnie 18 px. Dane testowe usunięte.
+- Zrzuty: `/private/tmp/claude-501/s/832374807711/scratchpad/markdown-widok/`.
+
+### Nie sprawdzono
+
+- Kafelek „Kodeks” na ekranie MG w przeglądarce (ta sama zamiana co w ściągach).
+- Panel gracza na żywo (podgląd materiału ten sam, wzmianki jako nazwy).
+- Komunikat o zbyt długim tekście materiału (prosty warunek przed zapisem).

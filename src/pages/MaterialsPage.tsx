@@ -26,13 +26,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MaterialViewer } from "@/components/materials/MaterialViewer";
 import { FileDropZone } from "@/components/media/FileDropZone";
 import { canvasToJpeg } from "@/lib/images";
+import { markdownToPlainText } from "@/lib/markdownText";
+import { mentionsAsLabels } from "@/components/mention/mentionUtils";
 
 const ImageCropDialog = lazy(() => import("@/components/media/ImageCropDialog"));
+const RichTextEditor = lazy(() => import("@/components/editor/RichTextEditor"));
+
+/** The database refuses a longer text (see the player materials migration). */
+const MAX_BODY_CHARS = 20000;
 import { confirmDialog } from "@/components/ui/dialogs";
 
 /** Rejects photos straight off a camera that would only be downscaled anyway after a long upload. */
@@ -153,7 +158,7 @@ function SharedCampaignView({ campaignId }: { campaignId: string }) {
                   {m.image_path && urls[m.image_path] ? (
                     <img src={urls[m.image_path]} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="line-clamp-4 px-3 text-left text-xs text-white/70">{m.body}</span>
+                    <span className="line-clamp-4 whitespace-pre-line px-3 text-left text-xs text-white/70">{mentionsAsLabels(markdownToPlainText(m.body))}</span>
                   )}
                 </button>
                 <CardContent className="space-y-2 p-3">
@@ -316,7 +321,7 @@ function MaterialEditor({
 
   return (
     <Dialog open={Boolean(material)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-xl">
         <DialogHeader>
           <DialogTitle>{material?.id ? "Edytuj materiał" : "Nowy materiał"}</DialogTitle>
         </DialogHeader>
@@ -324,6 +329,10 @@ function MaterialEditor({
           className="space-y-3"
           onSubmit={async (e) => {
             e.preventDefault();
+            if (body.length > MAX_BODY_CHARS) {
+              toast.error(`Tekst jest za długi: ${body.length} znaków (maks. ${MAX_BODY_CHARS}).`);
+              return;
+            }
             setSaving(true);
             try {
               await onSave({ id: material?.id, title: title.trim(), body }, image);
@@ -339,8 +348,12 @@ function MaterialEditor({
             <Input id="material-title" autoFocus required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="np. List od burmistrza" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="material-body">Tekst (opcjonalnie)</Label>
-            <Textarea id="material-body" rows={5} maxLength={20000} value={body} onChange={(e) => setBody(e.target.value)} />
+            <Label asChild>
+              <p>Tekst (opcjonalnie)</p>
+            </Label>
+            <Suspense fallback={<div className="field h-40" aria-busy />}>
+              <RichTextEditor value={body} onChange={setBody} mentions={false} placeholder="List, opis, zagadka…" aria-label="Tekst materiału" />
+            </Suspense>
           </div>
           <div className="space-y-1.5">
             <Label asChild>

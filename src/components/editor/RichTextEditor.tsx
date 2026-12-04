@@ -35,6 +35,8 @@ export interface RichTextEditorProps {
   className?: string;
   /** For a field among many (a board card): shorter, toolbar only while the field is in use. */
   compact?: boolean;
+  /** Typing @ offers cards to mention. Off for text players read: they cannot open the GM's cards. */
+  mentions?: boolean;
 }
 
 type MentionAttrs = MentionNodeAttrs & { kind: string };
@@ -68,7 +70,7 @@ function TaskItemView({ node, updateAttributes, editor }: ReactNodeViewProps) {
 }
 
 /** Markdown editor for notes, with `@` mentions of campaign entities. Loaded lazily. */
-export default function RichTextEditor({ value, onChange, placeholder, className, compact, ...aria }: RichTextEditorProps) {
+export default function RichTextEditor({ value, onChange, placeholder, className, compact, mentions = true, ...aria }: RichTextEditorProps) {
   const { openDrawer } = useDrawer();
   const [suggest, setSuggest] = useState<Suggest | null>(null);
   const [active, setActive] = useState(0);
@@ -81,6 +83,7 @@ export default function RichTextEditor({ value, onChange, placeholder, className
     const suggestion: MentionOptions["suggestion"] = {
       char: "@",
       pluginKey: mentionPicker,
+      allow: () => mentions,
       items: ({ query }) => {
         const q = query.trim().toLowerCase();
         return (q ? index.filter((item) => item.keywords.includes(q)) : index).slice(0, 7);
@@ -117,7 +120,7 @@ export default function RichTextEditor({ value, onChange, placeholder, className
       },
     };
     return [...richTextExtensions({ suggestion, placeholder }).filter((e) => e.name !== "taskItem"), TaskItemWithCheckbox];
-  }, [placeholder]);
+  }, [placeholder, mentions]);
 
   const editor = useEditor({
     extensions,

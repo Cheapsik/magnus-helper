@@ -25,6 +25,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { MaterialViewer } from "@/components/materials/MaterialViewer";
+import { markdownToPlainText } from "@/lib/markdownText";
+import { mentionsAsLabels } from "@/components/mention/mentionUtils";
 import Logo from "@/components/Logo";
 import { AuthCard, AuthHeader, AuthShell, GoldButton } from "@/pages/AuthPage";
 import { confirmDialog, promptDialog } from "@/components/ui/dialogs";
@@ -355,7 +357,7 @@ function CampaignGallery({
                   {m.image_path && urls[m.image_path] ? (
                     <img src={urls[m.image_path]} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <p className="line-clamp-5 p-3 text-xs text-white/70">{m.body}</p>
+                    <p className="line-clamp-5 whitespace-pre-line p-3 text-xs text-white/70">{mentionsAsLabels(markdownToPlainText(m.body))}</p>
                   )}
                 </div>
                 <div className="flex items-center gap-2 px-3 py-2">
