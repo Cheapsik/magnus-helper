@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import NarrativePage from "@/pages/NarrativePage";
@@ -22,6 +22,8 @@ import {
   type SessionPrep,
   type SessionPrepMap,
 } from "@/lib/secrets";
+
+const RichTextEditor = lazy(() => import("@/components/editor/RichTextEditor"));
 
 /** Two horizons of preparation: this session's list, and the campaign's story graph. */
 export default function SessionPrepPage() {
@@ -105,11 +107,14 @@ function SessionChecklist() {
           <CardTitle className="text-base">Mocny początek</CardTitle>
         </CardHeader>
         <CardContent>
-          <MentionTextarea
-            value={prep.strongStart}
-            onChange={(strongStart) => updatePrep(() => ({ strongStart }))}
-            placeholder="Od czego zaczyna się sesja? Coś się dzieje od pierwszej minuty."
-          />
+          <Suspense fallback={<div className="field h-[calc(7rem+var(--h-control-sm)+0.5rem)]" aria-busy />}>
+            <RichTextEditor
+              value={prep.strongStart}
+              onChange={(strongStart) => updatePrep(() => ({ strongStart }))}
+              placeholder="Od czego zaczyna się sesja? Coś się dzieje od pierwszej minuty."
+              aria-label="Mocny początek"
+            />
+          </Suspense>
         </CardContent>
       </Card>
 

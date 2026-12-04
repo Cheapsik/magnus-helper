@@ -66,7 +66,7 @@ export const recapCounts = (groups: RecapGroup[]) =>
 
 export function recapToText(sessionName: string, groups: RecapGroup[], summary: string): string {
   const parts = [sessionName];
-  if (summary.trim()) parts.push(plainMentions(summary.trim()));
+  if (summary.trim()) parts.push(plainMentions(markdownToPlainText(summary.trim())));
   for (const g of groups) parts.push(`${g.label}:\n${g.lines.map((l) => `- ${l}`).join("\n")}`);
   return parts.join("\n\n");
 }

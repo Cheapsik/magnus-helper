@@ -137,7 +137,29 @@ Rozmiar: osobny plik edytora 474 kB (151,6 kB gzip), ładowany dopiero przy otwa
 
 ### Nie zrobione / do decyzji
 
-- Pozostałe pola długiego tekstu (sceny, kronika, materiały, opisy kart, wątki i 20 innych) nadal są zwykłym tekstem.
+- Pozostałe pola długiego tekstu: zob. etap 2 niżej.
 - Prawy klik na plakietce (zamiana na zwykły tekst) ze starego `MentionTextarea` nie został przeniesiony; wzmiankę usuwa się Backspace.
 - Pasek narzędzi w wąskim oknie notatki (`max-w-md`) zawija cofnij/ponów do drugiego rzędu.
 - Nie sprawdzono: dotyk i widok 390 px, czytnik ekranu.
+
+## Faza 2, etap 2 — Wątki, kronika, przygotowanie sesji, kalendarz (2026-12-04)
+
+Ta sama zasada co w Notatkach: Markdown w tym samym polu, stary tekst czytany bez zmian, każde miejsce, które tylko wyświetla tekst, pokazuje go jako czysty tekst (`markdownToPlainText`, wzmianki jako nazwy).
+
+| Pole | Edytor | Kto jeszcze czyta |
+|---|---|---|
+| Notatki wątku | karta na tablicy (tryb kompaktowy), okno „Nowy wątek”, podgląd z wyszukiwarki (`QuestDrawerView`, wcześniej zwykły textarea) | wyszukiwarka (opis i słowa kluczowe jako czysty tekst), indeks wzmianek |
+| Podsumowanie sesji (Kronika) | pełny edytor | „Kopiuj jako tekst” i „Pobierz” — czysty tekst |
+| Mocny początek (Przygotowanie) | pełny edytor | ekran MG i pulpit kampanii przez `campaignOverview` — czysty tekst, wzmianki jako nazwy (wcześniej był tam widoczny surowy token); ekran MG zachowuje złamania linii |
+| Opis wydarzenia (Kalendarz) | tryb kompaktowy | nikt poza kalendarzem |
+
+**Tryb kompaktowy** (`compact`) na pola wśród wielu innych (karta na tablicy, wydarzenie): niższe pole, pasek tylko podczas edycji (fokus lub otwarty popover linku) i *pod* tekstem, żeby jego pojawienie się nie przesuwało tekstu pod kursorem; jeden rząd: pogrubienie, kursywa, trzy listy, cytat, link. Przekreślenie, nagłówki i cofnij/ponów działają skrótami i znacznikami (`~~`, `## `, ⌘Z).
+
+**Poprawione po drodze:** karta wątku ma `user-select: none`, które edytor dziedziczył (textarea był na to odporny) — `.rich-text` ma teraz `user-select: text`. Przeciąganie karty za nagłówek działa dalej; zaznaczanie myszą w notatce nie przeciąga karty.
+
+**Bez zmian (do decyzji):**
+- **Ściągi**: treść jest pokazywana poza edytorem (pierwsza linia jako skrót, reszta po rozwinięciu). Sam edytor dałby formatowanie widoczne tylko podczas edycji; potrzebny jest bezpieczny widok tylko do odczytu (Markdown → elementy React, bez `innerHTML`).
+- **Sekrety** w przygotowaniu sesji: krótkie pozycje listy, zostają przy `MentionTextarea`.
+- Opisy kart, sceny, materiały dla graczy i pozostałe pola `Textarea` — nieruszone. Materiały trafiają do graczy, więc też wymagają widoku tylko do odczytu.
+
+**Weryfikacja:** `tsc` 0 błędów, testy 319/319 (nowy: mocny początek jako czysty tekst), ESLint 23 błędy jak przed zmianą (żaden w zmienionych plikach), build OK, rozmiar pliku edytora bez zmian. Przeglądarka (kampania testowa): wątek z listą i wzmianką zapisany jako Markdown, pasek kompaktowy, zaznaczanie myszą w karcie, przeciąganie karty, opis w wyszukiwarce, edytor w podglądzie; mocny początek z pogrubieniem i wzmianką → ekran MG pokazuje „Burza nad portem, Losowa karta (NPC)”; istniejące podsumowanie kroniki otwiera się z plakietkami i nie zmienia zapisu; wydarzenie z pogrubieniem. Dane testowe usunięte, „XXXXX” w mocnym początku przywrócone.

@@ -108,7 +108,7 @@ export function NarrativeTile({ surface, onSurface }: { surface: "narrative" | "
       {overview.plan.strongStart && (
         <section aria-label="Mocny początek">
           <h4 className="field-label mb-1">Mocny początek</h4>
-          <p className="text-[length:--fs-sm] leading-relaxed text-secondary-foreground">{overview.plan.strongStart}</p>
+          <p className="whitespace-pre-line text-[length:--fs-sm] leading-relaxed text-secondary-foreground">{overview.plan.strongStart}</p>
         </section>
       )}
 

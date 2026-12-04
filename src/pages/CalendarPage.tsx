@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Moon, Plus, Settings2, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,6 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { NumberInput } from "@/components/ui/number-input";
-import { MentionTextarea } from "@/components/mention/MentionTextarea";
 import { CalendarSettings } from "@/components/calendar/CalendarSettings";
 import { DateFields } from "@/components/calendar/DateFields";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
@@ -19,6 +18,8 @@ import {
   type CalendarDate, type CalendarEvent,
 } from "@/lib/campaignCalendar";
 import { confirmDialog } from "@/components/ui/dialogs";
+
+const RichTextEditor = lazy(() => import("@/components/editor/RichTextEditor"));
 
 function relative(days: number): string {
   if (days === 0) return "dziś";
@@ -91,12 +92,15 @@ export default function CalendarPage() {
             <Trash2 className="h-4 w-4" />
           </Button>
         </div>
-        <MentionTextarea
-          value={event.description}
-          onChange={(description) => updateEvent(event.id, { description })}
-          placeholder="Opis, @wzmianki…"
-          className="text-xs"
-        />
+        <Suspense fallback={<div className="field h-[calc(3.5rem+1rem)]" aria-busy />}>
+          <RichTextEditor
+            compact
+            value={event.description}
+            onChange={(description) => updateEvent(event.id, { description })}
+            placeholder="Opis (@ wstawia wzmiankę)"
+            aria-label={`Opis wydarzenia ${event.title}`}
+          />
+        </Suspense>
       </CardContent>
     </Card>
   );

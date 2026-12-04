@@ -5,6 +5,8 @@ import { DEFAULT_PIN_LABEL, type CampaignMap } from "@/lib/maps";
 import type { NarrativeState, NarrativeStructure } from "@/lib/narrativeEngine";
 import { prepForSession, splitSecretsForSession, type Secret, type SessionPrep, type SessionPrepMap } from "@/lib/secrets";
 import type { NamedNoteSession, SessionNote } from "@/lib/sessionNoteModel";
+import { markdownToPlainText } from "@/lib/markdownText";
+import { plainMentions } from "@/lib/chronicleRecap";
 
 export type QuestSummary = { id: string; title: string; column: string; linkedNpcs?: string[]; updatedAt?: string };
 
@@ -166,7 +168,7 @@ export function buildCampaignOverview(input: OverviewInput): CampaignOverview {
     activeScene: activeScene?.name ?? null,
     nextSession: session ? { id: session.id, name: session.name, number: sessionIndex + 1 } : null,
     plan: {
-      strongStart: prep.strongStart.trim(),
+      strongStart: plainMentions(markdownToPlainText(prep.strongStart)).trim(),
       scenes: prep.scenes
         .filter((s) => s.trim())
         .map((text) => ({ ...splitScene(text), icon: sceneIconFor(text) })),

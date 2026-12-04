@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Copy, Download } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/context/AppContext";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MentionTextarea } from "@/components/mention/MentionTextarea";
 import { CHRONICLE_EVENTS_KEY, reviveChronicleEvents, type ChronicleEvent } from "@/lib/chronicle";
 import { buildRecap, CHRONICLE_SUMMARIES_KEY, recapCounts, recapToText } from "@/lib/chronicleRecap";
 import { FACTIONS_KEY, type Faction } from "@/lib/factions";
@@ -16,6 +15,8 @@ import {
 } from "@/lib/narrativeEngine";
 import type { RecapGroup } from "@/lib/chronicleRecap";
 import { cn } from "@/lib/utils";
+
+const RichTextEditor = lazy(() => import("@/components/editor/RichTextEditor"));
 
 export default function ChroniclePage() {
   const { noteSessionCatalog, sessionNotes } = useApp();
@@ -100,11 +101,14 @@ export default function ChroniclePage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <MentionTextarea
-                value={summary}
-                onChange={(text) => setSummaries((all) => ({ ...all, [session.id]: text }))}
-                placeholder="Twoje podsumowanie sesji, @wzmianki…"
-              />
+              <Suspense fallback={<div className="field h-[calc(7rem+var(--h-control-sm)+0.5rem)]" aria-busy />}>
+                <RichTextEditor
+                  value={summary}
+                  onChange={(text) => setSummaries((all) => ({ ...all, [session.id]: text }))}
+                  placeholder="Twoje podsumowanie sesji (@ wstawia wzmiankę)"
+                  aria-label="Podsumowanie sesji"
+                />
+              </Suspense>
               {groups.length === 0 && (
                 <p className="text-sm text-muted-foreground">Na tej sesji nic jeszcze nie zapisano.</p>
               )}

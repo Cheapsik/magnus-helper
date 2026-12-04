@@ -79,6 +79,12 @@ describe("buildCampaignOverview", () => {
     expect(o.activeScene).toBe("Doki nocą");
   });
 
+  it("shows a formatted strong start as plain text, mentions as names", () => {
+    const prep = { strongStart: "**Statek** wpływa do portu.\nNa nabrzeżu czeka @[NPC:n1:Jan Kowalski].", scenes: [], secretIds: [] };
+    const o = buildCampaignOverview({ ...planted, preps: { s3: prep } });
+    expect(o.plan.strongStart).toBe("Statek wpływa do portu.\nNa nabrzeżu czeka Jan Kowalski.");
+  });
+
   it("plans from the active session's prep, dropping blank scenes", () => {
     const o = buildCampaignOverview(planted);
     expect(o.plan.strongStart).toBe("Statek wpływa do portu.");
