@@ -18,6 +18,7 @@ import { useCampaignArtChoice } from "@/components/campaign-dashboard/campaignAr
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import LiveBar from "@/components/LiveBar";
@@ -526,12 +527,16 @@ function NavGroup({ label, open = true, locked, onToggle, children }: {
             className="nav-heading flex h-7 w-full items-center gap-1 rounded-[--radius] px-3 transition-colors hover:text-highlight disabled:cursor-default disabled:hover:text-primary/85"
           >
             <span className="flex-1 text-left">{label}</span>
-            {!locked && <ChevronRight className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-90")} aria-hidden />}
+            {!locked && <ChevronRight className={cn("h-3.5 w-3.5 transition-transform duration-medium ease-standard", open && "rotate-90")} aria-hidden />}
           </button>
         ) : (
           <div className="nav-heading flex h-7 items-center px-3">{label}</div>
         ))}
-      {open && <ul>{children}</ul>}
+      <Collapsible open={open}>
+        <CollapsibleContent asChild>
+          <ul>{children}</ul>
+        </CollapsibleContent>
+      </Collapsible>
     </div>
   );
 }

@@ -63,3 +63,7 @@ Wzór: makieta strony Testy (shell, kontrolki) i makieta przeglądu kampanii (ty
 - Katalog komponentów: `/ui`, tylko w `npm run dev`.
 - Tekstury i ryciny: `public/assets/magnus/` (kopia wybranych plików z `magnus-ui-assets/`). Każdy materiał nakłada na teksturę zasłonę tonu; mosiężna ramka to warstwa `--tex-brass` przycięta do `border-box` pod przezroczystym obramowaniem, jej jasność ustawia `--rim-veil`. Rycina w nagłówku: `PAGE_ENGRAVINGS` w `Layout.tsx` (na razie tylko Testy).
 - Nie sprawdzono: widok 390 px (okna przeglądarki nie da się zmniejszyć).
+
+## Komponenty UI i ruch (2026-12-04)
+
+Audyt bibliotek (Kibo UI, ReUI, Animate UI, shadcn, Intent UI), macierz decyzji, licencje i raport fazy 1 są w `docs/ui-komponenty.md`. Faza 1 (zachowanie i animacje Tabs, Dialog, Sheet, Accordion, Collapsible, sidebar, Popover, Dropdown, Select, Tooltip, Checkbox, Switch; tokeny `--dur-*`/`--ease-*`) zrobiona, bez nowych zależności, czeka na ocenę właściciela. Fazy 2–7 jeszcze nie ruszone; ich wiersze w macierzy są wstępne. Animate UI ma licencję MIT + Commons Clause: nie kopiować jego kodu bez decyzji.

@@ -32,7 +32,11 @@
     /* Motion: short, eased out, never bouncing. */
     --dur-fast: 110ms;
     --dur: 180ms;
+    --dur-medium: 240ms;
+    --dur-slow: 320ms;
     --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
     /* Layers, matching the z-[110] dialogs and z-[120] menus already in use. */
     --z-sticky: 30;
@@ -836,6 +840,95 @@
   .text-balance {
     text-wrap: balance;
   }
+}
+
+/*
+ * State motion shared by the Radix primitives. Keyframes move `scale` and
+ * `translate`, not `transform`, so they compose with the positioning
+ * transforms the components already carry (centred dialogs, popper offsets).
+ * Radix keeps a closing element mounted until its exit animation ends.
+ */
+@layer components {
+  /* Menus, popovers, selects, tooltips: grow out of the anchor, from its side. */
+  .motion-pop {
+    transform-origin: var(--pop-origin, center);
+  }
+  .motion-pop:is([data-state="open"], [data-state="delayed-open"]) {
+    animation: pop-in var(--dur) var(--ease-enter);
+  }
+  .motion-pop[data-state="closed"] {
+    animation: pop-out var(--dur-fast) var(--ease-exit) forwards;
+  }
+  .motion-pop[data-side="bottom"] { --pop-shift: 0 -4px; }
+  .motion-pop[data-side="top"] { --pop-shift: 0 4px; }
+  .motion-pop[data-side="left"] { --pop-shift: 4px 0; }
+  .motion-pop[data-side="right"] { --pop-shift: -4px 0; }
+
+  /* Dialog and alert dialog panels. */
+  .motion-dialog[data-state="open"] {
+    animation: dialog-in var(--dur-medium) var(--ease-enter);
+  }
+  .motion-dialog[data-state="closed"] {
+    animation: pop-out var(--dur-fast) var(--ease-exit) forwards;
+  }
+
+  /* Backdrops. */
+  .motion-fade[data-state="open"] {
+    animation: fade-in-plain var(--dur) var(--ease-out);
+  }
+  .motion-fade[data-state="closed"] {
+    animation: fade-out-plain var(--dur-fast) var(--ease-exit) forwards;
+  }
+
+  /* Content that replaces other content in place (tab panels). */
+  .motion-reveal {
+    animation: reveal var(--dur) var(--ease-enter);
+  }
+
+  /* Collapsible height: clipped only while it moves, so focus rings inside stay whole. */
+  .motion-collapse[data-state="open"] {
+    animation: collapse-open var(--dur-medium) var(--ease-out);
+  }
+  .motion-collapse[data-state="closed"] {
+    animation: collapse-close var(--dur) var(--ease-exit);
+  }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; scale: 0.97; translate: var(--pop-shift, 0 0); }
+}
+@keyframes pop-out {
+  to { opacity: 0; scale: 0.97; }
+}
+@keyframes dialog-in {
+  from { opacity: 0; scale: 0.97; translate: 0 8px; }
+}
+@keyframes fade-in-plain {
+  from { opacity: 0; }
+}
+@keyframes fade-out-plain {
+  to { opacity: 0; }
+}
+@keyframes reveal {
+  from { opacity: 0; translate: 0 4px; }
+}
+@keyframes collapse-open {
+  from { height: 0; opacity: 0; overflow: hidden; }
+  to { height: var(--radix-collapsible-content-height); opacity: 1; overflow: hidden; }
+}
+@keyframes collapse-close {
+  from { height: var(--radix-collapsible-content-height); opacity: 1; overflow: hidden; }
+  to { height: 0; opacity: 0; overflow: hidden; }
+}
+
+/* The check draws itself in; pathLength="1" on the path makes the dash length 1. */
+@keyframes check-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.check-draw {
+  stroke-dasharray: 1;
+  animation: check-draw var(--dur) var(--ease-out) both;
 }
 
 /*

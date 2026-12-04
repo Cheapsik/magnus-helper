@@ -19,7 +19,7 @@ const SheetOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
     className={cn(
-      "fixed inset-0 z-[110] bg-[hsl(var(--background-deep)/0.84)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "fixed inset-0 z-[110] bg-[hsl(var(--background-deep)/0.84)] motion-fade",
       className,
     )}
     {...props}
@@ -29,7 +29,7 @@ const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "surface-elevated fixed z-[110] gap-4 p-6 transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
+  "surface-elevated fixed z-[110] gap-4 p-6 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-slow data-[state=open]:ease-enter data-[state=closed]:duration-medium data-[state=closed]:ease-exit",
   {
     variants: {
       side: {

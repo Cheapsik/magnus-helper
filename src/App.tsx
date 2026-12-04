@@ -171,7 +171,7 @@ function GmApp() {
 const App = () => (
   <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} storageKey="rpg_theme">
     <SettingsProvider>
-      <TooltipProvider>
+      <TooltipProvider delayDuration={300}>
         <Toaster />
         <DialogHost />
         <CampaignProvider>

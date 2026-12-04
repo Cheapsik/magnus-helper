@@ -21,6 +21,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Label } from "@/components/ui/label";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { confirmDialog } from "@/components/ui/dialogs";
 
 /** Dev-only catalogue of Magnus UI: every block renders the production component. */
@@ -305,6 +308,59 @@ export default function UiShowcasePage() {
             Toast
           </Button>
         </Row>
+      </Block>
+
+
+      <Block title="Ruch">
+        <Row label="Tokeny (index.css)">
+          {["--dur-fast", "--dur", "--dur-medium", "--dur-slow"].map((t) => (
+            <code key={t} className="font-data text-[length:--fs-meta] text-muted-foreground">
+              {t}
+            </code>
+          ))}
+          <span className="text-[length:--fs-meta] text-muted-foreground">przy „ogranicz ruch” w systemie wszystkie spadają do ~0 ms</span>
+        </Row>
+        <Tabs defaultValue="a">
+          <TabsList>
+            <TabsTrigger value="a">Krótka</TabsTrigger>
+            <TabsTrigger value="b">Bardzo długa nazwa zakładki z kilkoma słowami</TabsTrigger>
+            <TabsTrigger value="c">Trzecia</TabsTrigger>
+            <TabsTrigger value="d" disabled>
+              Wyłączona
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="a" className="pt-3 text-muted-foreground">Wskaźnik przesuwa się do wybranej zakładki.</TabsContent>
+          <TabsContent value="b" className="pt-3 text-muted-foreground">I zmienia szerokość razem z nią.</TabsContent>
+          <TabsContent value="c" className="pt-3 text-muted-foreground">Treść odsłania się krótko, bez opóźniania.</TabsContent>
+        </Tabs>
+        <div className="grid max-w-4xl gap-6 sm:grid-cols-2">
+          <Accordion type="single" collapsible>
+            <AccordionItem value="1">
+              <AccordionTrigger>Szczegóły postaci</AccordionTrigger>
+              <AccordionContent>Wysokość, przezroczystość i strzałka zmieniają się razem.</AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="2">
+              <AccordionTrigger>Ekwipunek</AccordionTrigger>
+              <AccordionContent>
+                <Input placeholder="Pole przy krawędzi: obwódka fokusu nie jest ucinana" />
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+          <div className="space-y-4">
+            <Collapsible>
+              <CollapsibleTrigger className="field-label">Sekcja zwijana ▾</CollapsibleTrigger>
+              <CollapsibleContent className="pt-1.5">
+                <Input placeholder="Ucinana tylko w trakcie ruchu" />
+              </CollapsibleContent>
+            </Collapsible>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline">Popover</Button>
+              </PopoverTrigger>
+              <PopoverContent>Wyrasta z przycisku, od strony, po której się otworzył.</PopoverContent>
+            </Popover>
+          </div>
+        </div>
       </Block>
 
       <Block title="Tabela">

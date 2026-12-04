@@ -102,14 +102,27 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      // Motion tokens from index.css; tailwindcss-animate reads these for animation-duration too.
+      transitionDuration: {
+        fast: "var(--dur-fast)",
+        standard: "var(--dur)",
+        medium: "var(--dur-medium)",
+        slow: "var(--dur-slow)",
+      },
+      transitionTimingFunction: {
+        standard: "var(--ease-out)",
+        enter: "var(--ease-enter)",
+        exit: "var(--ease-exit)",
+      },
       keyframes: {
         "accordion-down": {
-          from: { height: "0" },
-          to: { height: "var(--radix-accordion-content-height)" },
+          // Clipped only while moving, so focus rings inside an open item stay whole.
+          from: { height: "0", opacity: "0", overflow: "hidden" },
+          to: { height: "var(--radix-accordion-content-height)", opacity: "1", overflow: "hidden" },
         },
         "accordion-up": {
-          from: { height: "var(--radix-accordion-content-height)" },
-          to: { height: "0" },
+          from: { height: "var(--radix-accordion-content-height)", opacity: "1", overflow: "hidden" },
+          to: { height: "0", opacity: "0", overflow: "hidden" },
         },
         "dice-bounce": {
           "0%": { transform: "scale(0.5)", opacity: "0" },
@@ -139,8 +152,8 @@ export default {
         },
       },
       animation: {
-        "accordion-down": "accordion-down 0.2s ease-out",
-        "accordion-up": "accordion-up 0.2s ease-out",
+        "accordion-down": "accordion-down var(--dur-medium) var(--ease-out)",
+        "accordion-up": "accordion-up var(--dur) var(--ease-exit)",
         "dice-bounce": "dice-bounce 0.4s ease-out",
         "dice-shake": "dice-shake 0.15s ease-in-out infinite",
         "dice-settle": "dice-settle 0.4s ease-out",

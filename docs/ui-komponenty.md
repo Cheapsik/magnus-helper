@@ -1,0 +1,105 @@
+# Komponenty UI: audyt, macierz i postęp faz
+
+Zasada: z zewnętrznych bibliotek bierzemy zachowanie, nie wygląd. Materiały, tokeny i assety Magnusa zostają bez zmian (ADR 0011).
+
+## Stan wyjściowy (2026-12-04)
+
+- React 18.3, TypeScript, Vite, Tailwind 3.4 z `tailwindcss-animate`. Bez CSS Modules.
+- Prymitywy: shadcn/ui na Radix (`src/components/ui`), stylowane neutralnymi klasami `surface-*` i `control-*` z `index.css`.
+- Animacje: CSS (`tailwindcss-animate` i własne keyframes w `index.css`). Bez `motion`/framer-motion. Globalna reguła `prefers-reduced-motion` w `index.css` skraca każdą animację i przejście do ~0 ms.
+- Drag-and-drop: natywne HTML5 (walka, wątki, sklep, łup, ambient, mapa relacji). Bez dnd-kit.
+- Edytor tekstu: zwykłe `Textarea` (28 plików). Bez edytora rich text.
+- Tabele: `ui/table` (sklep, łup, tabele losowe, ambient). Rejestry kart (Bohaterowie, NPC, Potwory) to siatka kafelków, nie tabela.
+- Toasty: tylko sonner. Radix toast był martwym kodem.
+- Katalog komponentów: `/ui` (`UiShowcasePage`, tylko `npm run dev`).
+- Nieużywane prymitywy: `menubar`, `hover-card`, `context-menu`, `navigation-menu`. Nie ruszane w fazie 1.
+
+## Licencje bibliotek (sprawdzone 2026-12-04)
+
+| Biblioteka | Licencja | Płatne części | Zależności istotne dla nas | Uwagi |
+|---|---|---|---|---|
+| shadcn/ui | MIT | brak | Radix | Już w projekcie. |
+| Kibo UI | MIT (repo `shadcnblocks/kibo`) | brak | shadcn, Radix; Kanban na dnd-kit, Editor na TipTap | Kod do skopiowania (copy-and-own). |
+| ReUI | MIT dla darmowych komponentów | Pro: bloki, szablony, edytor rich text (licencja własnościowa) | TanStack Table + Virtual (Data Grid), dnd-kit (Kanban), Headless Tree | Brać tylko darmowe komponenty. Bloków Pro nie dotykać. |
+| Animate UI | **MIT + Commons Clause** | nie stwierdzono | `motion` | Wolno używać w produkcie komercyjnym, nie wolno sprzedawać ani redystrybuować samych komponentów. W fazie 1 nie skopiowano kodu, tylko odtworzono zachowanie w CSS. |
+| Intent UI | MIT (wg stopki strony; pliku LICENSE nie udało się odczytać) | bloki na osobnej stronie, niesprawdzone | React Aria | Inna rodzina prymitywów niż Radix; mieszanie zdublowałoby prymitywy. |
+| 21st.dev | brak jednej licencji, każdy komponent osobno | platforma płatna | różne | Tylko po sprawdzeniu licencji konkretnego komponentu. |
+| Untitled UI React | część MIT, reszta własnościowa | PRO | React Aria, Tailwind 4, React 19 | Niezgodny stos (Tailwind 4, React 19). Nie używać. |
+
+Craftwork i Unstill: nie sprawdzane, nic z nich nie wzięto.
+
+## Macierz komponentów
+
+Decyzje: **zachować**, **rozszerzyć** (dopracować istniejący), **zaadaptować** (przenieść zewnętrzny kod pod Magnusa), **zastąpić**. Wiersze faz 2–7 są wstępne; każdą fazę zaczynamy od ich weryfikacji.
+
+| Magnus | Odpowiednik zewnętrzny | Źródło | Korzyść | Ryzyko | Nowe zależności | Licencja | Zakres | Priorytet | Decyzja |
+|---|---|---|---|---|---|---|---|---|---|
+| Tabs | Animated Tabs | Animate UI (wzór) | przesuwany wskaźnik | pomiar pozycji w JS | brak | — | `ui/tabs.tsx` | P0 | rozszerzyć ✔ |
+| SegmentedControl | Animated Toggle Group | Animate UI (wzór) | przesuwana „skóra” wyboru | materiał na elemencie, nie na wskaźniku | brak | — | `ui/segmented-control.tsx` | P1 | zachować na razie |
+| Dialog, AlertDialog | Animated Dialog | Animate UI (wzór) | spokojniejsze wejście, tokeny | — | brak | — | `ui/dialog`, `ui/alert-dialog` | P0 | rozszerzyć ✔ |
+| Sheet | — | — | czasy z tokenów (było 500 ms) | — | brak | — | `ui/sheet.tsx` | P0 | rozszerzyć ✔ |
+| Accordion, Collapsible | Animated Accordion | Animate UI (wzór) | wysokość + opacity, brak ucinania fokusu | — | brak | — | `ui/accordion`, `ui/collapsible` | P0 | rozszerzyć ✔ |
+| Grupy sidebara | Animated Sidebar | Animate UI (wzór) | płynne rozwijanie | — | brak | — | `Layout.tsx` (`NavGroup`) | P0 | rozszerzyć ✔ |
+| Popover, Dropdown, Select, Tooltip | Animated Popover/Dropdown/Tooltip | Animate UI (wzór) | wyrastanie z punktu zakotwiczenia | — | brak | — | 4 pliki `ui/` | P0 | rozszerzyć ✔ |
+| Checkbox | Animated Checkbox | Animate UI (wzór) | rysowany znacznik | — | brak | — | `ui/checkbox.tsx` | P0 | rozszerzyć ✔ |
+| Switch | Animated Switch | Animate UI (wzór) | płynne przyciemnienie gałki | — | brak | — | `ui/switch.tsx` | P0 | rozszerzyć ✔ |
+| Toast (sonner) | Animated Toast | — | sonner ma już animacje i reduced motion | — | brak | MIT | usunięty martwy Radix toast | P0 | zachować ✔ |
+| Notatki, opisy (`Textarea`) | Editor | Kibo UI (TipTap) | formatowanie, listy, linki | zmiana formatu danych (tekst → dokument), duży bundle, sync per klucz | `@tiptap/*` | MIT | moduły notatek, scen, kroniki | P0 (faza 2) | do decyzji: migracja danych |
+| Wgrywanie obrazów (`input type=file`) | Dropzone | Kibo / Intent UI (wzór) | przeciąganie plików | — | najpewniej brak (natywne zdarzenia) | MIT | Mapy, Materiały, karty | P1 | rozszerzyć |
+| Rejestry kart (kafelki) | Data Grid | ReUI (TanStack Table) | sortowanie, filtry, kolumny z pól karty | nowy silnik tabel; kolumny tylko z ról pól (ADR 0003) | `@tanstack/react-table` | MIT | wzorcowo NPC | P1 (faza 3) | zaadaptować na próbę |
+| Wątki, przygotowanie sesji (natywne DnD) | Kanban | Kibo / ReUI (dnd-kit) | DnD z klawiatury, overlay | nowa biblioteka DnD obok natywnego | `@dnd-kit/*` | MIT | `QuestsPage`, `/prep` | P1 (faza 4) | do decyzji |
+| Kolejność w trackerze walki (natywne DnD) | Sortable List | Kibo / ReUI (dnd-kit) | DnD z klawiatury | jak wyżej | `@dnd-kit/*` | MIT | `combat/*` | P1 | razem z Kanbanem |
+| Tagi, wyszukiwarki wyboru | Tags, Combobox | Kibo (cmdk) | — | — | brak (`cmdk` jest) | MIT | wg potrzeb | P1 | rozszerzyć |
+| Hierarchie (lokacje, dokumenty) | Tree | ReUI (Headless Tree) | — | brak modelu hierarchii w danych | `@headless-tree/*` | MIT | — | P2 | nie wdrażać bez modelu |
+| Portrety, grafiki | Image Crop | Kibo | kadrowanie | — | `react-image-crop` | MIT/ISC | karty, kampania | P1 (faza 5) | do weryfikacji |
+| Podgląd map i rycin | Image Zoom | Kibo | powiększanie | MapCanvas ma już własny zoom | do sprawdzenia | MIT | materiały, portrety | P1 | do weryfikacji |
+| Kalendarz kampanii (`MonthGrid`, własny) | Calendar | Kibo | — | kalendarze światów nie są gregoriańskie | — | — | — | P2 | zachować |
+| Daty spotkań (`react-day-picker`) | Calendar | shadcn | — | — | brak | MIT | — | P2 | zachować |
+| — | Gantt / Timeline | Kibo / ReUI | — | brak funkcji, która tego potrzebuje | — | — | — | P2 | nie wdrażać |
+| Rzut kośćmi, testy, tracker, timery | — | — | czytelniejsze zmiany stanu | `motion` dopiero jeśli CSS nie wystarczy | ew. `motion` | MIT | faza 7 | P1 | do decyzji w fazie 7 |
+
+## Faza 1: Core Interactions (zrobione 2026-12-04)
+
+### Tokeny ruchu
+
+W `src/index.css` (warstwa neutralna, nie motyw) do zastanych `--dur-fast` (110 ms), `--dur` (180 ms) i `--ease-out` doszły `--dur-medium` (240 ms), `--dur-slow` (320 ms), `--ease-enter` i `--ease-exit`. W `tailwind.config.ts` są dostępne jako `duration-fast|standard|medium|slow` i `ease-standard|enter|exit`; `tailwindcss-animate` używa ich też dla `animation-duration`.
+
+Wspólne klasy w `index.css`: `motion-pop` (menu, popovery, selecty, tooltipy), `motion-dialog`, `motion-fade` (tła), `motion-reveal` (panel zakładki), `motion-collapse` (zwijanie), `check-draw`. Keyframes animują właściwości `scale` i `translate`, nie `transform`, więc nie gryzą się z transformacjami pozycjonującymi (wyśrodkowany dialog, przesunięcia poppera).
+
+### Zmiany w komponentach
+
+| Komponent | Zmiana |
+|---|---|
+| Tabs | Jeden pasek wskaźnika przesuwa się i zmienia szerokość (240 ms). Do pierwszego pomiaru aktywna zakładka ma własne obramowanie, więc nie ma mignięcia. Panel odsłania się w 180 ms. |
+| Dialog, AlertDialog | Wejście: opacity + `scale` 0,97 + 8 px w górę, 240 ms. Wyjście: 110 ms. Tło: zanikanie. Fokus i Escape bez zmian (Radix). |
+| Sheet | 500/300 ms → 320/240 ms z tokenów. |
+| Popover, Dropdown (i podmenu), Select, Tooltip | Wyrastają z punktu zakotwiczenia (`--radix-*-content-transform-origin`), przesunięcie 4 px od strony, po której się otwierają. Tooltip przełączany szybko między przyciskami (`instant-open`) pokazuje się bez animacji. |
+| Accordion | Wysokość + opacity. Przycinanie (`overflow: hidden`) tylko w trakcie ruchu, więc obwódka fokusu w otwartej sekcji nie jest ucinana (wcześniej była). |
+| Collapsible | Dotąd bez animacji; teraz jak Accordion. Dotyczy Frakcji, Sklepu i sidebara. |
+| Sidebar | Grupy rozwijają się i zwijają płynnie (Collapsible), strzałka obraca się 240 ms. |
+| Checkbox | Znacznik (ta sama ścieżka co ikona Lucide) rysuje się w 180 ms. |
+| Switch | Gałka przesuwa się razem ze zmianą jasności i nasycenia; dotąd ta zmiana przeskakiwała. |
+| Tooltip | Opóźnienie pokazania 700 → 300 ms (`TooltipProvider` w `App.tsx`). |
+| Toast | Bez zmian (sonner ma animacje i obsługę reduced motion). Usunięte nieużywane `ui/toast.tsx`, `ui/toaster.tsx`, `ui/use-toast.ts`, `hooks/use-toast.ts` i paczka `@radix-ui/react-toast`. |
+| `/ui` | Nowy blok „Ruch”: tokeny, zakładki z długą i wyłączoną etykietą, Accordion i Collapsible z polem przy krawędzi, Popover. |
+
+### Zależności
+
+Dodane: brak. Usunięte: `@radix-ui/react-toast`. Rozmiar bundla nie był mierzony przed zmianą; po zmianie `index.css` 189,9 kB (31,8 kB gzip).
+
+### Weryfikacja
+
+- `tsc` 0 błędów, testy 293/293, `vite build` OK.
+- ESLint: 23 błędy, te same co przed zmianą (zastane `no-empty`); zmienione pliki bez błędów.
+- Przeglądarka (Chrome, okno 1440×900, 100%, kampania testowa): zdjęcia „przed” i „po” ekranów Start, Ekran MG, Testy, Bohaterowie, NPC, Tracker walki, Notatki, `/ui`. W stanie spoczynku nie widać różnic. Porównanie robione na oko, bez porównania pikseli.
+- Przeklikane w `/ui`: przesuwanie wskaźnika (pozycja i szerokość zgodne z zakładką), Accordion, Collapsible, Popover (punkt zakotwiczenia, Escape), Dropdown (fokus w menu), Dialog (fokus na pierwszym polu od razu, Escape, powrót fokusu na przycisk), Tooltip, Checkbox, Switch, grupa sidebara (stan przywrócony).
+
+### Nie sprawdzono
+
+- `prefers-reduced-motion` w przeglądarce (rozszerzenie nie przełącza ustawień systemu). Obsługuje go zastana globalna reguła w `index.css`.
+- Widok mobilny (390 px) i dotyk.
+- Zakładki w Ustawieniach, Ambiencie, Ściągawkach i panelu mapy relacji (te same komponenty, inne układy list: `grid`, `flex-wrap`).
+
+### Zauważone przy okazji (poza zakresem)
+
+- `/ui`, blok „Materiały”: ornament „Antique Brass — linia ozdobna” rysuje się jako wielki trójkąt na pół ekranu. Było tak już przed zmianami.
