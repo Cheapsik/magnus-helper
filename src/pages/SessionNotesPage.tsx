@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import {
   StickyNote,
@@ -69,7 +69,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-import { MentionTextarea } from "@/components/mention/MentionTextarea";
+import { mentionsAsLabels } from "@/components/mention/mentionUtils";
+import { markdownToPlainText } from "@/lib/markdownText";
+
+const RichTextEditor = lazy(() => import("@/components/editor/RichTextEditor"));
 
 const NOTE_CATEGORY_ICONS: Record<string, typeof StickyNote> = {
   general: StickyNote,
@@ -621,7 +624,7 @@ export default function SessionNotesPage() {
                 </div>
                 {note.title && <div className="mt-0.5 text-sm font-medium leading-snug">{note.title}</div>}
                 <p className={cn("mt-0.5 text-xs text-muted-foreground leading-relaxed", note.title ? "line-clamp-2" : "line-clamp-3")}>
-                  {note.text || <span className="italic">Pusta notatka</span>}
+                  {mentionsAsLabels(markdownToPlainText(note.text)) || <span className="italic">Pusta notatka</span>}
                 </p>
                 {note.linkedNpcIds && note.linkedNpcIds.length > 0 && (
                   <div className="mt-1 flex flex-wrap gap-1">
@@ -712,12 +715,14 @@ export default function SessionNotesPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-muted-foreground">Treść *</label>
-              <MentionTextarea
-                value={editorDraft.text}
-                onChange={(next) => setEditorDraft((d) => ({ ...d, text: next }))}
-                className="min-h-[100px] resize-y text-sm"
-                placeholder="Treść…"
-              />
+              <Suspense fallback={<div className="field h-[calc(7rem+var(--h-control-sm)+0.5rem)]" aria-busy />}>
+                <RichTextEditor
+                  value={editorDraft.text}
+                  onChange={(next) => setEditorDraft((d) => ({ ...d, text: next }))}
+                  placeholder="Treść… (@ wstawia wzmiankę)"
+                  aria-label="Treść notatki"
+                />
+              </Suspense>
             </div>
 
             <div>

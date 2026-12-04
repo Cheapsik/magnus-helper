@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { buildSearchIndex, type SearchResultItem } from "@/components/command-palette/searchUtils";
 import { MentionDropdown } from "@/components/mention/MentionDropdown";
-import { parseMentionTokens, replaceMentionWithPlainText, stringifyMention, type MentionToken } from "@/components/mention/mentionUtils";
+import { mapTypeToDrawerType, parseMentionTokens, replaceMentionWithPlainText, stringifyMention } from "@/components/mention/mentionUtils";
 import { useDrawer } from "@/context/DrawerContext";
 import { cn } from "@/lib/utils";
 
@@ -10,24 +10,6 @@ interface MentionTextareaProps {
   onChange: (nextValue: string) => void;
   placeholder?: string;
   className?: string;
-}
-
-function mapTypeToDrawerType(type: string): "npc" | "monster" | "item" | "quest" | "hero" {
-  switch (type.toLowerCase()) {
-    case "npc":
-      return "npc";
-    case "potwor":
-    case "monster":
-      return "monster";
-    case "przedmiot":
-    case "item":
-      return "item";
-    case "bohater":
-    case "hero":
-      return "hero";
-    default:
-      return "quest";
-  }
 }
 
 export function MentionTextarea({ value, onChange, placeholder, className }: MentionTextareaProps) {

@@ -11,9 +11,9 @@ interface MentionDropdownProps {
 export function MentionDropdown({ isOpen, items, activeIndex, onSelect }: MentionDropdownProps) {
   if (!isOpen) return null;
   return (
-    <div className="absolute left-0 top-full z-50 mt-1 w-full rounded-md border bg-popover p-1 shadow-md">
+    <div className="surface-elevated absolute left-0 top-full z-50 mt-1 w-full rounded-[--radius] p-1">
       {items.length === 0 ? (
-        <div className="px-2 py-1.5 text-xs text-muted-foreground">Brak wynikow</div>
+        <div className="px-2 py-1.5 text-xs text-muted-foreground">Brak wyników</div>
       ) : (
         items.map((item, index) => (
           <button

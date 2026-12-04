@@ -103,3 +103,41 @@ Dodane: brak. Usunięte: `@radix-ui/react-toast`. Rozmiar bundla nie był mierzo
 ### Zauważone przy okazji (poza zakresem)
 
 - `/ui`, blok „Materiały”: ornament „Antique Brass — linia ozdobna” rysuje się jako wielki trójkąt na pół ekranu. Było tak już przed zmianami.
+
+## Faza 2: edytor tekstu, etap 1 — Notatki (2026-12-04)
+
+Decyzje właściciela: format Markdown w tych samych polach, silnik TipTap, start tylko w Notatkach, Enter = nowa linia, podglądy jako czysty tekst, wzmianki jako plakietki, stały pasek narzędzi, powierzchnia `.field`, szybka notatka bez zmian.
+
+### Migracja danych
+
+Nie ma osobnego kroku migracji i `DATA_VERSION` jest nietknięty (jego podbicie kasuje dane, ADR 0008). Stara notatka jest poprawnym Markdownem i otwiera się bez konwersji: pojedynczy Enter czytany jest jako złamanie linii (`breaks: true`) i tak też zapisywany (`\n`), więc otwarcie i zapis starej notatki nie zmienia jej treści. Wyjątek: znaki, które Markdown wziąłby za formatowanie, dostają ukośnik (`5*2` → `5\*2`), a linia zaczynająca się od `- ` lub `1. ` staje się listą. Stara wersja aplikacji na innym urządzeniu pokaże taki tekst ze znaczkami, ale go nie zgubi.
+
+### Co powstało
+
+| Plik | Rola |
+|---|---|
+| `src/components/editor/richTextExtensions.ts` | Zestaw rozszerzeń TipTap: StarterKit (bez kodu, linii poziomej i podkreślenia; nagłówki 2–3), checklista, wzmianka zapisywana jako `@[typ:id:etykieta]`, Enter = nowa linia, drugi Enter = nowy akapit, `- `/`1. `/`[ ] `/`> ` na początku linii zaczyna blok, Markdown. Testy: `richTextExtensions.test.ts` (19). |
+| `src/components/editor/RichTextEditor.tsx` | Edytor ładowany leniwie: pasek narzędzi (przyciski `ghost`/`icon-sm`, podpowiedzi ze skrótami, `aria-pressed`), link w Popoverze (adresy filtruje rozszerzenie Link), checklista na komponencie `Checkbox`, lista wzmianek po `@` (indeks wyszukiwarki, strzałki, Enter, Escape zamyka listę, nie dialog), kliknięcie plakietki otwiera szufladę. |
+| `src/lib/markdownText.ts` | `markdownToPlainText` dla podglądów (lekser `marked`). Testy: 6. |
+| `src/index.css` | `.rich-text` (akapity, nagłówki, listy, checklista, cytat, link, plakietka, placeholder) i stan fokusu `.rich-text-field` — wyłącznie istniejące tokeny. |
+| `SessionNotesPage` | Edytor w oknie notatki; podgląd na liście jako czysty tekst z `@etykietą` zamiast surowego tokenu (wcześniej token był widoczny). |
+| `mentionIndex`, `chronicleRecap` | Fragmenty wzmianek i podsumowanie kroniki czytają notatki jako czysty tekst. |
+| `MentionDropdown` | Materiał `surface-elevated` zamiast domyślnego stylu; „Brak wyników” z polskimi znakami. Zmiana widoczna też w starym `MentionTextarea`. |
+
+### Zależności
+
+Dodane (MIT, 3.35.1): `@tiptap/core`, `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit`, `@tiptap/markdown`, `@tiptap/extension-list`, `@tiptap/extension-mention`, `@tiptap/extension-hard-break`, `@tiptap/suggestion`, `@tiptap/extensions`; `marked` 17 (MIT, był już w drzewie jako zależność TipTapa). Kod Kibo UI nie został skopiowany; wzorem była tylko jego kompozycja edytora na TipTapie.
+
+Rozmiar: osobny plik edytora 474 kB (151,6 kB gzip), ładowany dopiero przy otwarciu okna notatki. Główny pakiet: 718 → 732 kB gzip (`marked` do podglądów).
+
+### Weryfikacja
+
+- `tsc` 0 błędów, testy 318/318, `vite build` OK, ESLint czysty w nowych i zmienionych plikach.
+- Przeglądarka (kampania testowa): pisanie linii, pogrubienie skrótem, lista z `- ` po złamaniu linii, wyjście z listy podwójnym Enterem, wzmianka z klawiatury, zapis i ponowne otwarcie bez zmian w treści, podgląd na liście, Escape przy otwartej liście wzmianek, zamknięcie bez zapisu, checklista z zaznaczeniem, link z Popovera, plakietka otwierająca szufladę z „Wzmiankami” w czystym tekście. Notatki testowe usunięte.
+
+### Nie zrobione / do decyzji
+
+- Pozostałe pola długiego tekstu (sceny, kronika, materiały, opisy kart, wątki i 20 innych) nadal są zwykłym tekstem.
+- Prawy klik na plakietce (zamiana na zwykły tekst) ze starego `MentionTextarea` nie został przeniesiony; wzmiankę usuwa się Backspace.
+- Pasek narzędzi w wąskim oknie notatki (`max-w-md`) zawija cofnij/ponów do drugiego rzędu.
+- Nie sprawdzono: dotyk i widok 390 px, czytnik ekranu.

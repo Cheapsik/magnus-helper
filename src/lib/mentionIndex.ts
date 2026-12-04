@@ -1,6 +1,7 @@
 import { parseMentionTokens } from "@/components/mention/mentionUtils";
 import type { Card, CardKind } from "@/lib/cardSchema";
 import type { NamedNoteSession, SessionNote } from "@/lib/sessionNoteModel";
+import { markdownToPlainText } from "@/lib/markdownText";
 
 export type MentionSourceKind = "note" | "quest" | "codex" | "card";
 
@@ -71,7 +72,7 @@ export function findMentions(cardId: string, sources: MentionSources): MentionHi
   const sessionName = new Map((sources.noteSessions ?? []).map((s) => [s.id, s.name]));
 
   for (const note of sources.notes ?? []) {
-    const snippet = mentionSnippet(note.text, cardId, note.linkedNpcIds?.includes(cardId) ?? false);
+    const snippet = mentionSnippet(markdownToPlainText(note.text), cardId, note.linkedNpcIds?.includes(cardId) ?? false);
     if (snippet === null) continue;
     hits.push({
       sourceKind: "note",

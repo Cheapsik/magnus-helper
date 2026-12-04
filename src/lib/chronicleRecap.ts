@@ -2,6 +2,7 @@ import { eventsForSession, type ChronicleEvent, type ChronicleKind } from "@/lib
 import type { Faction } from "@/lib/factions";
 import type { Secret } from "@/lib/secrets";
 import type { SessionNote } from "@/lib/sessionNoteModel";
+import { markdownToPlainText } from "@/lib/markdownText";
 
 export const CHRONICLE_SUMMARIES_KEY = "rpg_chronicle_summaries";
 
@@ -42,7 +43,10 @@ export function buildRecap(
   sources.notes
     .filter((n) => n.scope === "session" && n.sessionId === sessionId)
     .sort((a, b) => a.timestamp - b.timestamp)
-    .forEach((n) => push("note", n.title ? `${n.title}: ${n.text}` : n.text));
+    .forEach((n) => {
+      const text = markdownToPlainText(n.text);
+      push("note", n.title ? `${n.title}: ${text}` : text);
+    });
 
   lines.set("clock", lastPerClock(lines.get("clock")!));
   return GROUPS.map((g) => ({ ...g, lines: lines.get(g.kind)! })).filter((g) => g.lines.length > 0);

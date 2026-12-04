@@ -32,3 +32,27 @@ export function stringifyMention(type: string, id: string, label: string): strin
 export function replaceMentionWithPlainText(text: string, token: MentionToken): string {
   return `${text.slice(0, token.start)}${token.label}${text.slice(token.end)}`;
 }
+
+/** Which drawer a mention token opens; the token stores the search index type label. */
+export function mapTypeToDrawerType(type: string): "npc" | "monster" | "item" | "quest" | "hero" {
+  switch (type.toLowerCase()) {
+    case "npc":
+      return "npc";
+    case "potwor":
+    case "monster":
+      return "monster";
+    case "przedmiot":
+    case "item":
+      return "item";
+    case "bohater":
+    case "hero":
+      return "hero";
+    default:
+      return "quest";
+  }
+}
+
+/** Every mention token shown as `@label`, for plain-text previews. */
+export function mentionsAsLabels(text: string): string {
+  return text.replace(MENTION_REGEX, (_, _type: string, _id: string, label: string) => `@${label}`);
+}
