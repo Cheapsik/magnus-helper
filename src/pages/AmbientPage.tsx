@@ -16,6 +16,7 @@ import { cn, plural } from "@/lib/utils";
 import { useAmbient, type SoundItem, type Category } from "@/context/AmbientContext";
 import { unlockMobileAudio } from "@/lib/mobileAudioUnlock";
 import { EmojiPickerButton } from "@/components/emoji/EmojiPickerButton";
+import { FileDropZone } from "@/components/media/FileDropZone";
 import { AUDIO_ACCEPT, AUDIO_FILE_WARN_BYTES, deleteAudio, formatBytes, isAudioFile, putAudio } from "@/lib/audioStore";
 import { confirmDialog } from "@/components/ui/dialogs";
 
@@ -276,10 +277,11 @@ export default function AmbientPage() {
                 <TabsTrigger value="link">Link / YouTube</TabsTrigger>
               </TabsList>
               <TabsContent value="file" className="space-y-1">
-                <label
-                  className="flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground hover:bg-muted/40"
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => { e.preventDefault(); pickFile(e.dataTransfer.files[0]); }}
+                <FileDropZone
+                  accept={AUDIO_ACCEPT}
+                  formats="mp3, ogg, wav, m4a"
+                  onFile={pickFile}
+                  className="flex w-full cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[dragging]:border-ring"
                 >
                   <Upload className="h-5 w-5" />
                   {file
@@ -287,8 +289,7 @@ export default function AmbientPage() {
                     : editingSound?.file
                       ? <span className="text-foreground">{editingSound.file.name} ({formatBytes(editingSound.file.size)}) — kliknij, aby podmienić</span>
                       : <span>Przeciągnij plik lub kliknij, aby wybrać (mp3, ogg, wav, m4a)</span>}
-                  <input type="file" accept={AUDIO_ACCEPT} className="sr-only" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
-                </label>
+                </FileDropZone>
                 {file && file.size > AUDIO_FILE_WARN_BYTES && (
                   <p className="text-xs text-amber-600 dark:text-amber-400">
                     Duży plik (ponad {formatBytes(AUDIO_FILE_WARN_BYTES)}) — może zająć dużo miejsca w przeglądarce. Rozważ krótszą pętlę lub niższy bitrate.

@@ -368,7 +368,13 @@ function CampaignGallery({
         </ul>
       )}
 
-      <MaterialViewer material={viewing} imageUrl={viewing?.image_path ? urls[viewing.image_path] : undefined} onClose={() => setViewing(null)} />
+      <MaterialViewer
+        material={viewing}
+        imageUrl={viewing?.image_path ? urls[viewing.image_path] : undefined}
+        materials={materials ?? []}
+        onNavigate={setViewing}
+        onClose={() => setViewing(null)}
+      />
     </section>
   );
 }

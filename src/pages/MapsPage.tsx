@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ImagePlus, Loader2, MapPinPlus, MonitorUp, MonitorX, Pencil, Search, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -13,7 +13,8 @@ import { linkKey, PinEditorDialog, PinPopover, useLinkTargets, type LinkTarget }
 import { useMapImage } from "@/components/maps/useMapImage";
 import { showMapToPlayers, usePlayerScreen } from "@/lib/playerScreen";
 import { shareMapAsMaterial } from "@/lib/sharedCampaigns";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { FileDropZone } from "@/components/media/FileDropZone";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -42,7 +43,6 @@ export default function MapsPage() {
   const [newName, setNewName] = useState("");
   const [busy, setBusy] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
   const [screen] = usePlayerScreen();
   const { activeCampaign } = useCampaigns();
   const { user } = useAuth();
@@ -137,7 +137,16 @@ export default function MapsPage() {
         <section className="space-y-1.5">
           <label className="field-label block">Mapy ({maps.length})</label>
           {maps.length === 0 ? (
-            <Card><CardContent className="p-4 text-center text-sm text-muted-foreground">Brak map. Wgraj własny obraz mapy, by dodać pinezki.</CardContent></Card>
+            <FileDropZone
+              accept={IMAGE_ACCEPT}
+              formats="PNG, JPG, WebP, GIF"
+              disabled={busy}
+              onFile={(f) => void createMap(f)}
+              className="flex w-full flex-col items-center gap-1 rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[dragging]:border-ring data-[dragging]:text-foreground"
+            >
+              <ImagePlus className="h-5 w-5" aria-hidden />
+              Brak map. Przeciągnij tu obraz mapy, wklej go lub kliknij, by wybrać plik — potem dodasz pinezki.
+            </FileDropZone>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {maps.map((m) => (
@@ -147,20 +156,16 @@ export default function MapsPage() {
           )}
           <div className="flex gap-2">
             <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nazwa nowej mapy (opcjonalnie)…" className="flex-1" />
-            <input
-              ref={fileRef}
-              type="file"
+            <FileDropZone
               accept={IMAGE_ACCEPT}
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = "";
-                if (f) void createMap(f);
-              }}
-            />
-            <Button size="sm" className="gap-1" disabled={busy} onClick={() => fileRef.current?.click()}>
+              formats="PNG, JPG, WebP, GIF"
+              disabled={busy}
+              onFile={(f) => void createMap(f)}
+              title="Kliknij, upuść lub wklej obraz mapy"
+              className={cn(buttonVariants({ size: "sm" }), "gap-1")}
+            >
               <ImagePlus className="h-3.5 w-3.5" />Wgraj mapę
-            </Button>
+            </FileDropZone>
           </div>
         </section>
       </div>

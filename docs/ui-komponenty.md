@@ -51,8 +51,8 @@ Decyzje: **zachować**, **rozszerzyć** (dopracować istniejący), **zaadaptowa�
 | Kolejność w trackerze walki (natywne DnD) | Sortable List | Kibo / ReUI (dnd-kit) | DnD z klawiatury | jak wyżej | `@dnd-kit/*` | MIT | `combat/*` | P1 | bez zmian (decyzja w fazie 4) |
 | Tagi, wyszukiwarki wyboru | Tags, Combobox | Kibo (cmdk) | — | — | brak (`cmdk` jest) | MIT | wg potrzeb | P1 | rozszerzyć |
 | Hierarchie (lokacje, dokumenty) | Tree | ReUI (Headless Tree) | — | brak modelu hierarchii w danych | `@headless-tree/*` | MIT | — | P2 | nie wdrażać bez modelu |
-| Portrety, grafiki | Image Crop | Kibo | kadrowanie | — | `react-image-crop` | MIT/ISC | karty, kampania | P1 (faza 5) | do weryfikacji |
-| Podgląd map i rycin | Image Zoom | Kibo | powiększanie | MapCanvas ma już własny zoom | do sprawdzenia | MIT | materiały, portrety | P1 | do weryfikacji |
+| Portrety, grafiki | Image Crop | Kibo | kadrowanie | — | `react-image-crop` | ISC | portrety kart, materiały | P1 (faza 5) | zrobione (faza 5) |
+| Podgląd map i rycin | Image Zoom | Kibo | powiększanie | MapCanvas ma już własny zoom | brak (funkcje zoomu mapy) | — | podgląd materiałów | P1 (faza 5) | zrobione (faza 5); portrety bez powiększenia |
 | Kalendarz kampanii (`MonthGrid`, własny) | Calendar | Kibo | — | kalendarze światów nie są gregoriańskie | — | — | — | P2 | zachować |
 | Daty spotkań (`react-day-picker`) | Calendar | shadcn | — | — | brak | MIT | — | P2 | zachować |
 | — | Gantt / Timeline | Kibo / ReUI | — | brak funkcji, która tego potrzebuje | — | — | — | P2 | nie wdrażać |
@@ -225,3 +225,36 @@ Decyzje właściciela: dnd-kit tylko w Wątkach i scenach przygotowania sesji; k
 - Czytnik ekranu na żywo (sprawdzona tylko treść regionu na żywo).
 - Ograniczony ruch w przeglądarce (kod wyłącza animacje, nie przełączałem ustawienia systemu).
 - Automatyczne przewijanie przy przeciąganiu wzdłuż długiej kolumny.
+
+## Faza 5: media (2026-12-04)
+
+Decyzje właściciela: kadrowanie portretów (kwadrat, `react-image-crop`), opcjonalne kadrowanie obrazu materiału, przybliżanie w podglądzie materiału bez nowej biblioteki, przechodzenie między materiałami w podglądzie zamiast osobnej galerii, jedna strefa wgrywania w pięciu miejscach, bez powiększania portretów (mają 256 px).
+
+### Co powstało
+
+| Plik | Rola |
+|---|---|
+| `src/components/media/FileDropZone.tsx` | Kliknięcie, upuszczenie lub wklejenie pliku. Sprawdza typ (także pliku upuszczonego lub wklejonego, który omija filtr okna wyboru) i rozmiar, błędy jako komunikat. Podświetlenie obramowaniem `ring` podczas przeciągania. `pasteAnywhere` (okno materiału) przyjmuje obraz wklejony w dowolnym miejscu okna, ale tekst wklejany do pola tekstowego zostaje w polu. |
+| `src/components/media/ImageCropDialog.tsx` | Okno kadrowania, ładowane na żądanie (osobny plik 5 kB gzip). Ramka o stałych proporcjach albo swobodna, siatka trójpodziału, polskie etykiety uchwytów, klawiatura: Tab do ramki lub narożnika, strzałki (Shift szybciej). Kolory ramki z tokenu `--ring`. |
+| `src/components/media/ZoomableImage.tsx` | Kółko, szczypanie, przeciąganie, dwuklik (cały obraz ↔ rozmiar rzeczywisty), klawisze + − 0, przyciski i procent powiększenia. Obliczenia przybliżenia z `src/lib/maps.ts` (te same co na mapie). Nie powiększa małego obrazu ponad jego rozmiar przy dopasowaniu. |
+| `src/lib/files.ts`, `src/lib/images.ts` | `matchesAccept` (czy plik pasuje do `accept`) i `cropRect`/`cropToCanvas` (kadr w procentach → piksele, z limitem boku). Testy: `files.test.ts` (2), `images.test.ts` (2). |
+| `MaterialViewer` | Przybliżany obraz; przy kilku materiałach licznik „2 / 3”, przyciski po bokach i strzałki ←/→. Ten sam podgląd u MG i w panelu gracza. |
+
+**Miejsca wgrywania:** portret karty (kwadrat portretu jest strefą, potem kadr 1:1 → JPEG 256×256 w karcie, format danych bez zmian), materiał (miniatura przed zapisem, „Kadruj”, „Nie zmieniaj obrazu”), mapa (przycisk „Wgraj mapę” i pusta lista), obraz na ekranie graczy, plik dźwięku w Ambient.
+
+**Zależności:** `react-image-crop` 11.1 (ISC). Główny pakiet 754,7 → 758,2 kB gzip; kadrowanie w osobnym pliku.
+
+### Weryfikacja
+
+- `tsc` 0 błędów, testy 337/337, ESLint 23 błędy jak przed zmianą, build OK.
+- Przeglądarka (kampania testowa, 1440–1492 px): portret — upuszczenie obrazu 800×400, przesunięcie kadru strzałkami, zapis 256×256 (7 KB), wklejenie na zaznaczony kwadrat otwiera kadr, plik `.txt` odrzucony z komunikatem; materiał — obraz wklejony przy kursorze w polu tytułu trafia do strefy, tekst z obrazkiem (jak z Worda) zostaje w polu, kadr swobodny narożnikiem z klawiatury (1600×900 → 1230×530, `mapa.jpg`), zapis do chmury; podgląd — kółko, przeciąganie, + − 0, dwuklik 100% ↔ 200%, szczypanie (zdarzenia dotyku), strzałki między trzema materiałami z wyłączonymi przyciskami na końcach; mapy — upuszczony obraz tworzy mapę, `.txt` odrzucony, podświetlenie przycisku podczas przeciągania; Ambient — upuszczony `.mp3` wypełnia nazwę. Dane testowe usunięte (portret, dwa materiały, mapa).
+- Zrzuty: przed `/private/tmp/claude-501/s/832374807711/scratchpad/faza5/przed/`, po `/private/tmp/claude-501/s/832374807711/scratchpad/faza5/po/`.
+
+**Błędy znalezione przy testach i poprawione:** przeciąganie obrazu, które zgubiło zdarzenie puszczenia przycisku, przesuwało obraz przy zwykłym ruchu myszy (teraz ruch bez wciśniętego przycisku kończy przeciąganie); efekt zerujący stan przy zmianie obrazu po przeładowaniu modułu (HMR) gubił rozmiar obrazu i blokował „0” — usunięty, podgląd montuje komponent od nowa dla każdego obrazu (`key`).
+
+### Nie sprawdzono
+
+- Wąski ekran i prawdziwy dotyk (okno przeglądarki nie dało się zmniejszyć; szczypanie sprawdzone zdarzeniami syntetycznymi).
+- Panel gracza na żywo (ten sam komponent podglądu, lista z `PlayerApp`).
+- Wklejanie z prawdziwego schowka systemu (sprawdzone zdarzeniami `paste` z plikiem).
+- Ponowne kadrowanie istniejącego portretu lub obrazu materiału — celowo tylko dla nowo wybranego pliku (oryginał nie jest przechowywany).

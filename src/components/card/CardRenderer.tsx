@@ -1,5 +1,4 @@
-import { useRef } from "react";
-import { toast } from "sonner";
+import { Suspense, lazy, useRef, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { Section } from "@/components/card/Section";
 import { TableField } from "@/components/card/TableField";
@@ -14,6 +13,9 @@ import {
 import { coerceValue } from "@/lib/structureOps";
 import { evaluateFormula } from "@/lib/formulaEngine";
 import { DiceInput } from "@/components/card/DiceInput";
+import { FileDropZone } from "@/components/media/FileDropZone";
+
+const ImageCropDialog = lazy(() => import("@/components/media/ImageCropDialog"));
 
 /**
  * Renders a card: the fixed core every card has, then the campaign's own
@@ -64,54 +66,35 @@ export function CardRenderer({
 
 const PORTRAIT_SIZE = 256;
 
-/** Shrinks an uploaded image so a portrait stays small enough for local storage. */
-function readPortrait(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(reader.error);
-    reader.onload = () => {
-      const image = new Image();
-      image.onerror = () => reject(new Error("Nie udało się wczytać obrazu"));
-      image.onload = () => {
-        const scale = Math.min(1, PORTRAIT_SIZE / Math.max(image.width, image.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(image.width * scale);
-        canvas.height = Math.round(image.height * scale);
-        canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.85));
-      };
-      image.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 function CardCore({ card, onChange, readOnly }: { card: Card; onChange: (next: Card) => void; readOnly?: boolean }) {
-  const fileInput = useRef<HTMLInputElement>(null);
-
-  const uploadPortrait = async (file: File | undefined) => {
-    if (!file) return;
-    try {
-      onChange({ ...card, portrait: await readPortrait(file) });
-    } catch {
-      toast.error("Nie udało się wczytać portretu");
-    }
-  };
+  const zone = useRef<HTMLButtonElement>(null);
+  // The picked file waits here while the GM crops it.
+  const [pending, setPending] = useState<File | null>(null);
 
   return (
     <Section title="Karta" wide>
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="flex shrink-0 flex-col items-center gap-1">
-          <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-md border border-border bg-muted">
-            {card.portrait ? (
-              <img src={card.portrait} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <ImagePlus className="h-8 w-8 text-muted-foreground" aria-hidden />
-            )}
-          </div>
+          {readOnly ? (
+            <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-md border border-border bg-muted">
+              {card.portrait ? <img src={card.portrait} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="h-8 w-8 text-muted-foreground" aria-hidden />}
+            </div>
+          ) : (
+            <FileDropZone
+              ref={zone}
+              accept="image/*"
+              formats="obrazy (JPG, PNG, WebP, GIF)"
+              onFile={setPending}
+              aria-label={card.portrait ? "Zmień portret: kliknij, upuść lub wklej obraz" : "Dodaj portret: kliknij, upuść lub wklej obraz"}
+              title="Kliknij, upuść lub wklej obraz"
+              className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-md border border-border bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[dragging]:border-dashed"
+            >
+              {card.portrait ? <img src={card.portrait} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="h-8 w-8 text-muted-foreground" aria-hidden />}
+            </FileDropZone>
+          )}
           {!readOnly && (
             <div className="flex gap-1">
-              <button type="button" className="paper-add-btn" onClick={() => fileInput.current?.click()}>
+              <button type="button" className="paper-add-btn" onClick={() => zone.current?.click()}>
                 {card.portrait ? "Zmień" : "Dodaj portret"}
               </button>
               {card.portrait && (
@@ -124,16 +107,21 @@ function CardCore({ card, onChange, readOnly }: { card: Card; onChange: (next: C
                   <X className="h-4 w-4" />
                 </button>
               )}
-              <input
-                ref={fileInput}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  void uploadPortrait(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
+              {pending && (
+                <Suspense fallback={null}>
+                  <ImageCropDialog
+                    file={pending}
+                    aspect={1}
+                    title="Kadr portretu"
+                    maxSide={PORTRAIT_SIZE}
+                    onCancel={() => setPending(null)}
+                    onCrop={(canvas) => {
+                      onChange({ ...card, portrait: canvas.toDataURL("image/jpeg", 0.85) });
+                      setPending(null);
+                    }}
+                  />
+                </Suspense>
+              )}
             </div>
           )}
         </div>

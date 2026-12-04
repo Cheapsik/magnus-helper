@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { Copy, Eye, EyeOff, ImagePlus, Loader2, Pencil, Plus, Presentation, RefreshCw, Share2, Trash2, UserMinus } from "lucide-react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Copy, Crop, Eye, EyeOff, ImagePlus, Loader2, Pencil, Plus, Presentation, RefreshCw, Share2, Trash2, UserMinus } from "lucide-react";
 import { toast } from "sonner";
 import { useCampaigns } from "@/context/CampaignContext";
 import { useAuth } from "@/context/AuthContext";
@@ -7,6 +7,7 @@ import {
   type Material,
   type Member,
   type SharedCampaign,
+  MAX_IMAGE_SIDE,
   deleteMaterial,
   enableSharing,
   getInviteToken,
@@ -28,6 +29,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MaterialViewer } from "@/components/materials/MaterialViewer";
+import { FileDropZone } from "@/components/media/FileDropZone";
+import { canvasToJpeg } from "@/lib/images";
+
+const ImageCropDialog = lazy(() => import("@/components/media/ImageCropDialog"));
 import { confirmDialog } from "@/components/ui/dialogs";
 
 /** Rejects photos straight off a camera that would only be downscaled anyway after a long upload. */
@@ -187,6 +192,7 @@ function SharedCampaignView({ campaignId }: { campaignId: string }) {
 
       <MaterialEditor
         material={editing}
+        currentImageUrl={editing?.image_path ? urls[editing.image_path] : undefined}
         onClose={() => setEditing(null)}
         onSave={async (fields, image) => {
           await saveMaterial(campaignId, fields, image);
@@ -204,7 +210,13 @@ function SharedCampaignView({ campaignId }: { campaignId: string }) {
           setSharing(null);
         }}
       />
-      <MaterialViewer material={viewing} imageUrl={viewing?.image_path ? urls[viewing.image_path] : undefined} onClose={() => setViewing(null)} />
+      <MaterialViewer
+        material={viewing}
+        imageUrl={viewing?.image_path ? urls[viewing.image_path] : undefined}
+        materials={materials}
+        onNavigate={setViewing}
+        onClose={() => setViewing(null)}
+      />
     </div>
   );
 }
@@ -275,17 +287,27 @@ function PlayersPanel({ campaignId, members, onRemove }: { campaignId: string; m
 
 function MaterialEditor({
   material,
+  currentImageUrl,
   onClose,
   onSave,
 }: {
   material: Partial<Material> | null;
+  currentImageUrl?: string;
   onClose: () => void;
   onSave: (fields: { id?: string; title: string; body: string }, image: File | null) => Promise<void>;
 }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [image, setImage] = useState<File | null>(null);
+  const [cropping, setCropping] = useState(false);
+  const [preview, setPreview] = useState<string>();
   const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!image) return setPreview(undefined);
+    const url = URL.createObjectURL(image);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [image]);
   useEffect(() => {
     setTitle(material?.title ?? "");
     setBody(material?.body ?? "");
@@ -321,27 +343,53 @@ function MaterialEditor({
             <Textarea id="material-body" rows={5} maxLength={20000} value={body} onChange={(e) => setBody(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="material-image">{material?.image_path ? "Zmień obraz (opcjonalnie)" : "Obraz (opcjonalnie)"}</Label>
-            <label
-              htmlFor="material-image"
-              className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-input px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
-            >
-              <ImagePlus className="h-4 w-4" /> {image ? image.name : "Wybierz plik (JPG, PNG, WebP)"}
-            </label>
-            <input
-              id="material-image"
-              type="file"
+            <Label asChild>
+              <p>{material?.image_path ? "Zmień obraz (opcjonalnie)" : "Obraz (opcjonalnie)"}</p>
+            </Label>
+            <FileDropZone
               accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              onChange={(e) => {
-                const file = e.target.files?.[0] ?? null;
-                if (file && file.size > MAX_SOURCE_BYTES) {
-                  toast.error("Plik jest za duży (maks. 25 MB przed zmniejszeniem).");
-                  return;
-                }
-                setImage(file);
-              }}
-            />
+              formats="JPG, PNG, WebP"
+              maxBytes={MAX_SOURCE_BYTES}
+              onFile={setImage}
+              pasteAnywhere
+              aria-label={image ? `Wybrany obraz: ${image.name}. Kliknij, upuść lub wklej inny, aby go zmienić.` : undefined}
+              className="flex w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-input px-3 py-3 text-sm text-muted-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[dragging]:border-ring data-[dragging]:text-foreground"
+            >
+              {(preview ?? currentImageUrl) && <img src={preview ?? currentImageUrl} alt="" className="max-h-40 max-w-full rounded-sm object-contain" />}
+              <span className="flex items-center gap-2">
+                <ImagePlus className="h-4 w-4 shrink-0" aria-hidden />
+                {image ? image.name : "Przeciągnij obraz, wklej go lub kliknij, aby wybrać (JPG, PNG, WebP)"}
+              </span>
+            </FileDropZone>
+            {image && (
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setCropping(true)}>
+                  <Crop className="h-3.5 w-3.5" /> Kadruj
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setImage(null)}>
+                  Nie zmieniaj obrazu
+                </Button>
+              </div>
+            )}
+            {cropping && image && (
+              <Suspense fallback={null}>
+                <ImageCropDialog
+                  file={image}
+                  title="Kadr obrazu"
+                  maxSide={MAX_IMAGE_SIDE}
+                  onCancel={() => setCropping(false)}
+                  onCrop={async (canvas) => {
+                    setCropping(false);
+                    try {
+                      const name = image.name.replace(/\.[^.]+$/, "") + ".jpg";
+                      setImage(new File([await canvasToJpeg(canvas)], name, { type: "image/jpeg" }));
+                    } catch (err) {
+                      fail(err);
+                    }
+                  }}
+                />
+              </Suspense>
+            )}
             <p className="text-xs text-muted-foreground">Obraz zostanie zmniejszony do 2048 px, zanim trafi do chmury.</p>
           </div>
           <DialogFooter>

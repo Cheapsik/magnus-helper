@@ -23,7 +23,8 @@ export const setPendingInvite = (token: string | null) => writeJson(PENDING_INVI
 export const usePendingInvite = () => useLocalStorage<string | null>(PENDING_INVITE_KEY, null, { global: true });
 
 const BUCKET = "materials";
-const MAX_IMAGE_SIDE = 2048;
+/** Material images are shrunk to this before they go to the cloud. */
+export const MAX_IMAGE_SIDE = 2048;
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 export type SharedCampaign = { id: string; name: string; owner_id: string };

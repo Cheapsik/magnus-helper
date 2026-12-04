@@ -1,10 +1,12 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Eraser, ExternalLink, ImagePlus, Pause, Play } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { MAPS_KEY, type CampaignMap } from "@/lib/maps";
 import { showMapToPlayers } from "@/lib/playerScreen";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { FileDropZone } from "@/components/media/FileDropZone";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -40,8 +42,6 @@ export function PlayerScreenControls() {
   const [text, setText] = useState("");
   const [image, setImage] = useState("");
   const [preview, setPreview] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
-
   const update = (patch: Partial<PlayerScreenState>) => setScreen((prev) => ({ ...prev, ...patch }));
 
   const upload = async (file: File | undefined) => {
@@ -125,19 +125,16 @@ export function PlayerScreenControls() {
             value={image.startsWith("data:") ? "(wgrany obraz)" : image}
             onChange={(e) => setImage(e.target.value)}
           />
-          <Button type="button" variant="outline" size="icon" aria-label="Wgraj obraz" onClick={() => fileInput.current?.click()}>
-            <ImagePlus className="h-4 w-4" />
-          </Button>
-          <input
-            ref={fileInput}
-            type="file"
+          <FileDropZone
             accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              void upload(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
+            formats="obrazy (JPG, PNG, WebP, GIF)"
+            onFile={(f) => void upload(f)}
+            aria-label="Wgraj obraz: kliknij, upuść lub wklej"
+            title="Kliknij, upuść lub wklej obraz"
+            className={cn(buttonVariants({ variant: "outline", size: "icon" }), "shrink-0")}
+          >
+            <ImagePlus className="h-4 w-4" />
+          </FileDropZone>
         </div>
         <ShowToPlayersButton
           title={title.trim()}
