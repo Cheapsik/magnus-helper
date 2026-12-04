@@ -47,8 +47,8 @@ Decyzje: **zachować**, **rozszerzyć** (dopracować istniejący), **zaadaptowa�
 | Notatki, opisy (`Textarea`) | Editor | Kibo UI (TipTap) | formatowanie, listy, linki | zmiana formatu danych (tekst → dokument), duży bundle, sync per klucz | `@tiptap/*` | MIT | moduły notatek, scen, kroniki | P0 (faza 2) | do decyzji: migracja danych |
 | Wgrywanie obrazów (`input type=file`) | Dropzone | Kibo / Intent UI (wzór) | przeciąganie plików | — | najpewniej brak (natywne zdarzenia) | MIT | Mapy, Materiały, karty | P1 | rozszerzyć |
 | Rejestry kart (kafelki) | Data Grid | ReUI (TanStack Table) — tylko wzór | sortowanie, filtr, wybór kolumn | kolumny z ról i z pól wybranych przez MG (ADR 0003) | brak (własny kod na `ui/table`) | — | Bohaterowie, NPC, Potwory | P1 (faza 3) | zrobione ✔ |
-| Wątki, przygotowanie sesji (natywne DnD) | Kanban | Kibo / ReUI (dnd-kit) | DnD z klawiatury, overlay | nowa biblioteka DnD obok natywnego | `@dnd-kit/*` | MIT | `QuestsPage`, `/prep` | P1 (faza 4) | do decyzji |
-| Kolejność w trackerze walki (natywne DnD) | Sortable List | Kibo / ReUI (dnd-kit) | DnD z klawiatury | jak wyżej | `@dnd-kit/*` | MIT | `combat/*` | P1 | razem z Kanbanem |
+| Wątki, przygotowanie sesji (natywne DnD) | Kanban | Kibo / ReUI (dnd-kit) | DnD z klawiatury, overlay | nowa biblioteka DnD obok natywnego | `@dnd-kit/*` | MIT | `QuestsPage`, `/prep` | P1 (faza 4) | zrobione (faza 4) |
+| Kolejność w trackerze walki (natywne DnD) | Sortable List | Kibo / ReUI (dnd-kit) | DnD z klawiatury | jak wyżej | `@dnd-kit/*` | MIT | `combat/*` | P1 | bez zmian (decyzja w fazie 4) |
 | Tagi, wyszukiwarki wyboru | Tags, Combobox | Kibo (cmdk) | — | — | brak (`cmdk` jest) | MIT | wg potrzeb | P1 | rozszerzyć |
 | Hierarchie (lokacje, dokumenty) | Tree | ReUI (Headless Tree) | — | brak modelu hierarchii w danych | `@headless-tree/*` | MIT | — | P2 | nie wdrażać bez modelu |
 | Portrety, grafiki | Image Crop | Kibo | kadrowanie | — | `react-image-crop` | MIT/ISC | karty, kampania | P1 (faza 5) | do weryfikacji |
@@ -193,3 +193,35 @@ Decyzje właściciela: tabela jako drugi widok obok kafelków (kafelki domyślne
 - Kafelek z listą grup przy ~700 px nie ma miejsca na nazwę (było tak przed fazą 3).
 - Licznik w nagłówku: „2 kart” zamiast „2 karty” (było tak przed fazą 3).
 - Nie sprawdzono: dotyk, czytnik ekranu, kilkaset kart (bez wirtualizacji; przy dziesiątkach kart nie jest potrzebna).
+
+## Faza 4: przeciąganie w Wątkach i scenach (2026-12-04)
+
+Decyzje właściciela: dnd-kit tylko w Wątkach i scenach przygotowania sesji; kolejność w kolumnie zapisywana w istniejącym `order`; przeciąganie za uchwyt (⋮⋮), nie za całą kartę; menu „Przenieś” na każdym urządzeniu; sceny dalej jako lista tekstów; tracker walki i kolejność kolumn bez zmian.
+
+### Co powstało
+
+| Plik | Rola |
+|---|---|
+| `src/components/dnd/sortable.tsx` | Wspólne elementy: czujniki (wskaźnik od 4 px, klawiatura), przejścia i animacja upuszczenia z tokenów ruchu (wyłączone przy ograniczonym ruchu), wykrywanie celu dla tablicy list (`listsFirst`: najpierw kolumna pod wskaźnikiem, potem najbliższa karta w niej), polskie instrukcje i komunikaty dla czytnika ekranu, uchwyt `DragHandle`, klasa miejsca upuszczenia (przerywany obrys). |
+| `src/lib/boardOrder.ts` | Czysta logika przeniesienia: w tej samej kolumnie zmiana kolejności, do innej przed wskazaną kartą albo na koniec kolumny. Testy: `boardOrder.test.ts` (4). |
+| `QuestsPage` | Natywne DnD zastąpione dnd-kit. Uchwyt przy tytule, unoszony podgląd (`surface-elevated`), przerywane miejsce w docelowej kolumnie, obramowanie kolumny pod kartą, pusta kolumna jako cel. Zapis kolumny wątku i `order` jednym zapisem po upuszczeniu. |
+| `SessionPrepPage` | Sceny z uchwytem, podglądem i przerywanym miejscem; zapis jako ta sama lista tekstów w nowej kolejności. |
+
+**Klawiatura:** Tab do uchwytu, Spacja/Enter podnosi, strzałki przesuwają (w Wątkach także między kolumnami), Spacja/Enter upuszcza, Escape anuluje i przywraca kolejność.
+
+**Zależności:** `@dnd-kit/core` 6.3, `@dnd-kit/sortable` 10, `@dnd-kit/utilities` 3.2 — wszystkie MIT. Główny pakiet 735,5 → 754,7 kB gzip.
+
+**Pułapka:** dnd-kit animuje upuszczenie przez Web Animations API, które nie przyjmuje `var(...)` w `easing` — wyjątek wywracał stronę Wątków. Wartości tokenów są więc w `sortable.tsx` przepisane wprost (komentarz przy stałych).
+
+### Weryfikacja
+
+- `tsc` 0 błędów, testy 333/333, ESLint 23 błędy jak przed zmianą, build OK.
+- Przeglądarka (kampania testowa, 1440 px): klawiatura — zmiana kolejności w kolumnie i przeniesienie strzałką w prawo do „Uśpione”, Escape przywraca kolejność, komunikaty po polsku w regionie na żywo; mysz za uchwyt — do pustej kolumny „Zamknięte” i przed wskazaną kartą w innej kolumnie; menu „Przenieś” na komputerze; sceny w górę i w dół z klawiatury z podglądem. Wątki testowe usunięte, kolejność scen przywrócona, brak nowych błędów w konsoli.
+- Zrzuty: `/private/tmp/claude-501/s/832374807711/scratchpad/faza4/`.
+
+### Nie sprawdzono
+
+- Dotyk na prawdziwym urządzeniu (uchwyt ma `touch-action: none`, reszta strony przewija się normalnie).
+- Czytnik ekranu na żywo (sprawdzona tylko treść regionu na żywo).
+- Ograniczony ruch w przeglądarce (kod wyłącza animacje, nie przełączałem ustawienia systemu).
+- Automatyczne przewijanie przy przeciąganiu wzdłuż długiej kolumny.

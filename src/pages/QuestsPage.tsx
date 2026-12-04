@@ -38,6 +38,22 @@ import { readJson, writeJson } from "@/lib/storage";
 import { Link } from "react-router-dom";
 import { confirmDialog } from "@/components/ui/dialogs";
 
+import { DndContext, DragOverlay, useDroppable, type UniqueIdentifier } from "@dnd-kit/core";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
+  DragHandle,
+  animateWhileSorting,
+  listsFirst,
+  dragAnnouncements,
+  dragInstructions,
+  dropAnimation,
+  dropSlotClass,
+  sortTransition,
+  useDragSensors,
+} from "@/components/dnd/sortable";
+import { COLUMN_PREFIX, columnOf, moveItem, type BoardOrder } from "@/lib/boardOrder";
+
 const RichTextEditor = lazy(() => import("@/components/editor/RichTextEditor"));
 
 const STORAGE_QUEST_LAYOUT = "rpg_quests_layout";
@@ -310,8 +326,6 @@ interface QuestCardProps {
   onMove: (col: string) => void;
   onJumpTo: (id: string) => void;
   onOpenNpc: (id: string) => void;
-  onDragStart?: () => void;
-  onDragEnd?: () => void;
 }
 
 function QuestCard({
@@ -330,9 +344,12 @@ function QuestCard({
   onMove,
   onJumpTo,
   onOpenNpc,
-  onDragStart,
-  onDragEnd,
 }: QuestCardProps) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: quest.id,
+    transition: sortTransition(),
+    animateLayoutChanges: animateWhileSorting,
+  });
   const [npcCards] = useCards("npc");
   const npcCardType = useCardType("npc");
   const [editTitle, setEditTitle] = useState(false);
@@ -392,26 +409,29 @@ function QuestCard({
 
   return (
     <Card
+      ref={setNodeRef}
       id={`quest-${quest.id}`}
-      draggable={finePointer}
-      onDragStart={(e) => {
-        if (!finePointer) return;
-        e.dataTransfer.setData("text/plain", quest.id);
-        e.dataTransfer.effectAllowed = "move";
-        onDragStart?.();
-      }}
-      onDragEnd={onDragEnd}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       onClick={() => !finePointer && setActionsOpen((v) => !v)}
       className={cn(
-        "relative overflow-hidden border transition-all duration-150",
+        "relative overflow-hidden border transition-[opacity,box-shadow] duration-fast",
         dimmed && "opacity-30",
         highlight && "ring-2 ring-primary shadow-lg",
+        isDragging && dropSlotClass,
       )}
     >
       <TypeCornerRibbon color={accent} />
 
       <CardContent className="relative z-[3] space-y-2 p-3">
-        <div className="relative min-h-[2rem] pr-1 pt-0.5">
+        <div className="relative min-h-[2rem] pl-7 pr-1 pt-0.5">
+          <DragHandle
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            aria-label={`Przenieś wątek ${quest.title}`}
+            className="absolute -left-1 top-0.5"
+            onClick={(e) => e.stopPropagation()}
+          />
           {bodyCollapsed ? (
             <div className="pr-10">
               <span className="text-sm font-semibold leading-tight">{quest.title}</span>
@@ -489,7 +509,7 @@ function QuestCard({
                 compact
                 value={notesDraft}
                 onChange={handleNotesChange}
-                placeholder="Co wiadomo? Co jest niejasne? Co dalej? (@ wstawia wzmiankę)"
+                placeholder="Co wiadomo, co dalej? (@ wzmianka)"
                 aria-label={`Notatki wątku ${quest.title}`}
               />
             </Suspense>
@@ -655,29 +675,27 @@ function QuestCard({
                   <Edit2 className="h-3.5 w-3.5" />
                 </Button>
 
-                {!finePointer && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="flex-1 gap-1 px-3">
-                        Przenieś <ChevronDown className="h-3.5 w-3.5" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      {columns
-                        .filter((c) => c.id !== quest.column)
-                        .map((c) => (
-                          <DropdownMenuItem key={c.id} onClick={() => onMove(c.id)}>
-                            {c.label}
-                          </DropdownMenuItem>
-                        ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="flex-1 gap-1 px-3">
+                      Przenieś <ChevronDown className="h-3.5 w-3.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    {columns
+                      .filter((c) => c.id !== quest.column)
+                      .map((c) => (
+                        <DropdownMenuItem key={c.id} onClick={() => onMove(c.id)}>
+                          {c.label}
+                        </DropdownMenuItem>
+                      ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
 
                 <Button
                   variant="ghost"
                   size="sm"
-                  className={cn("h-9 px-2 text-xs text-muted-foreground hover:text-destructive", finePointer && "ml-auto")}
+                  className="h-9 px-2 text-xs text-muted-foreground hover:text-destructive"
                   onClick={async () => {
                     if (await confirmDialog(`Usunąć wątek „${quest.title}”?`, { confirmLabel: "Usuń", destructive: true })) onDelete();
                   }}
@@ -691,6 +709,16 @@ function QuestCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/** A board column that takes a dropped card at its end, also when it is empty or collapsed. */
+function DroppableColumn({ id, className, style, children }: { id: string; className?: string; style?: CSSProperties; children: React.ReactNode }) {
+  const { setNodeRef } = useDroppable({ id: COLUMN_PREFIX + id });
+  return (
+    <div ref={setNodeRef} className={className} style={style}>
+      {children}
+    </div>
   );
 }
 
@@ -777,7 +805,10 @@ export default function QuestsPage() {
   const [openNpcId, setOpenNpcId] = useState<string | null>(null);
   const [collapsedCols, setCollapsedCols] = useState<Record<string, boolean>>({});
 
-  const [dragOverCol, setDragOverCol] = useState<string | null>(null);
+  // While dragging, the board order lives here and is written once on drop.
+  const [dragItems, setDragItems] = useState<BoardOrder | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const sensors = useDragSensors();
 
   const [configOpen, setConfigOpen] = useState(false);
   const [configDraft, setConfigDraft] = useState<QuestsLayoutConfig | null>(null);
@@ -897,13 +928,6 @@ export default function QuestsPage() {
     return q.title.toLowerCase().includes(s) || q.notes.toLowerCase().includes(s);
   };
 
-  const onDropToColumn = (e: React.DragEvent, target: string) => {
-    e.preventDefault();
-    setDragOverCol(null);
-    const id = e.dataTransfer.getData("text/plain");
-    if (id) moveQuest(id, target);
-  };
-
   const questsByCol = useMemo(() => {
     const map: Record<string, Quest[]> = {};
     layout.columns.forEach((c) => {
@@ -920,6 +944,33 @@ export default function QuestsPage() {
     });
     return map;
   }, [state, layout.columns]);
+
+  const baseOrder = useMemo<BoardOrder>(
+    () => Object.fromEntries(layout.columns.map((c) => [c.id, (questsByCol[c.id] ?? []).map((q) => q.id)])),
+    [questsByCol, layout.columns],
+  );
+  const boardOrder = dragItems ?? baseOrder;
+  const questById = useMemo(() => new Map(state.quests.map((q) => [q.id, q])), [state.quests]);
+  const overColumn = activeId ? columnOf(boardOrder, activeId) : undefined;
+  const activeQuest = activeId ? questById.get(activeId) : undefined;
+
+  const commitOrder = (order: BoardOrder, id: string) => {
+    const col = columnOf(order, id);
+    setState((prev) => ({
+      ...prev,
+      order: { ...prev.order, ...order },
+      quests: prev.quests.map((q) => (q.id === id && col && q.column !== col ? { ...q, column: col, updatedAt: now() } : q)),
+    }));
+  };
+
+  const columnLabel = (col?: string) => layout.columns.find((c) => c.id === col)?.label ?? "";
+  const dragName = (id: UniqueIdentifier) => `wątek „${questById.get(String(id))?.title ?? ""}”`;
+  const dragPlace = (id: UniqueIdentifier) => {
+    const key = String(id);
+    if (key.startsWith(COLUMN_PREFIX)) return `koniec kolumny „${columnLabel(key.slice(COLUMN_PREFIX.length))}”`;
+    const col = columnOf(boardOrder, key);
+    return `miejsce ${col ? boardOrder[col].indexOf(key) + 1 : 0} w kolumnie „${columnLabel(col)}”`;
+  };
 
   const totalQuests = state.quests.length;
   const openNpc = openNpcId ? npcCards.find((n) => n.id === openNpcId) : null;
@@ -1002,26 +1053,21 @@ export default function QuestsPage() {
   };
 
   const renderColumn = (col: QuestColumnConfig) => {
-    const quests = questsByCol[col.id] ?? [];
+    const ids = boardOrder[col.id] ?? [];
+    const quests = ids.map((id) => questById.get(id)).filter(Boolean) as Quest[];
     const collapsed = collapsedCols[col.id] ?? false;
     const chrome = columnChromeStyles(col.color);
     const headerStyle = columnHeaderStyles(col.color);
 
     return (
-      <div
+      <DroppableColumn
         key={col.id}
+        id={col.id}
         className={cn(
           "flex flex-col rounded-lg border-0 transition-colors",
-          dragOverCol === col.id && "ring-2 ring-primary",
+          overColumn === col.id && "ring-2 ring-primary",
         )}
         style={chrome}
-        onDragOver={(e) => {
-          if (!finePointer) return;
-          e.preventDefault();
-          setDragOverCol(col.id);
-        }}
-        onDragLeave={() => setDragOverCol((c) => (c === col.id ? null : c))}
-        onDrop={(e) => onDropToColumn(e, col.id)}
       >
         <button
           type="button"
@@ -1043,7 +1089,8 @@ export default function QuestsPage() {
                 Brak wątków
               </div>
             ) : (
-              quests.map((q) => (
+              <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+              {quests.map((q) => (
                 <QuestCard
                   key={q.id}
                   quest={q}
@@ -1062,11 +1109,12 @@ export default function QuestsPage() {
                   onJumpTo={jumpTo}
                   onOpenNpc={(id) => setOpenNpcId(id)}
                 />
-              ))
+              ))}
+              </SortableContext>
             )}
           </div>
         )}
-      </div>
+      </DroppableColumn>
     );
   };
 
@@ -1142,9 +1190,48 @@ export default function QuestsPage() {
       )}
 
       {totalQuests > 0 && (
-        <div className="grid grid-cols-1 gap-3 min-[700px]:grid-cols-2 min-[1000px]:grid-cols-3 min-[1300px]:grid-cols-4 min-[1600px]:grid-cols-5">
-          {layout.columns.map(renderColumn)}
-        </div>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={listsFirst((id) =>
+            String(id).startsWith(COLUMN_PREFIX) ? boardOrder[String(id).slice(COLUMN_PREFIX.length)] : undefined,
+          )}
+          accessibility={{ announcements: dragAnnouncements(dragName, dragPlace), screenReaderInstructions: dragInstructions }}
+          onDragStart={({ active }) => {
+            setActiveId(String(active.id));
+            setDragItems(baseOrder);
+          }}
+          onDragOver={({ active, over }) => {
+            if (!over) return;
+            // Crossing into another column moves the card now, so that column makes room for it.
+            setDragItems((prev) => {
+              const order = prev ?? baseOrder;
+              const a = String(active.id);
+              const o = String(over.id);
+              return columnOf(order, a) === columnOf(order, o) ? order : moveItem(order, a, o);
+            });
+          }}
+          onDragEnd={({ active, over }) => {
+            if (over && dragItems) commitOrder(moveItem(dragItems, String(active.id), String(over.id)), String(active.id));
+            setDragItems(null);
+            setActiveId(null);
+          }}
+          onDragCancel={() => {
+            setDragItems(null);
+            setActiveId(null);
+          }}
+        >
+          <div className="grid grid-cols-1 gap-3 min-[700px]:grid-cols-2 min-[1000px]:grid-cols-3 min-[1300px]:grid-cols-4 min-[1600px]:grid-cols-5">
+            {layout.columns.map(renderColumn)}
+          </div>
+          <DragOverlay dropAnimation={dropAnimation()}>
+            {activeQuest && (
+              <div className="surface-elevated flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold shadow-lg">
+                <span aria-hidden>{typeMap[activeQuest.type]?.emoji ?? "❔"}</span>
+                <span className="truncate">{activeQuest.title}</span>
+              </div>
+            )}
+          </DragOverlay>
+        </DndContext>
       )}
 
       <Dialog

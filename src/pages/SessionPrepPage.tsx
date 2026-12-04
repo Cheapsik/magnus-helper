@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import NarrativePage from "@/pages/NarrativePage";
-import { Plus, Trash2, X } from "lucide-react";
+import { GripVertical, Plus, Trash2, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MentionTextarea } from "@/components/mention/MentionTextarea";
 import { useApp } from "@/context/AppContext";
+import { cn } from "@/lib/utils";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { logChronicleEvent } from "@/lib/chronicle";
 import {
@@ -22,6 +23,11 @@ import {
   type SessionPrep,
   type SessionPrepMap,
 } from "@/lib/secrets";
+
+import { DndContext, DragOverlay, closestCenter } from "@dnd-kit/core";
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { DragHandle, dragAnnouncements, dragInstructions, dropAnimation, dropSlotClass, sortTransition, useDragSensors } from "@/components/dnd/sortable";
 
 const RichTextEditor = lazy(() => import("@/components/editor/RichTextEditor"));
 
@@ -53,12 +59,17 @@ function SessionChecklist() {
   const [pickedSessionId, setPickedSessionId] = useState(noteSessionCatalog.activeSessionId);
   const [newSecret, setNewSecret] = useState("");
   const [newScene, setNewScene] = useState("");
+  const sensors = useDragSensors();
+  const [draggedScene, setDraggedScene] = useState<number | null>(null);
 
   const sessionId = sessions.some((s) => s.id === pickedSessionId) ? pickedSessionId : sessions[0].id;
   const prep = prepForSession(preps, sessions, sessionId, secrets);
   const { ready, available } = splitSecretsForSession(secrets, prep, sessionId);
   const revealedElsewhere = secrets.filter((s) => s.revealedInSessionId && s.revealedInSessionId !== sessionId);
   const sessionName = (id: string) => sessions.find((s) => s.id === id)?.name ?? "usunięta sesja";
+
+  // Scenes are plain strings; their slot is a stable id while one drag lasts.
+  const sceneIds = prep.scenes.map((_, i) => `scene-${i}`);
 
   const updatePrep = (fn: (p: SessionPrep) => Partial<SessionPrep>) =>
     setPreps((all) => {
@@ -123,24 +134,46 @@ function SessionChecklist() {
           <CardTitle className="text-base">Sceny</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          {prep.scenes.map((scene, i) => (
-            <div key={i} className="flex gap-2">
-              <Input
-                value={scene}
-                onChange={(e) =>
-                  updatePrep((p) => ({ scenes: p.scenes.map((s, j) => (j === i ? e.target.value : s)) }))
-                }
-              />
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Usuń scenę"
-                onClick={() => updatePrep((p) => ({ scenes: p.scenes.filter((_, j) => j !== i) }))}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-          ))}
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            accessibility={{
+              announcements: dragAnnouncements(
+                (id) => `scena ${sceneIds.indexOf(String(id)) + 1}`,
+                (id) => `miejsce ${sceneIds.indexOf(String(id)) + 1}`,
+              ),
+              screenReaderInstructions: dragInstructions,
+            }}
+            onDragStart={({ active }) => setDraggedScene(sceneIds.indexOf(String(active.id)))}
+            onDragCancel={() => setDraggedScene(null)}
+            onDragEnd={({ active, over }) => {
+              setDraggedScene(null);
+              const from = sceneIds.indexOf(String(active.id));
+              const to = over ? sceneIds.indexOf(String(over.id)) : -1;
+              if (to >= 0 && from !== to) updatePrep((p) => ({ scenes: arrayMove(p.scenes, from, to) }));
+            }}
+          >
+            <SortableContext items={sceneIds} strategy={verticalListSortingStrategy}>
+              {prep.scenes.map((scene, i) => (
+                <SortableScene
+                  key={i}
+                  id={sceneIds[i]}
+                  number={i + 1}
+                  value={scene}
+                  onChange={(text) => updatePrep((p) => ({ scenes: p.scenes.map((s, j) => (j === i ? text : s)) }))}
+                  onRemove={() => updatePrep((p) => ({ scenes: p.scenes.filter((_, j) => j !== i) }))}
+                />
+              ))}
+            </SortableContext>
+            <DragOverlay dropAnimation={dropAnimation()}>
+              {draggedScene !== null && (
+                <div className="surface-elevated flex h-[--h-control] items-center gap-2 rounded-[--radius] px-2 text-sm shadow-lg">
+                  <GripVertical className="size-4 text-muted-foreground" aria-hidden />
+                  <span className="truncate">{prep.scenes[draggedScene]}</span>
+                </div>
+              )}
+            </DragOverlay>
+          </DndContext>
           <div className="flex gap-2">
             <Input
               value={newScene}
@@ -265,6 +298,39 @@ function SessionChecklist() {
           </CardContent>
         </Card>
       )}
+    </div>
+  );
+}
+
+/** One planned scene: drag handle, number, text, remove. */
+function SortableScene({
+  id,
+  number,
+  value,
+  onChange,
+  onRemove,
+}: {
+  id: string;
+  number: number;
+  value: string;
+  onChange: (text: string) => void;
+  onRemove: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+    transition: sortTransition(),
+  });
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn("flex items-center gap-2", isDragging && dropSlotClass)}
+    >
+      <DragHandle ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Przenieś scenę ${number}`} />
+      <Input value={value} onChange={(e) => onChange(e.target.value)} aria-label={`Scena ${number}`} />
+      <Button variant="ghost" size="icon" aria-label={`Usuń scenę ${number}`} onClick={onRemove}>
+        <X className="h-4 w-4" />
+      </Button>
     </div>
   );
 }
