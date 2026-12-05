@@ -38,9 +38,9 @@ export default function InventoryPage() {
     <div className="space-y-4 animate-fade-in">
 
       <div className="flex flex-wrap gap-1.5">
-        <Button size="sm" variant={activeCategory === "all" ? "default" : "secondary"} onClick={() => setActiveCategory("all")}>Wszystko</Button>
+        <Button size="sm" variant={activeCategory === "all" ? "chosen" : "outline"} aria-pressed={activeCategory === "all"} onClick={() => setActiveCategory("all")}>Wszystko</Button>
         {CATEGORIES.map((cat) => (
-          <Button key={cat.id} size="sm" variant={activeCategory === cat.id ? "default" : "secondary"} className="gap-1" onClick={() => setActiveCategory(cat.id)}>
+          <Button key={cat.id} size="sm" variant={activeCategory === cat.id ? "chosen" : "outline"} aria-pressed={activeCategory === cat.id} className="gap-1" onClick={() => setActiveCategory(cat.id)}>
             <cat.icon className="h-3 w-3" />{cat.label}
           </Button>
         ))}

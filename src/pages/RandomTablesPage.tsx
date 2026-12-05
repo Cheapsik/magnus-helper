@@ -138,7 +138,7 @@ export default function RandomTablesPage() {
                 <Button onClick={() => roll()} disabled={diceInvalid || parsed.entries.length === 0}>
                   <Dices /> Losuj{parsed.entries.length > 0 && ` (${tableDice(selected, parsed.entries)})`}
                 </Button>
-                <Button variant={editing ? "secondary" : "outline"} onClick={() => setEditingId(editing ? null : selected.id)} aria-pressed={editing}>
+                <Button variant={editing ? "chosen" : "outline"} onClick={() => setEditingId(editing ? null : selected.id)} aria-pressed={editing}>
                   <Pencil /> Edytuj
                 </Button>
               </div>

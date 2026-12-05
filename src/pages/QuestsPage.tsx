@@ -1431,10 +1431,8 @@ export default function QuestsPage() {
                     type="button"
                     onClick={() => setDraftType(t.id)}
                     className={cn(
-                      "flex min-h-[60px] flex-col items-center gap-1 rounded-md border p-2 text-2xs transition-colors",
-                      draftType === t.id
-                        ? "border-primary bg-primary/10 text-foreground"
-                        : "border-border text-muted-foreground hover:bg-accent",
+                      "flex min-h-[60px] flex-col items-center gap-1 rounded-[--radius] p-2 text-xs",
+                      draftType === t.id ? "control-chosen" : "control-outline text-muted-foreground",
                     )}
                   >
                     <span className="text-lg leading-none">{t.emoji}</span>
@@ -1463,10 +1461,8 @@ export default function QuestsPage() {
                     type="button"
                     onClick={() => setDraftCol(c.id)}
                     className={cn(
-                      "flex min-h-[40px] items-center gap-1.5 rounded-md border px-2 py-2 text-xs transition-colors",
-                      draftCol === c.id
-                        ? "border-primary bg-primary/10 text-foreground"
-                        : "border-border text-muted-foreground hover:bg-accent",
+                      "flex min-h-[40px] items-center gap-1.5 rounded-[--radius] px-2 py-2 text-xs",
+                      draftCol === c.id ? "control-chosen" : "control-outline text-muted-foreground",
                     )}
                   >
                     <span

@@ -321,8 +321,8 @@ export default function ShopPage() {
               <label
                 key={o.id}
                 className={cn(
-                  "flex items-center gap-3 rounded-md border px-3 py-2 cursor-pointer min-h-[--h-control]",
-                  shopConfig.wealthLevel === o.id ? "border-primary bg-primary/5" : "border-border",
+                  "flex items-center gap-3 rounded-[--radius] px-3 py-2 cursor-pointer min-h-[--h-control]",
+                  shopConfig.wealthLevel === o.id ? "control-chosen" : "control-outline",
                 )}
               >
                 <RadioGroupItem value={o.id} id={`w-${o.id}`} className="min-h-[1rem] min-w-[1rem]" />

@@ -326,7 +326,7 @@ function TemplateEditor({
           >
             <Dice5 className="h-4 w-4 mr-1" /> Generuj
           </Button>
-          <Button variant={showEditor ? "secondary" : "outline"} onClick={() => setEditing(!showEditor)} aria-pressed={showEditor} disabled={!hasEntries}>
+          <Button variant={showEditor ? "chosen" : "outline"} onClick={() => setEditing(!showEditor)} aria-pressed={showEditor} disabled={!hasEntries}>
             <Pencil className="h-4 w-4 mr-1" /> Edytuj
           </Button>
           <Button
@@ -457,12 +457,7 @@ export default function RumorsPage() {
       {config.templates.map((t) => (
         <Card
           key={t.id}
-          className={cn(
-            "cursor-pointer transition-colors border bg-card shadow-sm",
-            t.id === config.activeTemplateId
-              ? "border-primary bg-primary/5"
-              : "border-border hover:border-border/80",
-          )}
+          className={cn("cursor-pointer", t.id === config.activeTemplateId ? "control-chosen" : "control-outline")}
           onClick={() => selectTemplate(t.id)}
         >
           <CardContent className="p-3 flex items-center justify-between">

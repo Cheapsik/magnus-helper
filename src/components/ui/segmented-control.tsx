@@ -17,11 +17,12 @@ type SegmentedControlProps<T extends string> = {
   size?: "sm" | "default";
   /** Segments share the row's width equally. */
   fill?: boolean;
+  disabled?: boolean;
   className?: string;
 };
 
 /**
- * One choice out of a few, side by side in a sunken well; the chosen one is leather.
+ * One choice out of a few, side by side in a sunken well; the chosen one is pressed in (control-chosen).
  * Radix gives it radio semantics and arrow-key movement.
  */
 export function SegmentedControl<T extends string>({
@@ -30,6 +31,7 @@ export function SegmentedControl<T extends string>({
   options,
   size = "default",
   fill,
+  disabled,
   className,
   ...aria
 }: SegmentedControlProps<T>) {
@@ -39,6 +41,7 @@ export function SegmentedControl<T extends string>({
       value={value}
       // Clicking the chosen segment again would clear it; a segmented control always has one.
       onValueChange={(v) => v && onValueChange(v as T)}
+      disabled={disabled}
       className={cn("surface-recessed inline-flex gap-[3px] rounded-[--radius] p-[3px]", fill && "flex w-full", className)}
       {...aria}
     >

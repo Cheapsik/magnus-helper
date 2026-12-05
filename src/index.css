@@ -304,13 +304,6 @@
     --interactive-lift: 0;
     text-shadow: none;
   }
-  /* A chosen option bares its rim, so selection is not colour alone. */
-  .control-chosen,
-  [data-state="on"].control-toggle,
-  [aria-pressed="true"].control-toggle {
-    @apply surface-interactive;
-    --rim-veil: 0;
-  }
 
   /** Secondary: a standard board in a dimmer rim. */
   .control-secondary {
@@ -363,6 +356,35 @@
   }
   .control-outline:active:not(:disabled) {
     box-shadow: inset 0 0 0 1px hsl(0 0% 0% / 0.45), var(--inset-press);
+  }
+
+  /**
+   * The chosen option, everywhere: the outline board pressed into the page, its rim
+   * bared and its word in the accent ink. Quieter than the primary action, so the one
+   * filled control on a page is still the one that does something. Shape, not colour alone.
+   */
+  .control-chosen,
+  [data-state="on"].control-toggle,
+  [aria-pressed="true"].control-toggle {
+    --rim-veil: 0;
+    --board-veil: 0.2;
+    color: hsl(var(--highlight));
+    border: 1px solid transparent;
+    background-color: hsl(var(--background-deep));
+    background-image:
+      linear-gradient(hsl(var(--background-deep) / var(--board-veil)), hsl(var(--background-deep) / var(--board-veil))),
+      var(--material-standard),
+      linear-gradient(hsl(var(--material-rim-shade) / var(--rim-veil)), hsl(var(--material-rim-shade) / var(--rim-veil))),
+      var(--material-rim);
+    background-size: auto, 360px, auto, 200px;
+    background-origin: padding-box, padding-box, border-box, border-box;
+    background-clip: padding-box, padding-box, border-box, border-box;
+    box-shadow: inset 0 0 0 1px hsl(var(--highlight) / 0.85), inset 0 0 14px hsl(var(--highlight) / 0.16), inset 0 2px 6px hsl(0 0% 0% / 0.6);
+    text-shadow: none;
+    font-weight: 600;
+  }
+  .control-chosen:hover:not(:disabled) {
+    --board-veil: 0.05;
   }
 
   .control-ghost {

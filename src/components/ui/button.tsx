@@ -13,7 +13,7 @@ const buttonVariants = cva(
         default: "control-primary font-semibold",
         primary: "control-primary font-semibold",
         destructive: "control-destructive",
-        chosen: "control-primary control-chosen",
+        chosen: "control-chosen",
         outline: "control-outline [&_svg]:text-primary",
         secondary: "control-secondary [&_svg]:text-primary",
         ghost: "control-ghost",

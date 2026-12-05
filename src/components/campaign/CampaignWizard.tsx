@@ -119,8 +119,8 @@ export function CampaignWizard({
               aria-checked={start === option.value}
               onClick={() => setStart(option.value)}
               className={cn(
-                "flex flex-col items-start justify-start rounded-md border p-3 text-left transition-colors",
-                start === option.value ? "border-primary bg-primary/[0.08]" : "border-border hover:border-primary/40",
+                "flex flex-col items-start justify-start rounded-[--radius] p-3 text-left",
+                start === option.value ? "control-chosen" : "control-outline",
               )}
             >
               <span className="block text-sm font-medium">{option.title}</span>
@@ -139,8 +139,8 @@ export function CampaignWizard({
                     type="button"
                     onClick={() => setCopyFromId(c.id)}
                     className={cn(
-                      "rounded-md border px-3 py-2 text-left text-sm transition-colors",
-                      copyFromId === c.id ? "border-primary bg-primary/[0.08]" : "border-border hover:border-primary/40",
+                      "rounded-[--radius] px-3 py-2 text-left text-sm",
+                      copyFromId === c.id ? "control-chosen" : "control-outline",
                     )}
                   >
                     {c.name}

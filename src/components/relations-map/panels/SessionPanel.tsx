@@ -57,12 +57,9 @@ export function SessionPanel({ embedded }: { embedded?: boolean }) {
             type="button"
             onClick={() => setPreviewSessionId(s.id === previewSessionId ? null : s.id)}
             className={cn(
-              "w-full text-left px-2 py-1.5 border text-xs transition-colors",
-              previewSessionId === s.id
-                ? "border-primary bg-primary/10 text-primary"
-                : persisted.currentSessionId === s.id
-                  ? "border-primary/40 bg-card"
-                  : "border-border hover:border-primary/50"
+              "w-full rounded-[--radius] px-2 py-1.5 text-left text-xs",
+              previewSessionId === s.id ? "control-chosen" : "control-outline",
+              persisted.currentSessionId === s.id && "live-marker",
             )}
           >
             <div className="font-medium truncate">{s.name}</div>

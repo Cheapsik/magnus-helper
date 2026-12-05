@@ -256,18 +256,16 @@ export function AbilitiesReference() {
                   cancelDraft();
                 }}
                 className={cn(
-                  "flex min-w-[8.5rem] shrink-0 flex-col rounded-lg border px-3 py-2.5 text-left transition-colors",
-                  active
-                    ? "border-primary/40 bg-primary/10 shadow-sm"
-                    : "border-border/50 bg-card/30 text-muted-foreground hover:border-border hover:bg-muted/30 hover:text-foreground",
+                  "flex min-w-[8.5rem] shrink-0 flex-col rounded-[--radius] px-3 py-2.5 text-left",
+                  active ? "control-chosen" : "control-outline text-muted-foreground hover:text-foreground",
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className={cn("text-sm font-medium", active && "text-foreground")}>
+                  <span className="text-sm font-medium">
                     {label}
                   </span>
                   <Badge
-                    variant={active ? "default" : "secondary"}
+                    variant="secondary"
                     className="h-5 min-w-5 justify-center px-1.5 text-2xs font-normal tabular-nums"
                   >
                     {counts[id]}

@@ -583,8 +583,9 @@ export default function SessionNotesPage() {
               key={key}
               type="button"
               size="sm"
-              variant={scopeFilter === key ? "secondary" : "ghost"}
-              className={cn("h-7 flex-1 px-1.5 text-[length:--fs-meta] font-normal", scopeFilter === key && "bg-secondary ring-1 ring-border")}
+              variant={scopeFilter === key ? "chosen" : "ghost"}
+              aria-pressed={scopeFilter === key}
+              className="h-7 flex-1 px-1.5 text-[length:--fs-meta] font-normal"
               onClick={() => setScopeFilter(key)}
             >
               {label}

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Plus, Play, Pause, RotateCcw, Trash2, Square } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,11 @@ async function playBeep() {
 
   }
 }
+
+const TIMER_MODES = [
+  { value: "stopwatch", label: "Stoper" },
+  { value: "countdown", label: "Minutnik" },
+] as const;
 
 function TimerCard({
   timer,
@@ -175,32 +181,15 @@ function TimerCard({
           </button>
         )}
 
-        <div className="flex rounded-lg border border-border overflow-hidden">
-          <button
-            onClick={() => toggleMode("stopwatch")}
-            className={cn(
-              "flex-1 py-2 text-xs font-medium transition-colors",
-              timer.mode === "stopwatch"
-                ? "bg-primary text-primary-foreground"
-                : "bg-card text-muted-foreground hover:text-foreground"
-            )}
-            disabled={timer.running}
-          >
-            Stoper
-          </button>
-          <button
-            onClick={() => toggleMode("countdown")}
-            className={cn(
-              "flex-1 py-2 text-xs font-medium transition-colors",
-              timer.mode === "countdown"
-                ? "bg-primary text-primary-foreground"
-                : "bg-card text-muted-foreground hover:text-foreground"
-            )}
-            disabled={timer.running}
-          >
-            Minutnik
-          </button>
-        </div>
+        <SegmentedControl
+          aria-label="Rodzaj timera"
+          size="sm"
+          fill
+          value={timer.mode}
+          onValueChange={toggleMode}
+          disabled={timer.running}
+          options={TIMER_MODES}
+        />
 
         <div
           className={cn(

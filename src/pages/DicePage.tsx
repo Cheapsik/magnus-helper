@@ -326,14 +326,10 @@ export default function DicePage() {
                   <Button
                     key={d}
                     type="button"
-                    variant="secondary"
+                    variant={selected ? "chosen" : "outline"}
                     aria-pressed={selected}
                     onClick={() => setSides(d)}
-                    className={`flex min-h-[2.75rem] items-center justify-center rounded-lg border-2 p-1.5 text-sm font-semibold tabular-nums leading-none transition-colors active:scale-[0.98] sm:aspect-square sm:min-h-0 ${
-                      selected
-                        ? "border-primary bg-primary/15 text-primary ring-2 ring-primary/30"
-                        : "border-border/60 bg-background/50 text-foreground hover:border-primary/40 hover:bg-background/80"
-                    }`}
+                    className="min-h-[2.75rem] p-1.5 font-semibold tabular-nums sm:aspect-square sm:h-auto sm:min-h-0"
                   >
                     k{d}
                   </Button>
