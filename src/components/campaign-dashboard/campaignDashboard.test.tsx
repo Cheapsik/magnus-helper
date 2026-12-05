@@ -44,7 +44,7 @@ describe("campaign dashboard panels", () => {
     renderAll({ ...emptyCampaign, sessions: catalog.sessions, activeSessionId: catalog.activeSessionId });
     expect(screen.getByText("Prowadź sesję")).toBeInTheDocument();
     expect(screen.getByText(/Brak mocnego początku/)).toBeInTheDocument();
-    expect(screen.getByText(/Nie zaplanowano jeszcze żadnej sceny/)).toBeInTheDocument();
+    expect(screen.getByText(/Plan nie ma jeszcze punktów/)).toBeInTheDocument();
     expect(screen.getByText(/Brak NPC/)).toBeInTheDocument();
   });
 
@@ -67,7 +67,7 @@ describe("campaign dashboard panels", () => {
       preps: { b: { strongStart: "", scenes: ["Doki — przeszukanie", "Karczma"], secretIds: [] } },
     });
     expect(screen.getAllByText("Mgła nad portem").length).toBeGreaterThan(0);
-    expect(screen.getByText(/Sesja nr 2 · 2 sceny/)).toBeInTheDocument();
+    expect(screen.getByText(/Sesja nr 2 · 2 punkty planu/)).toBeInTheDocument();
     expect(screen.queryByText(/Sesja nr 1/)).toBeNull();
     expect(screen.getByText("Prowadź sesję").closest("a")).toHaveAttribute("href", "/gm-screen");
   });

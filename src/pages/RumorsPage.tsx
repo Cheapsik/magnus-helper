@@ -8,72 +8,10 @@ import {
   Copy, Check, Dice5, Pencil,
 } from "lucide-react";
 import { cn, plural } from "@/lib/utils";
-import { readJson, writeJson } from "@/lib/storage";
+import { composeRumor, loadRumorsConfig, saveRumorsConfig, type RumorSegment, type RumorTemplate, type RumorsConfig } from "@/lib/rumors";
 import { confirmDialog } from "@/components/ui/dialogs";
 
-interface RumorSegment {
-  id: string;
-  name: string;
-  entries: string[];
-}
-
-interface RumorTemplate {
-  id: string;
-  name: string;
-  prefix: string;
-  segments: RumorSegment[];
-  history: string[];
-}
-
-interface RumorsConfig {
-  templates: RumorTemplate[];
-  activeTemplateId: string | null;
-}
-
 const uid = () => crypto.randomUUID();
-
-const DEFAULT_CONFIG: RumorsConfig = {
-  templates: [
-    {
-      id: "t1",
-      name: "Plotka karczmana",
-      prefix: "Podobno ",
-      segments: [
-        { id: "s1", name: "Kto", entries: ["stary kowal", "tajemniczy elf", "kupiec z południa", "miejscowy pijak", "wędrowny mnich", "szlachcic w przebraniu"] },
-        { id: "s2", name: "Co zrobił", entries: ["ukradł coś cennego", "zniknął bez śladu", "zawarł pakt z diabłem", "ożenił się potajemnie", "sprzedał coś czego nie powinien"] },
-        { id: "s3", name: "Gdzie", entries: ["w miejskiej zbrojowni", "za starym młynem", "na targowisku w środku nocy", "w podziemiach zamku", "w opuszczonej świątyni"] },
-        { id: "s4", name: "Dlaczego", entries: ["bo był zdesperowany", "dla złota", "z miłości do kogoś nieodpowiedniego", "pod przymusem", "bo nie miał wyboru"] },
-      ],
-      history: [],
-    },
-    {
-      id: "t2",
-      name: "Haczyk fabularny",
-      prefix: "Mówi się, że ",
-      segments: [
-        { id: "s5", name: "Zleceniodawca", entries: ["miejscowy mag", "kapitan straży", "bogata wdowa", "tajemnicza organizacja", "sam burmistrz"] },
-        { id: "s6", name: "Zadanie", entries: ["szuka kogoś do odzyskania zagubionego artefaktu", "potrzebuje eskorty przez niebezpieczne tereny", "oferuje nagrodę za informacje", "chce cicho pozbyć się problemu", "szuka świadków pewnego zdarzenia"] },
-        { id: "s7", name: "Komplikacja", entries: ["ale coś jest nie tak z jego historią", "ale ktoś inny też tego szuka", "ale czas nagli", "ale poprzedni najemnicy zniknęli", "ale prawdziwy cel jest inny"] },
-      ],
-      history: [],
-    },
-  ],
-  activeTemplateId: "t1",
-};
-
-const STORAGE_KEY = "rpg_rumors_config";
-
-function loadConfig(): RumorsConfig {
-  return readJson<RumorsConfig>(STORAGE_KEY, DEFAULT_CONFIG);
-}
-
-function saveConfig(cfg: RumorsConfig) {
-  writeJson(STORAGE_KEY, cfg);
-}
-
-function pickRandom<T>(arr: T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
 
 function SegmentEditor({
   segment,
@@ -262,14 +200,9 @@ function TemplateEditor({
   };
 
   const generate = () => {
-    const filledSegments = template.segments.filter((s) => s.entries.length > 0);
-    if (filledSegments.length === 0) {
-      setResult("");
-      return;
-    }
-    const parts = filledSegments.map((s) => pickRandom(s.entries));
-    const text = (template.prefix || "") + parts.join(" ");
+    const text = composeRumor(template);
     setResult(text);
+    if (!text) return;
     const newHistory = [text, ...(template.history || [])].slice(0, 10);
     onUpdate({ ...template, history: newHistory });
   };
@@ -404,10 +337,10 @@ function TemplateEditor({
 }
 
 export default function RumorsPage() {
-  const [config, setConfig] = useState<RumorsConfig>(loadConfig);
+  const [config, setConfig] = useState<RumorsConfig>(loadRumorsConfig);
   const [mobileView, setMobileView] = useState<"list" | "editor">("list");
 
-  useEffect(() => { saveConfig(config); }, [config]);
+  useEffect(() => { saveRumorsConfig(config); }, [config]);
 
   const activeTemplate = config.templates.find((t) => t.id === config.activeTemplateId) || null;
 

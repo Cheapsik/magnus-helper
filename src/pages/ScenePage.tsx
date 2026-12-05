@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { MapPin, Plus, Edit2, Trash2, MoreVertical, Music, Users, Network, Zap, X, Dice5, Gem, MessageSquare, Timer as TimerIcon, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,15 +12,17 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useScene, type Scene, type QuickAction } from "@/context/SceneContext";
 import { useAmbient } from "@/context/AmbientContext";
 import { CARD_KIND_ROUTES } from "@/lib/cardSchema";
-import { type CardSummary, useCardSummaries } from "@/lib/cardStore";
+import { type CardSummary, readCampaignSystem, useCardSummaries } from "@/lib/cardStore";
 import { rollDie } from "@/lib/dice";
 import { readJson } from "@/lib/storage";
+import { composeRumor, loadRumorsConfig, rumorTemplateToRoll, saveRumorsConfig, withRumorInHistory } from "@/lib/rumors";
+import { readLootStore, rollLoot } from "@/lib/lootDb";
+import { formatMoney } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 import { confirmDialog } from "@/components/ui/dialogs";
 
 interface QuestLite { id: string; title: string; column: string; }
 interface StoredQuest { id?: string; title?: string; column?: string; }
-interface StoredRumor { text?: string; content?: string; }
 
 const QUICK_DEFS: { type: QuickAction["type"]; label: string; icon: LucideIcon }[] = [
   { type: "plotki", label: "Losuj plotkę", icon: MessageSquare },
@@ -134,23 +136,31 @@ export default function ScenePage() {
     });
   };
 
+  const navigate = useNavigate();
   const runQuickAction = (action: QuickAction) => {
     if (action.type === "roll") {
       const r = rollDie(100);
       setQuickResult(`🎲 k100 → ${r}`);
     } else if (action.type === "plotki") {
-      try {
-        const list = readJson<StoredRumor[]>("rpg_rumors", []);
-        if (list.length) {
-          const pick = list[Math.floor(Math.random() * list.length)];
-          setQuickResult(`💬 ${pick.text || pick.content || JSON.stringify(pick)}`);
-        } else setQuickResult("Brak zapisanych plotek.");
-      } catch { setQuickResult("Brak danych plotek."); }
+      // Same templates and history as the Plotki page.
+      const config = loadRumorsConfig();
+      const template = rumorTemplateToRoll(config);
+      if (!template) {
+        setQuickResult("Brak szablonów plotek z wpisami. Dodaj je w zakładce Plotki.");
+        return;
+      }
+      const text = composeRumor(template);
+      saveRumorsConfig(withRumorInHistory(config, template.id, text));
+      setQuickResult(`💬 ${text}`);
     } else if (action.type === "loot") {
-      const items = ["Sakiewka srebra", "Sztylet", "Stary medalion", "Mapa", "Klucz z mosiądzu"];
-      setQuickResult(`💎 ${items[rollDie(items.length) - 1]}`);
+      // Same item base, ranks and coin ranges as the Generator łupu.
+      const { items, config } = readLootStore();
+      const currency = readCampaignSystem().currency;
+      const loot = rollLoot(items, config, currency);
+      const parts = [...loot.items.map((i) => i.name), ...(loot.coins > 0 ? [formatMoney(loot.coins, currency)] : [])];
+      setQuickResult(parts.length ? `💎 ${parts.join(", ")}` : "Nic nie wypadło. Sprawdź bazę przedmiotów i rangi w Generatorze łupu.");
     } else if (action.type === "timer") {
-      window.location.href = "/timers";
+      navigate("/timers");
     }
   };
 

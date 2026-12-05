@@ -59,9 +59,9 @@ export function SessionPlanPanel({ overview, onAddScene, onRevealSecret }: Props
 
           <div className="decoration-divider mx-auto mt-4 max-w-[18rem]" aria-hidden />
 
-          <h3 className="mt-5 text-lg font-semibold leading-tight">Kluczowe sceny</h3>
+          <h3 className="mt-5 text-lg font-semibold leading-tight">Punkty planu</h3>
           {plan.scenes.length === 0 ? (
-            <p className="mt-2 text-[length:--fs-sm] text-muted-foreground">Nie zaplanowano jeszcze żadnej sceny.</p>
+            <p className="mt-2 text-[length:--fs-sm] text-muted-foreground">Plan nie ma jeszcze punktów.</p>
           ) : (
             <ol className="mt-3 space-y-2">
               {plan.scenes.map((scene, i) => (
@@ -100,8 +100,8 @@ export function SessionPlanPanel({ overview, onAddScene, onRevealSecret }: Props
                     setDraft("");
                   }
                 }}
-                placeholder="Tytuł sceny: krótki opis"
-                aria-label="Nowa scena"
+                placeholder="Co ma się wydarzyć"
+                aria-label="Nowy punkt planu"
                 className="field flex-1"
               />
               <Button type="submit" disabled={!draft.trim()}>Dodaj</Button>
@@ -111,7 +111,7 @@ export function SessionPlanPanel({ overview, onAddScene, onRevealSecret }: Props
             </form>
           ) : (
             <Button variant="ghost" size="sm" className="mt-2 -ml-2" onClick={() => setAdding(true)}>
-              <Plus /> Dodaj scenę
+              <Plus /> Dodaj punkt
             </Button>
           )}
 

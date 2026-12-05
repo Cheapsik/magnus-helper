@@ -6,7 +6,7 @@ import {
   MapPin, Skull, SlidersHorizontal, Settings as SettingsIcon, LogOut,
   type LucideIcon,
   Waypoints, Lightbulb, Flag, Shuffle, CalendarDays, LayoutDashboard, BookMarked, Map as MapIcon, Route, ShieldCheck, Castle, Presentation, Store,
-  Crosshair, KeyRound, ChevronRight, Pin, PinOff, HelpCircle,
+  Crosshair, KeyRound, ChevronRight, Pin, PinOff, HelpCircle, Library,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useScene } from "@/context/SceneContext";
@@ -21,6 +21,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useApp } from "@/context/AppContext";
+import { ABILITIES_REFERENCE_KEY } from "@/components/kodeks/AbilitiesReference";
 import LiveBar from "@/components/LiveBar";
 import SyncIndicator from "@/components/SyncIndicator";
 import { useCampaignDate } from "@/components/calendar/useCampaignDate";
@@ -39,7 +41,6 @@ const clampSidebarWidth = (w: number) =>
 const EXTRA_TITLES: Record<string, string> = {
   "/settings": "Ustawienia",
   "/ui": "Magnus UI",
-  "/codex": "Baza wiedzy", // reachable from mentions, hidden from the menu while it has no content
 };
 
 /** Masthead engravings by route; a page without one gets the plain rule. */
@@ -58,6 +59,9 @@ const NAV_TABS = [
 type NavItem = { path: string; label: string; icon: LucideIcon };
 
 /** Grouped by when the GM reaches for it; the first group has no heading and never folds. */
+/** Baza wiedzy is listed only once it has an entry; empty, it is reachable from mentions. */
+const CODEX_PATH = "/codex";
+
 const SIDEBAR_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "",
@@ -111,6 +115,7 @@ const SIDEBAR_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { path: "/notes", label: "Notatki", icon: StickyNote },
       { path: "/chronicle", label: "Kronika", icon: BookMarked },
+      { path: CODEX_PATH, label: "Baza wiedzy", icon: Library },
     ],
   },
   {
@@ -150,7 +155,12 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { signOut } = useAuth();
   const worldDate = useCampaignDate();
   const [nav, setNav] = useLocalStorage<NavPrefs>(NAV_STORAGE_KEY, DEFAULT_NAV, { global: true });
-  const pinned = ALL_ITEMS.filter((it) => nav.pinned?.includes(it.path));
+  const { codexEntries } = useApp();
+  const [abilities] = useLocalStorage<Record<string, unknown[]>>(ABILITIES_REFERENCE_KEY, {});
+  const hasCodex = codexEntries.length > 0 || Object.values(abilities).some((list) => list.length > 0);
+  const shown = (it: NavItem) => it.path !== CODEX_PATH || hasCodex;
+  const groups = SIDEBAR_GROUPS.map((g) => ({ ...g, items: g.items.filter(shown) }));
+  const pinned = ALL_ITEMS.filter((it) => nav.pinned?.includes(it.path) && shown(it));
   const togglePin = (path: string) =>
     setNav((n) => ({ ...n, pinned: n.pinned?.includes(path) ? n.pinned.filter((p) => p !== path) : [...(n.pinned ?? []), path] }));
   const toggleGroup = (label: string) =>
@@ -266,7 +276,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               ))}
             </NavGroup>
           )}
-          {SIDEBAR_GROUPS.map((g) => {
+          {groups.map((g) => {
             const holdsActive = g.items.some((it) => isActive(it.path));
             const open = !g.label || holdsActive || !!nav.open?.includes(g.label);
             return (
@@ -473,7 +483,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 <SheetTitle className="text-foreground">Więcej narzędzi</SheetTitle>
               </SheetHeader>
               <div className="max-h-[70vh] space-y-4 overflow-y-auto py-4">
-                {[{ label: "Przypięte", items: pinned }, ...SIDEBAR_GROUPS].map((g) => {
+                {[{ label: "Przypięte", items: pinned }, ...groups].map((g) => {
                   const links = g.items.filter((l) => MORE_LINKS.includes(l));
                   if (links.length === 0) return null;
                   return (

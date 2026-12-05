@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { getStorageKey } from "@/lib/campaignStorage";
-import { writeJson } from "@/lib/storage";
+import { readJson, writeJson } from "@/lib/storage";
+import type { Denomination } from "@/lib/campaignSystem";
 
 /**
  * The campaign's item base and loot generator settings. Every price and coin
@@ -82,6 +83,54 @@ export const DEFAULT_LOOT_DB_ITEMS: LootDbItem[] = [
   { id: "def-8", name: "Stara mapa", type: "drobiazg", rankName: "Ciekawy", description: "Prowadzi gdzieś... ale gdzie?", price: 150 },
   { id: "def-9", name: "Sygnet z herbem", type: "drobiazg", rankName: "Ciekawy", description: "Czyj to ród?", price: 350 },
 ];
+
+function weightedRandom(ranks: LootRank[]): LootRank | null {
+  const total = ranks.reduce((s, r) => s + r.chance, 0);
+  if (total <= 0) return null;
+  let roll = Math.random() * total;
+  for (const r of ranks) {
+    roll -= r.chance;
+    if (roll <= 0) return r;
+  }
+  return ranks[ranks.length - 1];
+}
+
+function randRange(min: number, max: number): number {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+export interface LootRoll {
+  items: LootDbItem[];
+  /** In the campaign's smallest denomination. */
+  coins: number;
+}
+
+/** One loot roll: item count from the settings, each item's rank by chance, coins per denomination. */
+export function rollLoot(items: LootDbItem[], config: LootConfig, currency: Denomination[]): LootRoll {
+  const count = randRange(config.itemCount.min, config.itemCount.max);
+  const picked: LootDbItem[] = [];
+  for (let i = 0; i < count; i++) {
+    for (let attempts = 0; attempts < 20; attempts++) {
+      const rank = weightedRandom(config.ranks);
+      if (!rank) break;
+      const pool = items.filter((it) => it.rankName === rank.name);
+      if (pool.length > 0) {
+        picked.push(pool[Math.floor(Math.random() * pool.length)]);
+        break;
+      }
+    }
+  }
+  const coins = currency.reduce((sum, denomination) => {
+    const range = config.coinRanges[denomination.id] ?? NO_COINS;
+    return sum + randRange(Math.min(range.min, range.max), Math.max(range.min, range.max)) * denomination.rate;
+  }, 0);
+  return { items: picked, coins };
+}
+
+/** The stored item base and settings, for callers outside React state (e.g. a quick action). */
+export function readLootStore(): { items: LootDbItem[]; config: LootConfig } {
+  return { items: readJson<LootDbItem[]>(RPG_ITEMS_KEY, []), config: readJson<LootConfig>(LOOT_CONFIG_KEY, DEFAULT_LOOT_CONFIG) };
+}
 
 export function useLootItems(): [LootDbItem[], (next: LootDbItem[] | ((prev: LootDbItem[]) => LootDbItem[])) => void] {
   return useLocalStorage<LootDbItem[]>(RPG_ITEMS_KEY, []);

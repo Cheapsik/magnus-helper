@@ -131,7 +131,7 @@ function SessionChecklist() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">Sceny</CardTitle>
+          <CardTitle className="text-base">Punkty planu</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           <DndContext
@@ -139,7 +139,7 @@ function SessionChecklist() {
             collisionDetection={closestCenter}
             accessibility={{
               announcements: dragAnnouncements(
-                (id) => `scena ${sceneIds.indexOf(String(id)) + 1}`,
+                (id) => `punkt ${sceneIds.indexOf(String(id)) + 1}`,
                 (id) => `miejsce ${sceneIds.indexOf(String(id)) + 1}`,
               ),
               screenReaderInstructions: dragInstructions,
@@ -179,9 +179,9 @@ function SessionChecklist() {
               value={newScene}
               onChange={(e) => setNewScene(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addScene()}
-              placeholder="Krótki opis możliwej sceny"
+              placeholder="Co ma się wydarzyć"
             />
-            <Button variant="outline" size="icon" aria-label="Dodaj scenę" onClick={addScene}>
+            <Button variant="outline" size="icon" aria-label="Dodaj punkt planu" onClick={addScene}>
               <Plus className="h-4 w-4" />
             </Button>
           </div>
@@ -326,9 +326,9 @@ function SortableScene({
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn("flex items-center gap-2", isDragging && dropSlotClass)}
     >
-      <DragHandle ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Przenieś scenę ${number}`} />
-      <Input value={value} onChange={(e) => onChange(e.target.value)} aria-label={`Scena ${number}`} />
-      <Button variant="ghost" size="icon" aria-label={`Usuń scenę ${number}`} onClick={onRemove}>
+      <DragHandle ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Przenieś punkt ${number}`} />
+      <Input value={value} onChange={(e) => onChange(e.target.value)} aria-label={`Punkt planu ${number}`} />
+      <Button variant="ghost" size="icon" aria-label={`Usuń punkt ${number}`} onClick={onRemove}>
         <X className="h-4 w-4" />
       </Button>
     </div>

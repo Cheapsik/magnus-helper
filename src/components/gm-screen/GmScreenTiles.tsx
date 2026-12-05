@@ -100,7 +100,15 @@ const QUICK_DICE = [4, 6, 8, 10, 12, 20, 100];
 function DiceTile() {
   const [notation, setNotation] = useState("");
   const [last, setLast] = useState<{ label: string; result: DiceRollResult | null } | null>(null);
-  const roll = (n: string) => setLast({ label: n, result: rollDiceNotation(n) });
+  const { addRoll } = useApp();
+  const roll = (n: string) => {
+    const result = rollDiceNotation(n);
+    setLast({ label: n, result });
+    if (!result) return;
+    // Same history as the Rzut kośćmi page.
+    const results = result.dice.flatMap((d) => d.results);
+    addRoll({ id: crypto.randomUUID(), label: n, count: results.length, sides: result.dice[0]?.sides ?? 0, modifier: result.modifier, results, total: result.total, timestamp: Date.now() });
+  };
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-4 gap-2">

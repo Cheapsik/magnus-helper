@@ -20,7 +20,7 @@ export function NextSessionCard({ overview, worldDate }: Props) {
   const secrets = overview.plan.secrets.filter((s) => !s.revealedInSessionId).length;
   const details = [
     session && !/^sesja\s*\d+$/i.test(session.name.trim()) ? `Sesja nr ${session.number}` : null,
-    scenes > 0 ? `${scenes} ${plural(scenes, "scena", "sceny", "scen")}` : null,
+    scenes > 0 ? `${scenes} ${plural(scenes, "punkt planu", "punkty planu", "punktów planu")}` : null,
     secrets > 0 ? `${secrets} ${plural(secrets, "sekret", "sekrety", "sekretów")} do odkrycia` : null,
   ].filter((d): d is string => d !== null);
 

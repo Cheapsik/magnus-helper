@@ -15,6 +15,7 @@ import {
 import { KnowledgeMatrix } from "@/components/secrets/KnowledgeMatrix";
 import { SecretEditor } from "@/components/secrets/SecretEditor";
 import { SecretHandout } from "@/components/secrets/SecretHandout";
+import { useQuestTitles } from "@/components/clocks/ClockEditor";
 import { restoreAt, undoToast } from "@/lib/undo";
 
 export default function SecretsPage() {
@@ -22,6 +23,7 @@ export default function SecretsPage() {
   const [knowledge, setKnowledge] = useLocalStorage<Knowledge>(KNOWLEDGE_KEY, {}, { revive: reviveKnowledge });
   const [heroes] = useCards("hero");
   const [npcs] = useCards("npc");
+  const quests = useQuestTitles();
   const [editing, setEditing] = useState<Secret | null>(null);
 
   const save = (s: Secret) => {
@@ -86,7 +88,21 @@ export default function SecretsPage() {
             <CardContent className="space-y-2 text-sm">
               <p className="whitespace-pre-wrap">{s.text}</p>
               {s.conditions && <p className="text-muted-foreground">Warunki: {s.conditions}</p>}
-              {s.links && <p className="text-muted-foreground">Powiązania: {s.links}</p>}
+              {(s.questIds ?? []).some((id) => quests.some((q) => q.id === id)) && (
+                <p className="text-muted-foreground">
+                  Wątki:{" "}
+                  {(s.questIds ?? [])
+                    .map((id) => quests.find((q) => q.id === id))
+                    .filter((q) => !!q)
+                    .map((q, i) => (
+                      <span key={q.id}>
+                        {i > 0 && ", "}
+                        <Link to="/quests" className="underline decoration-rim-strong underline-offset-4 hover:text-highlight">{q.title}</Link>
+                      </span>
+                    ))}
+                </p>
+              )}
+              {s.links && <p className="text-muted-foreground">Miejsca: {s.links}</p>}
               <div className="flex gap-2">
                 <SecretHandout secret={s} />
                 <Button type="button" size="sm" variant="ghost" aria-label={`Edytuj: ${secretName(s)}`} onClick={() => setEditing(s)}>

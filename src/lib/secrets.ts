@@ -13,7 +13,9 @@ export interface Secret {
   category?: SecretCategory;
   /** Related NPC cards. */
   npcIds?: string[];
-  /** Free text for related places and quests. */
+  /** Related quests on the board (Wątki). */
+  questIds?: string[];
+  /** Free text for related places (places are not records of their own). */
   links?: string;
 }
 
@@ -79,6 +81,7 @@ export function reviveSecrets(parsed: unknown): Secret[] {
       conditions: typeof r.conditions === "string" ? r.conditions : undefined,
       category,
       npcIds: Array.isArray(r.npcIds) ? r.npcIds.filter((x): x is string => typeof x === "string") : undefined,
+      questIds: Array.isArray(r.questIds) ? r.questIds.filter((x): x is string => typeof x === "string") : undefined,
       links: typeof r.links === "string" ? r.links : undefined,
     });
   }

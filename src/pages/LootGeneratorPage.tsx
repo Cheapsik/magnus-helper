@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Trash2, Edit2, Check, Dice5, Pencil, Package, Coins, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/context/AppContext";
-import { type LootDbItem, type LootRank, lootItemsFileSchema, NO_COINS, useLootConfig, useLootItems } from "@/lib/lootDb";
+import { type LootDbItem, type LootRank, lootItemsFileSchema, NO_COINS, rollLoot, useLootConfig, useLootItems } from "@/lib/lootDb";
 import { mergeById, readJsonFile } from "@/lib/jsonImport";
 import { useCampaignSystem } from "@/lib/cardStore";
 import { formatMoney } from "@/lib/currency";
@@ -57,21 +57,6 @@ const RANK_BADGE_STYLES = [
   "border-violet-600/40 bg-violet-950/45 text-violet-100",
   "border-amber-600/45 bg-amber-950/50 text-amber-100",
 ];
-
-function weightedRandom(ranks: LootRank[]): LootRank | null {
-  const total = ranks.reduce((s, r) => s + r.chance, 0);
-  if (total <= 0) return null;
-  let roll = Math.random() * total;
-  for (const r of ranks) {
-    roll -= r.chance;
-    if (roll <= 0) return r;
-  }
-  return ranks[ranks.length - 1];
-}
-
-function randRange(min: number, max: number): number {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
 
 function rankBadgeClass(rankName: string, rankNames: string[]): string {
   const idx = rankNames.indexOf(rankName);
@@ -171,30 +156,7 @@ export default function LootGeneratorPage() {
     });
   }, [lootItems, search, filterType, filterRankName]);
 
-  const generateLoot = () => {
-    const count = randRange(lootConfig.itemCount.min, lootConfig.itemCount.max);
-    const items: LootDbItem[] = [];
-    for (let i = 0; i < count; i++) {
-      let attempts = 0;
-      while (attempts < 20) {
-        const rank = weightedRandom(lootConfig.ranks);
-        if (!rank) break;
-        const pool = lootItems.filter((it) => it.rankName === rank.name);
-        if (pool.length > 0) {
-          items.push(pool[Math.floor(Math.random() * pool.length)]);
-          break;
-        }
-        attempts++;
-      }
-    }
-    const coins = currency.reduce((sum, denomination) => {
-      const range = lootConfig.coinRanges[denomination.id] ?? NO_COINS;
-      const low = Math.min(range.min, range.max);
-      const high = Math.max(range.min, range.max);
-      return sum + randRange(low, high) * denomination.rate;
-    }, 0);
-    setResult({ items, coins });
-  };
+  const generateLoot = () => setResult(rollLoot(lootItems, lootConfig, currency));
 
   const updateRank = (id: string, patch: Partial<LootRank>) => {
     const prevRank = lootConfig.ranks.find((r) => r.id === id);
