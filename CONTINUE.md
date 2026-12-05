@@ -58,7 +58,7 @@ Wzór: makieta strony Testy (shell, kontrolki) i makieta przeglądu kampanii (ty
 
 - Tokeny i materiały są w `src/index.css`: `.mat-charcoal`, `.mat-panel`, `.mat-well`, `.mat-leather`, `.mat-parchment`, kontrolki `.control-leather`, `.control-board`, `.control-outline`, `.control-ghost`, `.control-destructive`, `.field`, shell `.shell-sidebar`, `.shell-topbar`, `.nav-item`, `.nav-heading`.
 - `--primary` to mosiądz (tusz: `text-`, `border-`, `ring-primary`), a `bg-primary` to skóra oxblood (nadpisane w `tailwind.config.ts` → `backgroundColor`).
-- Fonty: Cormorant Garamond (tytuły), EB Garamond (interfejs, `font-sans`), Source Sans 3 (`font-data`, tabele).
+- Fonty (od 2026-12-06): Alegreya tylko w nagłówkach (strony, dialogi, panele) i tekście narracji; Alegreya Sans we wszystkim innym (przyciski, etykiety, pola, listy, liczby). Rozmiary tylko ze skali `--fs-*` (`text-2xs`…`text-lg` w Tailwindzie czytają te tokeny).
 - `SegmentedControl` (`src/components/ui/segmented-control.tsx`) zastąpił ręczne przełączniki `role="tablist"` w Testach, Strukturze kart, Generatorze podziemi i trackerze walki.
 - Katalog komponentów: `/ui`, tylko w `npm run dev`.
 - Tekstury i ryciny: `public/assets/magnus/` (kopia wybranych plików z `magnus-ui-assets/`). Każdy materiał nakłada na teksturę zasłonę tonu; mosiężna ramka to warstwa `--tex-brass` przycięta do `border-box` pod przezroczystym obramowaniem, jej jasność ustawia `--rim-veil`. Rycina w nagłówku: `PAGE_ENGRAVINGS` w `Layout.tsx` (na razie tylko Testy).
@@ -67,3 +67,27 @@ Wzór: makieta strony Testy (shell, kontrolki) i makieta przeglądu kampanii (ty
 ## Komponenty UI i ruch (2026-12-04)
 
 Audyt bibliotek (Kibo UI, ReUI, Animate UI, shadcn, Intent UI), macierz decyzji, licencje i raport fazy 1 są w `docs/ui-komponenty.md`. Faza 1 (zachowanie i animacje Tabs, Dialog, Sheet, Accordion, Collapsible, sidebar, Popover, Dropdown, Select, Tooltip, Checkbox, Switch; tokeny `--dur-*`/`--ease-*`) zrobiona, bez nowych zależności, czeka na ocenę właściciela. Faza 2: edytor Markdown na TipTapie w Notatkach, Wątkach, Kronice, mocnym początku i Kalendarzu; ściągi, opisy kart i materiały czekają na decyzję o widoku tylko do odczytu; faza 3 (tabela w rejestrach kart, bez TanStack) zrobiona; faza 4 (dnd-kit w Wątkach i scenach, z klawiaturą) zrobiona; faza 5 (media: kadrowanie portretów i materiałów, przybliżanie i przechodzenie w podglądzie materiałów, wspólna strefa wgrywania) zrobiona; widok Markdown tylko do odczytu w ściągach i materiałach zrobiony (pola „Długi tekst” kart celowo bez zmian); faza 6 (klawiatura w siatce miesiąca kalendarza, oś czasu „Po kolei” w Kronice; bez wykresu Gantta) zrobiona; faza 7 (ogłoszenia dla czytnika ekranu przy rzutach, testach, turach i obrażeniach; „Cofnij” po usunięciu uczestnika, zamknięciu walki, obrażeniach z panelu ataku i usunięciu kafelka ekranu MG; aktywny uczestnik oznaczony i przewijany) zrobiona. UI Showcase (nowe bloki, `/dev/ui` bez logowania) i testy regresji wizualnej w Playwright (`npm run test:visual`) zrobione; to zamyka brief. Audyt UX/UI wszystkich stron (cztery przeglądy, propozycje poprawek z priorytetami) jest w `docs/ux-audyt-2026-12.md`. Pomysł na później: zapisywać przy zdarzeniu kroniki także datę w świecie (z kalendarza kampanii), żeby kiedyś zbudować oś czasu całej kampanii; to zmiana modelu danych. Animate UI ma licencję MIT + Commons Clause: nie kopiować jego kodu bez decyzji.
+
+## Wygląd: ujednolicanie (2026-12-05/06, gałąź `theme-refinement`)
+
+Właścicielowi chodzi o **wygląd**: układ, wygląd kontrolek, upraszczanie. Nie o szukanie błędów (te zgłaszać krótko i osobno). Zmiany idą strona po stronie, na podstawie jego zrzutów ekranu.
+
+Zrobione:
+- `211ba5c` naprawy z audytu UX (potwierdzenia usuwania, szkice formularzy, martwe przyciski).
+- `de390ca` Ekran MG: kafelki przeciąga się w miejscu, bez trybu edycji; akcje kafelka w menu „⋯”.
+- `1eecb13` jeden krój interfejsu i jedna skala rozmiarów (wyżej, w „Fonty”); bez `font-mono`, bez rozmiarów w pikselach.
+- `d296e3e` jeden wygląd wybranej opcji: `control-chosen` (wciśnięta płytka, złota krawędź i napis). Czerwony jest tylko dla akcji. Przyciski: `variant={x ? "chosen" : "outline"}`; własne elementy: klasy `control-chosen` / `control-outline`; przełączniki: `SegmentedControl`.
+- `0eb7722` serwer deweloperski przekierowuje `/magnus-helper` na `/magnus-helper/`.
+- `fb607e6` luki między zakładkami: szybkie akcje Sceny używają Plotek (`src/lib/rumors.ts`) i Generatora łupu (`rollLoot` w `lootDb.ts`); kafelek Kości zapisuje historię; Baza wiedzy w menu, gdy ma treść; Sekrety łączą się z Wątkami (`questIds`); plan sesji ma „punkty planu” zamiast „scen”.
+- `7a8911e` mapa aplikacji: `docs/app-map/` z `scripts/app-map.py` (`npm run map`). Folder „Magnus Helper” w sejfie Obsidiana właściciela to dowiązanie do `docs/app-map`.
+
+Do zrobienia (zaproponowane, kolejność wg korzyści; robić po jednym, ze zrzutami przed i po):
+1. **Nagłówki stron**: tytuł z ryciną zajmuje ok. 170 px nad treścią (Testy, Mapa relacji). Wersja zwarta: mniejszy tytuł w jednej linii z akcjami strony.
+2. **Jeden styl zakładek**: zakładki Startu (Przegląd/Przygotowanie/…; to w praktyce linki), walki, ustawień i pasek narzędzi mapy relacji (rząd przycisków z ramkami, zawija się) wyglądają różnie.
+3. **Szerokości formularzy**: np. w Testach wybór postaci i cechy rozciąga się na cały ekran, „Dodatkowy modyfikator” na pół strony.
+4. **Drobne kontrolki**: strzałki ↑/↓ i ikony przy kołach postępu na Ekranie MG, stosy „Reset” przy polach liczbowych na Kościach; chować do menu albo pokazywać po najechaniu (jak kafelki Ekranu MG).
+- Na później: Ekwipunek jest prostą listą, osobną od bazy przedmiotów z Generatora łupu (decyzja właściciela, czy to łączyć).
+
+Nie sprawdzone w przeglądarce: szybkie akcje Sceny (sprawdzone testami), lista wątków w edytorze sekretu (brak wątków w danych), przełącznik Stoper/Minutnik, okno `/player-screen` i widoki telefonowe po zmianie fontów. ESLint: jeden zastany błąd `no-empty` w `TimersPage.tsx`.
+
+Dane w przeglądarce właściciela są prawdziwe i synchronizowane z chmurą: nie zapisywać w nich niczego testowego bez zgody.
