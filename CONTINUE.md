@@ -85,7 +85,7 @@ Do zrobienia (zaproponowane, kolejność wg korzyści; robić po jednym, ze zrzu
 1. ~~**Nagłówki stron**~~ zrobione: jeden zwarty nagłówek na wszystkich stronach (`PageFrame` w `Layout.tsx`, `--fs-title` zmniejszony), ok. 55 px zamiast 115; szerokość 112rem tylko na `WIDE_PAGES` (Ekran MG). W Testach „Edytuj rodzaje testów” jest przyciskiem w nagłówku.
 2. ~~**Jeden styl zakładek**~~ zrobione: `tabClass(active)` w `ui/tabs.tsx` daje wygląd zakładki linkom Startu, panelowi bocznemu walki i mobilnemu przełącznikowi trybu walki; pasek mapy relacji to jeden rząd przycisków bez ramek (włączone: `chosen`), „Ukryj UI” i „Panel” jako ikony.
 3. ~~**Szerokości formularzy**~~ zrobione w Testach: wybór karty 18rem, pola 16rem, modyfikator 12rem, „Z karty / Wpisz ręcznie” obok etykiety. Inne strony nieprzejrzane pod tym kątem.
-4. **Drobne kontrolki**: strzałki ↑/↓ i ikony przy kołach postępu na Ekranie MG, stosy „Reset” przy polach liczbowych na Kościach; chować do menu albo pokazywać po najechaniu (jak kafelki Ekranu MG).
+4. ~~**Drobne kontrolki**~~ zrobione: koło postępu ma jedno menu „⋯” (Edytuj, Wyzeruj, Przesuń, Usuń) przy −/+; Kości używają `NumberInput` z licznikiem, a przycisk przywracania („↺ 1”, „↺ 0”) pokazuje się tylko po zmianie wartości.
 - Na później: Ekwipunek jest prostą listą, osobną od bazy przedmiotów z Generatora łupu (decyzja właściciela, czy to łączyć).
 
 Nie sprawdzone w przeglądarce: szybkie akcje Sceny (sprawdzone testami), lista wątków w edytorze sekretu (brak wątków w danych), przełącznik Stoper/Minutnik, okno `/player-screen` i widoki telefonowe po zmianie fontów. ESLint: jeden zastany błąd `no-empty` w `TimersPage.tsx`.

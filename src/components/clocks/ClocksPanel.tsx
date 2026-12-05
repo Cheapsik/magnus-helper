@@ -1,6 +1,13 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Eye, Link2, Minus, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Eye, Link2, Minus, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Card, CardContent } from "@/components/ui/card";
 import { isDone, moveClock, normalizeClock, tick, useClocks, type Clock } from "@/lib/clocks";
 import { logChronicleEvent } from "@/lib/chronicle";
@@ -34,7 +41,6 @@ export function ClocksPanel({ wide = false }: { wide?: boolean }) {
   const questTitle = (id: string | null) => (id ? quests.find((q) => q.id === id)?.title : undefined);
 
   const iconBtn = "h-8 w-8";
-  const smallBtn = "h-7 w-7 shrink-0";
   return (
     <div className="space-y-3">
       <Button size="sm" onClick={() => setEditing(normalizeClock({ segments: 4 }))}>
@@ -78,18 +84,31 @@ export function ClocksPanel({ wide = false }: { wide?: boolean }) {
                       <div className="flex items-start gap-0.5">
                         <p className="font-medium truncate flex-1 pt-1">{c.name}</p>
                         {c.visibleToPlayers && <Eye className="mt-1.5 mr-1 h-4 w-4 text-muted-foreground shrink-0" aria-label="Widoczny dla graczy" />}
-                        <Button variant="ghost" size="icon" className={smallBtn} aria-label="Edytuj" onClick={() => setEditing(c)}>
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className={smallBtn} aria-label="Przesuń wyżej" disabled={i === 0} onClick={() => setClocks((prev) => moveClock(prev, c.id, -1))}>
-                          <ChevronUp className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className={smallBtn} aria-label="Przesuń niżej" disabled={i === clocks.length - 1} onClick={() => setClocks((prev) => moveClock(prev, c.id, 1))}>
-                          <ChevronDown className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className={cn(smallBtn, "text-destructive")} aria-label="Usuń" onClick={() => remove(c)}>
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button size="icon-sm" variant="ghost" className="shrink-0 text-muted-foreground" aria-label={`Koło ${c.name}: opcje`}>
+                              <MoreHorizontal />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="min-w-44">
+                            <DropdownMenuItem onSelect={() => setEditing(c)}>
+                              <Pencil /> Edytuj
+                            </DropdownMenuItem>
+                            <DropdownMenuItem disabled={c.filled === 0} onSelect={() => update(c.id, (x) => ({ ...x, filled: 0 }))}>
+                              <RotateCcw /> Wyzeruj
+                            </DropdownMenuItem>
+                            <DropdownMenuItem disabled={i === 0} onSelect={() => setClocks((prev) => moveClock(prev, c.id, -1))}>
+                              <ChevronUp /> Przesuń wyżej
+                            </DropdownMenuItem>
+                            <DropdownMenuItem disabled={i === clocks.length - 1} onSelect={() => setClocks((prev) => moveClock(prev, c.id, 1))}>
+                              <ChevronDown /> Przesuń niżej
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem className="text-destructive-ink" onSelect={() => remove(c)}>
+                              <Trash2 /> Usuń koło
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {c.filled}/{c.segments}
@@ -107,9 +126,6 @@ export function ClocksPanel({ wide = false }: { wide?: boolean }) {
                         </Button>
                         <Button variant="outline" size="icon" className={iconBtn} aria-label="Dodaj segment" disabled={done} onClick={() => tickLogged(c, 1)}>
                           <Plus className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className={iconBtn} aria-label="Wyzeruj" disabled={c.filled === 0} onClick={() => update(c.id, (x) => ({ ...x, filled: 0 }))}>
-                          <RotateCcw className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>

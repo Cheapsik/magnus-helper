@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Dice5, Plus, Minus, Trash2, Zap, Box, RotateCcw } from "lucide-react";
+import { Dice5, Trash2, Zap, Box, RotateCcw } from "lucide-react";
 import { announce } from "@/lib/announce";
 import { toast } from "sonner";
 import { useApp } from "@/context/AppContext";
@@ -338,97 +338,41 @@ export default function DicePage() {
             </div>
           </div>
 
-          <div className="mb-3 flex flex-col gap-2.5 lg:mb-4">
-            <div className="rounded-lg border border-border/60 bg-background/40 p-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <label className="field-label">Ilość</label>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="gap-1 px-2 text-muted-foreground touch-manipulation"
-                  onClick={() => setCount(DICE_COUNT_MIN)}
-                  title="Wyzeruj do 1 kości"
-                  aria-label="Wyzeruj ilość do 1"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Reset
-                </Button>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="w-14 shrink-0 touch-manipulation px-0 sm:h-8"
-                  onClick={() => setCount(Math.max(DICE_COUNT_MIN, count - 1))}
-                  aria-label="Zmniejsz ilość"
-                >
-                  <Minus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                </Button>
+          <div className="mb-3 flex flex-col gap-3 lg:mb-4">
+            {(
+              [
+                { label: "Ilość", stepper: "ilość kości", value: count, set: setCount, min: DICE_COUNT_MIN, max: DICE_COUNT_MAX, reset: DICE_COUNT_MIN },
+                { label: "Modyfikator", stepper: "modyfikator", value: modifier, set: setModifier, min: DICE_MODIFIER_MIN, max: DICE_MODIFIER_MAX, reset: 0 },
+              ] as const
+            ).map((f) => (
+              <div key={f.label}>
+                <div className="mb-1.5 flex h-7 items-center justify-between gap-2">
+                  <label className="field-label">{f.label}</label>
+                  {/* Reset only appears once there is something to reset. */}
+                  {f.value !== f.reset && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 gap-1 px-2 text-muted-foreground touch-manipulation"
+                      onClick={() => f.set(f.reset)}
+                      aria-label={`Przywróć ${f.stepper}: ${f.reset}`}
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      {f.reset}
+                    </Button>
+                  )}
+                </div>
                 <NumberInput
-                  value={count}
-                  onChange={(v) => setCount(Math.max(DICE_COUNT_MIN, Math.min(DICE_COUNT_MAX, v)))}
-                  min={DICE_COUNT_MIN}
-                  max={DICE_COUNT_MAX}
-                  className="h-8 min-w-[3.25rem] flex-1 px-2 text-center text-base font-bold tabular-nums sm:h-8"
+                  value={f.value}
+                  onChange={(v) => f.set(Math.max(f.min, Math.min(f.max, v)))}
+                  min={f.min}
+                  max={f.max}
+                  stepperLabel={f.stepper}
+                  className="text-center text-base font-bold"
                 />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="w-14 shrink-0 touch-manipulation px-0 sm:h-8"
-                  onClick={() => setCount(Math.min(DICE_COUNT_MAX, count + 1))}
-                  aria-label="Zwiększ ilość"
-                >
-                  <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                </Button>
               </div>
-            </div>
-            <div className="rounded-lg border border-border/60 bg-background/40 p-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <label className="field-label">Modyfikator</label>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="gap-1 px-2 text-muted-foreground touch-manipulation"
-                  onClick={() => setModifier(0)}
-                  title="Wyzeruj do 0"
-                  aria-label="Wyzeruj modyfikator do 0"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Reset
-                </Button>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="w-14 shrink-0 touch-manipulation px-0 sm:h-8"
-                  onClick={() => setModifier(Math.max(DICE_MODIFIER_MIN, modifier - 1))}
-                  aria-label="Zmniejsz modyfikator"
-                >
-                  <Minus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                </Button>
-                <NumberInput
-                  value={modifier}
-                  onChange={(v) =>
-                    setModifier(Math.max(DICE_MODIFIER_MIN, Math.min(DICE_MODIFIER_MAX, v)))
-                  }
-                  min={DICE_MODIFIER_MIN}
-                  max={DICE_MODIFIER_MAX}
-                  className="h-8 min-w-[3.25rem] flex-1 px-2 text-center text-base font-bold tabular-nums sm:h-8"
-                />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="w-14 shrink-0 touch-manipulation px-0 sm:h-8"
-                  onClick={() => setModifier(Math.min(DICE_MODIFIER_MAX, modifier + 1))}
-                  aria-label="Zwiększ modyfikator"
-                >
-                  <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                </Button>
-              </div>
-            </div>
+            ))}
           </div>
 
           <Button size="lg"
