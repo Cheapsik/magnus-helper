@@ -1,4 +1,5 @@
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import type { BoardOrder } from "@/lib/boardOrder";
 
 export const TILE_TYPES = [
   "sceneList", "narrative", "party", "npcs", "effects", "places", "threads", "tools",
@@ -104,16 +105,22 @@ export const setTileZone = (list: GmTile[], id: string, zone: TileZone): GmTile[
 export const updateTileConfig = (list: GmTile[], id: string, patch: GmTile["config"]) =>
   list.map((t) => (t.id === id ? { ...t, config: { ...t.config, ...patch } } : t));
 
-/** Moves a tile one place earlier (-1) or later (+1) among the tiles of its zone; no-op at the ends. */
-export function moveTile(list: GmTile[], id: string, dir: -1 | 1): GmTile[] {
-  const i = list.findIndex((t) => t.id === id);
-  if (i < 0) return list;
-  let j = i + dir;
-  while (j >= 0 && j < list.length && list[j].zone !== list[i].zone) j += dir;
-  if (j < 0 || j >= list.length) return list;
-  const next = [...list];
-  [next[i], next[j]] = [next[j], next[i]];
-  return next;
+/** Tile ids per zone, in display order: the shape the drag-and-drop board works on. */
+export function tileOrder(list: GmTile[]): BoardOrder {
+  return Object.fromEntries(TILE_ZONES.map((z) => [z, list.filter((t) => t.zone === z).map((t) => t.id)]));
+}
+
+/** The tiles in the given per-zone order, each with the zone it now sits in. Ids missing from `order` keep their place at the end. */
+export function applyTileOrder(list: GmTile[], order: BoardOrder): GmTile[] {
+  const byId = new Map(list.map((t) => [t.id, t]));
+  const placed = TILE_ZONES.flatMap((zone) =>
+    (order[zone] ?? []).flatMap((id) => {
+      const t = byId.get(id);
+      byId.delete(id);
+      return t ? [{ ...t, zone }] : [];
+    }),
+  );
+  return [...placed, ...byId.values()];
 }
 
 /** Turn advance as in the combat tracker: last participant wraps to the next round. */

@@ -144,11 +144,11 @@ function DiceTile() {
   );
 }
 
-function CodexTile({ refId, editing, onPick }: { refId?: string; editing: boolean; onPick: (id: string) => void }) {
+function CodexTile({ refId, choosing, onPick }: { refId?: string; choosing: boolean; onPick: (id: string) => void }) {
   const { codexEntries } = useApp();
   const entry = codexEntries.find((e) => e.id === refId);
   if (codexEntries.length === 0) return empty("Kodeks kampanii jest pusty.");
-  if (editing || !entry)
+  if (choosing || !entry)
     return (
       <RefPicker
         value={entry?.id}
@@ -236,11 +236,12 @@ function DateTile() {
 
 export function TileBody({
   tile,
-  editing,
+  choosing,
   onConfig,
 }: {
   tile: GmTile;
-  editing: boolean;
+  /** The table or codex tile shows its picker again (chosen from the tile menu). */
+  choosing: boolean;
   onConfig: (patch: GmTile["config"]) => void;
 }) {
   const pick = (refId: string) => onConfig({ refId });
@@ -266,11 +267,11 @@ export function TileBody({
     case "clocks":
       return <ClocksPanel />;
     case "table":
-      return <TableRollTile refId={tile.config.refId} editing={editing} onPick={pick} />;
+      return <TableRollTile refId={tile.config.refId} choosing={choosing} onPick={pick} />;
     case "dice":
       return <DiceTile />;
     case "codex":
-      return <CodexTile refId={tile.config.refId} editing={editing} onPick={pick} />;
+      return <CodexTile refId={tile.config.refId} choosing={choosing} onPick={pick} />;
     case "note":
       return (
         <Textarea

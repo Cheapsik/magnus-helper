@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   addTile,
+  applyTileOrder,
   advanceTurn,
   defaultLayout,
-  moveTile,
   newTile,
   removeTile,
   resetLayout,
   resizeTile,
   reviveLayout,
   setTileZone,
+  tileOrder,
   updateTileConfig,
   type GmTile,
 } from "@/lib/gmScreen";
@@ -25,22 +26,23 @@ describe("gmScreen layout", () => {
     expect(updateTileConfig(list, "a", { text: "x" })[0].config).toEqual({ text: "x" });
   });
 
-  it("moves within bounds", () => {
-    const list = [tile("a"), tile("b"), tile("c")];
-    expect(moveTile(list, "b", -1).map((t) => t.id)).toEqual(["b", "a", "c"]);
-    expect(moveTile(list, "c", 1)).toBe(list);
-    expect(moveTile(list, "a", -1)).toBe(list);
+  it("sends tiles between zones", () => {
+    const list = [tile("a"), tile("x", { zone: "left" }), tile("b")];
+    const moved = setTileZone(list, "a", "right");
+    expect(moved.map((t) => t.id)).toEqual(["x", "b", "a"]);
+    expect(moved[2].zone).toBe("right");
+    expect(setTileZone(list, "a", "center")).toBe(list);
   });
 
-  it("moves past tiles of other zones and sends tiles between zones", () => {
-    const list = [tile("a"), tile("x", { zone: "left" }), tile("b"), tile("y", { zone: "left" })];
-    expect(moveTile(list, "b", -1).map((t) => t.id)).toEqual(["b", "x", "a", "y"]);
-    expect(moveTile(list, "y", 1)).toBe(list);
-    expect(moveTile(list, "x", 1).map((t) => t.id)).toEqual(["a", "y", "b", "x"]);
-    const moved = setTileZone(list, "a", "right");
-    expect(moved.map((t) => t.id)).toEqual(["x", "b", "y", "a"]);
-    expect(moved[3].zone).toBe("right");
-    expect(setTileZone(list, "a", "center")).toBe(list);
+  it("round-trips the per-zone order used for dragging", () => {
+    const list = [tile("a"), tile("x", { zone: "left" }), tile("b"), tile("y", { zone: "bottom" })];
+    const order = tileOrder(list);
+    expect(order).toEqual({ left: ["x"], center: ["a", "b"], right: [], bottom: ["y"] });
+    expect(applyTileOrder(list, order).map((t) => t.id)).toEqual(["x", "a", "b", "y"]);
+    // "b" dragged to the top of the right column
+    const after = applyTileOrder(list, { ...order, center: ["a"], right: ["b"] });
+    expect(after.find((t) => t.id === "b")?.zone).toBe("right");
+    expect(after.map((t) => t.id)).toEqual(["x", "a", "b", "y"]);
   });
 
   it("revives stored data", () => {

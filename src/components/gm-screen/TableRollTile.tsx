@@ -6,13 +6,13 @@ import { rollTable, type RandomTable, type TableRoll } from "@/lib/randomTables"
 import { RefPicker } from "./RefPicker";
 
 /** Compact roller for one random table picked in the tile config. */
-export function TableRollTile({ refId, editing, onPick }: { refId?: string; editing: boolean; onPick: (id: string) => void }) {
+export function TableRollTile({ refId, choosing, onPick }: { refId?: string; choosing: boolean; onPick: (id: string) => void }) {
   const [tables] = useLocalStorage<RandomTable[]>("rpg_random_tables", []);
   const [result, setResult] = useState<TableRoll | null>(null);
   const table = tables.find((t) => t.id === refId);
 
   if (tables.length === 0) return <p className="text-sm text-muted-foreground">Brak tabel losowych w kampanii.</p>;
-  if (editing || !table)
+  if (choosing || !table)
     return <RefPicker value={table?.id} options={tables.map((t) => ({ id: t.id, label: t.name }))} onPick={onPick} placeholder="Wybierz tabelę" />;
 
   const roll = () => {

@@ -1,19 +1,48 @@
-import { useEffect, useState } from "react";
-import { Check, ChevronDown, ChevronUp, LayoutTemplate, Pencil, Plus, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { DndContext, DragOverlay, useDroppable, type UniqueIdentifier } from "@dnd-kit/core";
+import { SortableContext, rectSortingStrategy, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { LayoutTemplate, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  DragHandle,
+  animateWhileSorting,
+  dragAnnouncements,
+  dragInstructions,
+  dropAnimation,
+  dropSlotClass,
+  listsFirst,
+  sortTransition,
+  useDragSensors,
+} from "@/components/dnd/sortable";
 import { restoreAt, undoToast } from "@/lib/undo";
 import { TILE_LABELS, TileBody } from "@/components/gm-screen/GmScreenTiles";
 import { usePageHeader } from "@/context/PageHeaderContext";
+import { COLUMN_PREFIX, columnOf, moveItem, type BoardOrder } from "@/lib/boardOrder";
 import {
   TILE_TYPES,
   TILE_ZONES,
   addTile,
-  moveTile,
+  applyTileOrder,
   newTile,
   removeTile,
   resetLayout,
   resizeTile,
   setTileZone,
+  tileOrder,
   updateTileConfig,
   useGmScreenLayout,
   type GmTile,
@@ -36,77 +65,133 @@ const SPAN: Record<TileSize, string> = {
 const SIZE_LABELS: Record<TileSize, string> = { s: "Wąski", m: "Średni", l: "Pełny" };
 const ZONE_LABELS: Record<TileZone, string> = { left: "Lewa kolumna", center: "Środek", right: "Prawa kolumna", bottom: "Dolny rząd" };
 
-type TileControls = {
-  editing: boolean;
-  first: boolean;
-  last: boolean;
-  onMove: (dir: -1 | 1) => void;
+/** Tile controls stay out of sight until the tile is pointed at or focused; on touch screens they always show. */
+const REVEAL =
+  "opacity-0 transition-opacity duration-fast group-hover/tile:opacity-100 group-focus-within/tile:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100";
+
+type TileHandlers = {
   onZone: (zone: TileZone) => void;
   onSize: (size: TileSize) => void;
   onRemove: () => void;
   onConfig: (patch: GmTile["config"]) => void;
 };
 
-function Tile({ tile, editing, first, last, onMove, onZone, onSize, onRemove, onConfig }: { tile: GmTile } & TileControls) {
+function TileMenu({ tile, label, onChoose, onZone, onSize, onRemove }: { tile: GmTile; label: string; onChoose: () => void } & Omit<TileHandlers, "onConfig">) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon-sm" variant="ghost" className={cn("shrink-0 text-muted-foreground", REVEAL)} aria-label={`Kafelek ${label}: opcje`}>
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-44">
+        {(tile.type === "table" || tile.type === "codex") && (
+          <>
+            <DropdownMenuItem onSelect={onChoose}>{tile.type === "table" ? "Zmień tabelę" : "Zmień wpis"}</DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        {tile.zone === "bottom" && (
+          <>
+            <DropdownMenuLabel>Szerokość</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={tile.size} onValueChange={(v) => onSize(v as TileSize)}>
+              {(Object.keys(SIZE_LABELS) as TileSize[]).map((s) => (
+                <DropdownMenuRadioItem key={s} value={s}>
+                  {SIZE_LABELS[s]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>Przenieś do</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            {TILE_ZONES.filter((z) => z !== tile.zone).map((z) => (
+              <DropdownMenuItem key={z} onSelect={() => onZone(z)}>
+                {ZONE_LABELS[z]}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem className="text-destructive-ink" onSelect={onRemove}>
+          <Trash2 /> Usuń kafelek
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** One tile: dragged by its title bar (or the grip, which also takes the keyboard), with a menu for the rest. */
+function Tile({ tile, onZone, onSize, onRemove, onConfig }: { tile: GmTile } & TileHandlers) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: tile.id,
+    transition: sortTransition(),
+    animateLayoutChanges: animateWhileSorting,
+  });
+  const [choosing, setChoosing] = useState(false);
   const titleId = `tile-${tile.id}`;
   const label = TILE_LABELS[tile.type];
   return (
     <section
+      ref={setNodeRef}
       aria-labelledby={titleId}
-      className={cn("panel min-w-0 px-4 pb-4 pt-3", tile.zone === "bottom" && SPAN[tile.size], editing && "outline-dashed outline-1 outline-offset-2 outline-primary/50")}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn("panel group/tile min-w-0 px-4 pb-4 pt-3", tile.zone === "bottom" && SPAN[tile.size], isDragging && dropSlotClass)}
     >
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
-        <h2 id={titleId} className="font-display text-[1.1875rem] font-semibold leading-tight">{label}</h2>
-        {editing && (
-          <div className="flex flex-wrap items-center justify-end gap-1">
-            <Button size="icon-sm" variant="ghost" disabled={first} onClick={() => onMove(-1)} aria-label={`${label}: wyżej`}>
-              <ChevronUp />
-            </Button>
-            <Button size="icon-sm" variant="ghost" disabled={last} onClick={() => onMove(1)} aria-label={`${label}: niżej`}>
-              <ChevronDown />
-            </Button>
-            <select
-              className="field field-sm w-auto"
-              value={tile.zone}
-              onChange={(e) => onZone(e.target.value as TileZone)}
-              aria-label={`${label}: strefa`}
-            >
-              {TILE_ZONES.map((z) => (
-                <option key={z} value={z}>{ZONE_LABELS[z]}</option>
-              ))}
-            </select>
-            {tile.zone === "bottom" && (
-              <select
-                className="field field-sm w-auto"
-                value={tile.size}
-                onChange={(e) => onSize(e.target.value as TileSize)}
-                aria-label={`${label}: szerokość`}
-              >
-                {(Object.keys(SIZE_LABELS) as TileSize[]).map((s) => (
-                  <option key={s} value={s}>{SIZE_LABELS[s]}</option>
-                ))}
-              </select>
-            )}
-            <Button size="icon-sm" variant="ghost" className="text-destructive-ink" onClick={onRemove} aria-label={`Usuń kafelek ${label}`}>
-              <Trash2 />
-            </Button>
-          </div>
-        )}
+      <div className="mb-2.5 flex cursor-grab items-center gap-1 active:cursor-grabbing" onPointerDown={(e) => {
+          // The grip has its own listener, the menu is a button, and events from the portalled menu bubble here too.
+          if (!e.currentTarget.contains(e.target as Node) || (e.target as HTMLElement).closest("button")) return;
+          listeners?.onPointerDown?.(e);
+        }}
+      >
+        <h2 id={titleId} className="min-w-0 flex-1 truncate font-display text-[1.1875rem] font-semibold leading-tight">
+          {label}
+        </h2>
+        <DragHandle ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Przenieś kafelek ${label}`} className={REVEAL} />
+        <TileMenu tile={tile} label={label} onChoose={() => setChoosing(true)} onZone={onZone} onSize={onSize} onRemove={onRemove} />
       </div>
-      <TileBody tile={tile} editing={editing} onConfig={onConfig} />
+      <TileBody
+        tile={tile}
+        choosing={choosing}
+        onConfig={(patch) => {
+          onConfig(patch);
+          if (patch.refId) setChoosing(false);
+        }}
+      />
     </section>
+  );
+}
+
+/** A zone takes a tile dropped onto it, also when it is empty; empty zones only show while a tile is dragged. */
+function Zone({ zone, ids, dragging, className, children }: { zone: TileZone; ids: string[]; dragging: boolean; className: string; children: ReactNode }) {
+  const { setNodeRef } = useDroppable({ id: COLUMN_PREFIX + zone });
+  const empty = ids.length === 0;
+  return (
+    <div ref={setNodeRef} role="group" aria-label={ZONE_LABELS[zone]} className={cn("min-w-0", className, dragging && empty && "min-h-24")}>
+      <SortableContext items={ids} strategy={zone === "left" || zone === "center" ? verticalListSortingStrategy : rectSortingStrategy}>
+        {children}
+      </SortableContext>
+      {dragging && empty && (
+        <p className="col-span-full flex min-h-24 items-center justify-center rounded-[--radius] border border-dashed border-rim text-[length:--fs-meta] text-muted-foreground">
+          {ZONE_LABELS[zone]}: upuść tutaj
+        </p>
+      )}
+    </div>
   );
 }
 
 /**
  * Ekran MG: the scene on the left, what is read and kept secret in the middle, the table's state on the
- * right, tools underneath. Every tile is one of the GM's layout entries, so tiles can be hidden (removed),
- * reordered, moved between zones and, in the bottom row, resized.
+ * right, tools underneath. Tiles are dragged between and within zones by their title bar; the tile menu
+ * moves them without dragging, sets the width in the bottom row and removes them.
  */
 export default function GmScreenPage() {
   const [tiles, setTiles] = useGmScreenLayout();
-  const [editing, setEditing] = useState(false);
-  const [picking, setPicking] = useState(false);
+  const sensors = useDragSensors();
+  const [dragOrder, setDragOrder] = useState<BoardOrder | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   useEffect(() => {
     const key = getStorageKey(OLD_TOOLBOX_NOTE_KEY);
@@ -120,32 +205,41 @@ export default function GmScreenPage() {
   usePageHeader(
     {
       actions: (
-        <>
-          {editing && (
-            <>
-              <Button variant="ghost" onClick={() => setTiles(resetLayout)} title="Domyślne kafelki; notatki zostają">
-                <LayoutTemplate /> Układ domyślny
-              </Button>
-              <Button variant="outline" aria-expanded={picking} onClick={() => setPicking((p) => !p)}>
-                <Plus /> Dodaj kafelek
-              </Button>
-            </>
-          )}
-          <Button aria-pressed={editing} variant={editing ? "chosen" : "outline"} onClick={() => { setEditing((e) => !e); setPicking(false); }}>
-            {editing ? <Check /> : <Pencil />}
-            {editing ? "Gotowe" : "Edytuj układ"}
-          </Button>
-        </>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline">
+              <Plus /> Dodaj kafelek
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="max-h-[min(70vh,32rem)] min-w-48 overflow-y-auto">
+            {TILE_TYPES.map((type) => (
+              <DropdownMenuItem key={type} onSelect={() => setTiles((prev) => addTile(prev, newTile(type)))}>
+                {TILE_LABELS[type]}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() => {
+                const before = tiles;
+                setTiles(resetLayout);
+                undoToast("Przywrócono układ domyślny", () => setTiles(before));
+              }}
+            >
+              <LayoutTemplate /> Przywróć układ domyślny
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       ),
     },
-    [editing, picking],
+    [tiles],
   );
 
-  const actions = (tile: GmTile, zoneTiles: GmTile[], i: number): TileControls => ({
-    editing,
-    first: i === 0,
-    last: i === zoneTiles.length - 1,
-    onMove: (dir) => setTiles((p) => moveTile(p, tile.id, dir)),
+  const baseOrder = useMemo(() => tileOrder(tiles), [tiles]);
+  const order = dragOrder ?? baseOrder;
+  const byId = useMemo(() => new Map(tiles.map((t) => [t.id, t])), [tiles]);
+  const active = activeId ? byId.get(activeId) : undefined;
+
+  const actions = (tile: GmTile): TileHandlers => ({
     onZone: (zone) => setTiles((p) => setTileZone(p, tile.id, zone)),
     onSize: (size) => setTiles((p) => resizeTile(p, tile.id, size)),
     onRemove: () => {
@@ -156,55 +250,76 @@ export default function GmScreenPage() {
     onConfig: (patch) => setTiles((p) => updateTileConfig(p, tile.id, patch)),
   });
 
-  const zone = (z: TileZone, className: string) => {
-    const zoneTiles = tiles.filter((t) => t.zone === z);
-    return (
-      <div className={cn("min-w-0", className)} aria-label={ZONE_LABELS[z]} role="group">
-        {zoneTiles.map((tile, i) => (
-          <Tile key={tile.id} tile={tile} {...actions(tile, zoneTiles, i)} />
-        ))}
-        {editing && zoneTiles.length === 0 && (
-          <p className="rounded-[--radius] border border-dashed border-rim px-4 py-6 text-center text-[length:--fs-meta] text-muted-foreground">
-            {ZONE_LABELS[z]}: pusto. Przenieś tu kafelek.
-          </p>
-        )}
-      </div>
-    );
+  const tileName = (id: UniqueIdentifier) => {
+    const t = byId.get(String(id));
+    return t ? `kafelek „${TILE_LABELS[t.type]}”` : "kafelek";
+  };
+  const place = (id: UniqueIdentifier) => {
+    const zone = columnOf(order, String(id)) as TileZone | undefined;
+    if (!zone) return "poza ekranem";
+    if (String(id).startsWith(COLUMN_PREFIX)) return `strefa „${ZONE_LABELS[zone]}”`;
+    return `miejsce ${order[zone].indexOf(String(id)) + 1} w strefie „${ZONE_LABELS[zone]}”`;
   };
 
-  return (
-    <div className="space-y-4">
-      {editing && picking && (
-        <div className="panel p-3">
-          <p className="field-label mb-2">Nowy kafelek trafi do swojej zwykłej strefy</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            {TILE_TYPES.map((type) => (
-              <Button
-                key={type}
-                variant="secondary"
-                onClick={() => {
-                  setTiles((prev) => addTile(prev, newTile(type)));
-                  setPicking(false);
-                }}
-              >
-                {TILE_LABELS[type]}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
+  const zone = (z: TileZone, className: string) => (
+    <Zone zone={z} ids={order[z]} dragging={activeId !== null} className={className}>
+      {order[z].map((id) => {
+        const tile = byId.get(id);
+        // While dragging, a tile shows the zone it is over (its width in the bottom row, say).
+        return tile && <Tile key={id} tile={{ ...tile, zone: z }} {...actions(tile)} />;
+      })}
+    </Zone>
+  );
 
-      {tiles.length === 0 && !editing ? (
-        <p className="py-10 text-center text-[length:--fs-sm] text-muted-foreground">Ekran jest pusty. Włącz edycję i dodaj kafelki.</p>
-      ) : (
-        // On a wide screen the right column runs the full height and the bottom row sits under the other two.
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)] xl:grid-cols-[minmax(15rem,0.9fr)_minmax(0,2fr)_minmax(17rem,1.1fr)] xl:grid-rows-[auto_1fr]">
-          {zone("left", "flex flex-col gap-4")}
-          {zone("center", "flex flex-col gap-4")}
-          {zone("right", "grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2 lg:col-span-2 xl:col-span-1 xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:grid-cols-1")}
-          {zone("bottom", "grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-4 xl:grid-cols-3")}
-        </div>
-      )}
-    </div>
+  if (tiles.length === 0) {
+    return <p className="py-10 text-center text-[length:--fs-sm] text-muted-foreground">Ekran jest pusty. Dodaj kafelki przyciskiem „Dodaj kafelek”.</p>;
+  }
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={listsFirst((id) => (String(id).startsWith(COLUMN_PREFIX) ? order[String(id).slice(COLUMN_PREFIX.length)] : undefined))}
+      accessibility={{ announcements: dragAnnouncements(tileName, place), screenReaderInstructions: dragInstructions }}
+      onDragStart={({ active }) => {
+        setActiveId(String(active.id));
+        setDragOrder(baseOrder);
+      }}
+      onDragOver={({ active, over }) => {
+        if (!over) return;
+        // Crossing into another zone moves the tile now, so that zone makes room for it.
+        setDragOrder((prev) => {
+          const current = prev ?? baseOrder;
+          const a = String(active.id);
+          const o = String(over.id);
+          return columnOf(current, a) === columnOf(current, o) ? current : moveItem(current, a, o);
+        });
+      }}
+      onDragEnd={({ active, over }) => {
+        if (over && dragOrder) {
+          const next = moveItem(dragOrder, String(active.id), String(over.id));
+          if (next !== baseOrder) setTiles((p) => applyTileOrder(p, next));
+        }
+        setDragOrder(null);
+        setActiveId(null);
+      }}
+      onDragCancel={() => {
+        setDragOrder(null);
+        setActiveId(null);
+      }}
+    >
+      {/* On a wide screen the right column runs the full height and the bottom row sits under the other two. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)] xl:grid-cols-[minmax(15rem,0.9fr)_minmax(0,2fr)_minmax(17rem,1.1fr)] xl:grid-rows-[auto_1fr]">
+        {/* self-stretch: the space under a short column's last tile takes a drop too. */}
+        {zone("left", "flex flex-col gap-4 self-stretch")}
+        {zone("center", "flex flex-col gap-4 self-stretch")}
+        {zone("right", "grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2 lg:col-span-2 xl:col-span-1 xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:grid-cols-1")}
+        {zone("bottom", "grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-4 xl:grid-cols-3")}
+      </div>
+      <DragOverlay dropAnimation={dropAnimation()}>
+        {active && (
+          <div className="surface-elevated rounded-lg px-4 py-2.5 font-display text-[1.1875rem] font-semibold shadow-lg">{TILE_LABELS[active.type]}</div>
+        )}
+      </DragOverlay>
+    </DndContext>
   );
 }
