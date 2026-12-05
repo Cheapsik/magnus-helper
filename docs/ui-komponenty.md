@@ -348,3 +348,33 @@ Decyzje właściciela: wspólne ogłoszenia; „Cofnij” w komunikacie zamiast 
 - Ogłoszenia rzutów i testów w przeglądarce: rzut dopisałby wpisy do historii właściciela, których nie da się usunąć pojedynczo. Kod to jedno wywołanie w każdym miejscu.
 - Prawdziwy czytnik ekranu (sprawdzona treść miejsca ogłoszeń).
 - Przewijanie do aktywnego uczestnika na telefonie (wybór widocznej karty sprawdzony na komputerze).
+
+## UI Showcase i testy regresji wizualnej (2026-12-05)
+
+### Co powstało
+
+| Plik | Rola |
+|---|---|
+| `UiShowcasePage` | Nowe bloki po „Tabeli”: „Edytor i widok Markdown” (edytor i widok tylko do odczytu obok siebie), „Kalendarz” (`MonthGrid` z przykładowymi wydarzeniami), „Kolejność” (lista dnd-kit z klawiaturą), „Media” (`FileDropZone`, `ZoomableImage` z planem w SVG), „Informacja zwrotna” (`undoToast`, `announce`). |
+| `App.tsx`: `/dev/ui` | Ten sam katalog bez logowania i bez powłoki aplikacji, tylko w `npm run dev` (jak `/dev/kronika`). Na nim działają testy wizualne. `/ui` zostaje w aplikacji. |
+| `tabs.tsx` | `TabsList` zawija zakładki (`max-w-full flex-wrap`). Wcześniej długi pasek zakładek rozpychał stronę na telefonie (604 px przy ekranie 412 px), przez co cała strona przewijała się w bok. |
+| `playwright.config.ts`, `e2e/ui-showcase.spec.ts` | Playwright (był już w zależnościach). Dwa profile: komputer 1280×900 i telefon (Pixel 7, skala 1). Ciemny motyw, ograniczony ruch, animacje wyłączone, tolerancja 1% pikseli. Zrzut każdego z 15 bloków `/dev/ui` osobno, test klawiatury siatki kalendarza (tylko komputer) i zrzut całej strony `/dev/kronika?grafika=bez`. Serwer uruchamia się sam na porcie 5179. |
+
+### Jak używać
+
+```sh
+npm run test:visual          # porównanie z wzorcami w e2e/__screenshots__
+npm run test:visual:update   # nowe wzorce po zamierzonej zmianie wyglądu
+```
+
+Wzorce są zrobione na macOS (nazwa pliku kończy się na `-darwin.png`); na innym systemie fonty renderują się inaczej i trzeba zrobić własne. Razem 32 pliki, ok. 10 MB (najwięcej zajmują tekstury: zrzuty kroniki po ok. 1,5 MB). Raport z różnicami ląduje w `playwright-report/`, pliki robocze w `test-results/` (oba w `.gitignore`).
+
+### Weryfikacja
+
+- `tsc` 0 błędów, testy 347/347, ESLint 23 błędy jak przed zmianą, build OK.
+- `npm run test:visual` dwa razy z rzędu: 33 zaliczone, 1 pominięty (test klawiatury na telefonie), bez różnic między przebiegami.
+
+### Nie sprawdzono
+
+- Wzorce na Linuksie i w CI (nie ma CI w repo).
+- Strony aplikacji za logowaniem: testy obejmują tylko publiczne strony deweloperskie, bo reszta wymaga konta i danych z chmury.

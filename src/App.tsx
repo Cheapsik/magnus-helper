@@ -56,7 +56,7 @@ import PlayerApp from "@/pages/PlayerApp";
 import { setPendingInvite, useAppRole, useMemberships, usePendingInvite } from "@/lib/sharedCampaigns";
 import { useAuth } from "@/context/AuthContext";
 
-// Dev-only design system catalogue; the import is dropped from production builds.
+// Dev-only design system catalogue (/ui, and /dev/ui without signing in for the visual tests); dropped from production builds.
 const UiShowcasePage = import.meta.env.DEV ? lazy(() => import("@/pages/UiShowcasePage")) : null;
 // Dev-only chronicle preview with sample data, reachable without signing in (screenshots, reviewers).
 const ChronicleFixturePage = import.meta.env.DEV ? lazy(() => import("@/pages/ChronicleFixturePage")) : null;
@@ -189,6 +189,12 @@ const App = () => (
                             <Route path="/join/:token" element={<JoinLink />} />
                             {ChronicleFixturePage && (
                               <Route path="/dev/kronika" element={<Suspense fallback={null}><ChronicleFixturePage /></Suspense>} />
+                            )}
+                            {UiShowcasePage && (
+                              <Route
+                                path="/dev/ui"
+                                element={<Suspense fallback={null}><main className="mx-auto max-w-6xl px-6 py-10"><UiShowcasePage /></main></Suspense>}
+                              />
                             )}
                             <Route path="/*" element={<ProtectedApp />} />
                           </Routes>

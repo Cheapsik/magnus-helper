@@ -1,4 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
+import { DndContext, DragOverlay, closestCenter } from "@dnd-kit/core";
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { toast } from "sonner";
 import { Bell, ChevronDown, Dices, Plus, Shield, Sword, Trash2, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,8 +28,23 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { confirmDialog } from "@/components/ui/dialogs";
+import { MarkdownView } from "@/components/editor/MarkdownView";
+import { MonthGrid } from "@/components/calendar/MonthGrid";
+import { DragHandle, dragAnnouncements, dragInstructions, dropAnimation, dropSlotClass, sortTransition, useDragSensors } from "@/components/dnd/sortable";
+import { FileDropZone } from "@/components/media/FileDropZone";
+import { ZoomableImage } from "@/components/media/ZoomableImage";
+import { realCalendar, type CalendarDate, type CalendarEvent } from "@/lib/campaignCalendar";
+import { announce } from "@/lib/announce";
+import { undoToast } from "@/lib/undo";
+import { cn } from "@/lib/utils";
 
-/** Dev-only catalogue of Magnus UI: every block renders the production component. */
+const RichTextEditor = lazy(() => import("@/components/editor/RichTextEditor"));
+
+/**
+ * Dev-only catalogue of Magnus UI: every block renders the production component, with local
+ * sample data only (nothing here writes storage). Routes: /ui in the app, /dev/ui without signing in
+ * (the visual regression tests in e2e/ photograph it).
+ */
 export default function UiShowcasePage() {
   const [kind, setKind] = useState<"hero" | "npc" | "monster">("hero");
   const [source, setSource] = useState<"card" | "manual">("card");
@@ -389,6 +407,177 @@ export default function UiShowcasePage() {
           </TableBody>
         </Table>
       </Block>
+
+      <Block title="Edytor i widok Markdown">
+        <MarkdownBlock />
+      </Block>
+
+      <Block title="Kalendarz">
+        <CalendarBlock />
+      </Block>
+
+      <Block title="Kolejność">
+        <SortableBlock />
+      </Block>
+
+      <Block title="Media">
+        <MediaBlock />
+      </Block>
+
+      <Block title="Informacja zwrotna">
+        <FeedbackBlock />
+      </Block>
+    </div>
+  );
+}
+
+const SAMPLE_MARKDOWN = [
+  "## List od kapitana",
+  "",
+  "Spotkajmy się **o świcie** przy *starym młynie*. Nie zabieraj ~~straży~~ nikogo.",
+  "",
+  "- latarnia",
+  "- lina",
+  "",
+  "- [x] przeczytany",
+  "- [ ] odpisany",
+  "",
+  "> Kto pyta o drogę, ten błądzi rzadziej.",
+  "",
+  "Pozdrów ode mnie @[npc:showcase:Kapitan straży].",
+].join("\n");
+
+function MarkdownBlock() {
+  const [text, setText] = useState(SAMPLE_MARKDOWN);
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Field label="Edytor (zapis w Markdown)">
+        <Suspense fallback={<div className="field h-64" aria-busy />}>
+          <RichTextEditor value={text} onChange={setText} aria-label="Przykładowy tekst" placeholder="Treść… (@ wzmianka)" />
+        </Suspense>
+      </Field>
+      <Field label="Widok tylko do odczytu">
+        <div className="surface-recessed rounded-[--radius] px-4 py-3">
+          <MarkdownView markdown={text} />
+        </div>
+      </Field>
+    </div>
+  );
+}
+
+const CALENDAR = realCalendar(2026);
+const CALENDAR_EVENTS: CalendarEvent[] = [
+  { id: "e1", title: "Jarmark", date: { year: 2026, month: 0, day: 15 }, description: "", yearly: false },
+  { id: "e2", title: "Święto plonów", date: { year: 2026, month: 0, day: 24 }, description: "", yearly: true },
+];
+
+function CalendarBlock() {
+  const [view, setView] = useState({ year: 2026, month: 0 });
+  const [selected, setSelected] = useState<CalendarDate>({ year: 2026, month: 0, day: 11 });
+  return (
+    <div className="max-w-2xl space-y-2">
+      <MonthGrid definition={CALENDAR} events={CALENDAR_EVENTS} today={10} view={view} selected={selected} onView={setView} onSelect={setSelected} />
+      <p className="text-[length:--fs-meta] text-muted-foreground">Jeden przystanek Tab; strzałki, Home/End, PageUp/PageDown, Enter wybiera.</p>
+    </div>
+  );
+}
+
+function SortableBlock() {
+  const [items, setItems] = useState(["Barka bez załogi", "Przesłuchanie przewoźnika", "Pościg po dachach", "Ucieczka kanałami"]);
+  const [dragged, setDragged] = useState<string | null>(null);
+  const sensors = useDragSensors();
+  return (
+    <div className="max-w-md space-y-2">
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        accessibility={{
+          announcements: dragAnnouncements((id) => `scena „${id}”`, (id) => `miejsce ${items.indexOf(String(id)) + 1}`),
+          screenReaderInstructions: dragInstructions,
+        }}
+        onDragStart={({ active }) => setDragged(String(active.id))}
+        onDragCancel={() => setDragged(null)}
+        onDragEnd={({ active, over }) => {
+          setDragged(null);
+          const from = items.indexOf(String(active.id));
+          const to = over ? items.indexOf(String(over.id)) : -1;
+          if (to >= 0 && from !== to) setItems((list) => arrayMove(list, from, to));
+        }}
+      >
+        <SortableContext items={items} strategy={verticalListSortingStrategy}>
+          {items.map((item) => <SortableRow key={item} id={item} />)}
+        </SortableContext>
+        <DragOverlay dropAnimation={dropAnimation()}>
+          {dragged && <div className="surface-elevated flex h-[--h-control] items-center rounded-[--radius] px-3 text-sm shadow-lg">{dragged}</div>}
+        </DragOverlay>
+      </DndContext>
+    </div>
+  );
+}
+
+function SortableRow({ id }: { id: string }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id, transition: sortTransition() });
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn("surface-raised flex h-[--h-control] items-center gap-2 rounded-[--radius] px-1 text-sm", isDragging && dropSlotClass)}
+    >
+      <DragHandle ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Przenieś: ${id}`} />
+      <span className="truncate">{id}</span>
+    </div>
+  );
+}
+
+// A made-up plan of three rooms, so the zoom has something to show without loading a file.
+const SAMPLE_MAP =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">' +
+      '<rect width="800" height="500" fill="#d8c8a4"/>' +
+      '<g fill="none" stroke="#4a3a28" stroke-width="6"><rect x="60" y="60" width="260" height="180"/><rect x="380" y="60" width="360" height="380"/><rect x="60" y="300" width="260" height="140"/>' +
+      '<path d="M320 150 H380 M190 240 V300"/></g>' +
+      '<g fill="#4a3a28" font-family="serif" font-size="28"><text x="120" y="160">Sień</text><text x="500" y="260">Krypta</text><text x="110" y="380">Kaplica</text></g>' +
+      "</svg>",
+  );
+
+function MediaBlock() {
+  const [file, setFile] = useState<string | null>(null);
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Field label="Strefa wgrywania (kliknij, upuść lub wklej)">
+        <FileDropZone
+          accept="image/jpeg,image/png,image/webp"
+          formats="JPG, PNG, WebP"
+          onFile={(f) => setFile(f.name)}
+          className="flex h-64 w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-input px-3 py-3 text-sm text-muted-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[dragging]:border-ring data-[dragging]:text-foreground"
+        >
+          {(dragging) => (dragging ? "Upuść obraz tutaj" : file ? `Wybrano: ${file}` : "Przeciągnij obraz, wklej go lub kliknij, aby wybrać (JPG, PNG, WebP)")}
+        </FileDropZone>
+      </Field>
+      <Field label="Przybliżanie (kółko, przeciąganie, 0 dopasowuje)">
+        <div className="h-64 overflow-hidden rounded-[--radius] bg-black">
+          <ZoomableImage src={SAMPLE_MAP} alt="Przykładowy plan trzech komnat" className="h-full w-full" />
+        </div>
+      </Field>
+    </div>
+  );
+}
+
+function FeedbackBlock() {
+  return (
+    <div className="space-y-4">
+      <Row label="Cofnij zamiast pytania">
+        <Button variant="outline" onClick={() => undoToast("Usunięto: Strażnik bramy", () => toast("Przywrócono: Strażnik bramy"))}>
+          <Trash2 /> Usuń uczestnika
+        </Button>
+      </Row>
+      <Row label="Ogłoszenie dla czytnika ekranu (niewidoczne)">
+        <Button variant="outline" onClick={() => announce("Runda 2, tura: Wilk")}>
+          <Bell /> Ogłoś zmianę tury
+        </Button>
+        <span className="text-[length:--fs-meta] text-muted-foreground">Czytnik przeczyta „Runda 2, tura: Wilk” bez przenoszenia fokusu.</span>
+      </Row>
     </div>
   );
 }

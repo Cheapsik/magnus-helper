@@ -7,7 +7,8 @@ const Tabs = TabsPrimitive.Root;
 
 /**
  * The active tab's underline is one bar that slides between tabs. Until the bar
- * has measured itself, each active tab keeps its own border.
+ * has measured itself, each active tab keeps its own border. Tabs that do not fit wrap to
+ * another row instead of pushing the page sideways on a phone.
  */
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
@@ -53,7 +54,7 @@ const TabsList = React.forwardRef<
       }}
       data-tab-indicator={bar ? "" : undefined}
       className={cn(
-        "relative inline-flex items-end justify-start gap-1 border-b border-border text-secondary-foreground [&[data-tab-indicator]>[data-state=active]]:border-b-transparent",
+        "relative inline-flex max-w-full flex-wrap items-end justify-start gap-1 border-b border-border text-secondary-foreground [&[data-tab-indicator]>[data-state=active]]:border-b-transparent",
         className,
       )}
       {...props}
