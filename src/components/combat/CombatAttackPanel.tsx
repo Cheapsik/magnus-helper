@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Dices, Settings2, Swords, X } from "lucide-react";
-import { toast } from "sonner";
+import { undoToast } from "@/lib/undo";
 import type { Combatant } from "@/context/AppContext";
 import { type Card as CampaignCard, type CardKind, type LabelledRef, readNumberRef } from "@/lib/cardSchema";
 import type { AttackType, CampaignSystem } from "@/lib/campaignSystem";
@@ -208,11 +208,22 @@ function AttackForm({
   const applyDamage = () => {
     if (!target || damage?.final == null) return;
     const { final } = damage;
+    // What was actually taken (not below 0), so undo gives back exactly that.
+    const taken = Math.min(final, Math.max(0, target.resource.current));
     setCombatants((prev) =>
       prev.map((c) => (c.id === target.id ? { ...c, resource: { ...c.resource, current: Math.max(0, c.resource.current - final) } } : c)),
     );
     setApplied(true);
-    toast.success(`${target.name}: −${final}${target.resourceLabel ? ` ${target.resourceLabel}` : ""}`);
+    undoToast(`${target.name}: −${final}${target.resourceLabel ? ` ${target.resourceLabel}` : ""}`, () => {
+      setCombatants((prev) =>
+        prev.map((c) => {
+          if (c.id !== target.id) return c;
+          const back = c.resource.current + taken;
+          return { ...c, resource: { ...c.resource, current: c.resource.max > 0 ? Math.min(c.resource.max, back) : back } };
+        }),
+      );
+      setApplied(false);
+    });
   };
 
   return (

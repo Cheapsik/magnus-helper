@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Dice5, Plus, Minus, Trash2, Zap, Box, RotateCcw } from "lucide-react";
+import { announce } from "@/lib/announce";
 import { toast } from "sonner";
 import { useApp } from "@/context/AppContext";
 import { rollDice, formatDice, DEFAULT_PRESETS } from "@/lib/dice";
@@ -178,6 +179,13 @@ export default function DicePage() {
     addRoll(roll);
     startRoll(s * c + Math.abs(m), total);
   };
+
+  // Read the total once the animation (2D or 3D) has settled.
+  useEffect(() => {
+    if (!lastResult || isRolling || physicsRolling) return;
+    const dice = lastResult.results.length > 1 ? ` (${lastResult.results.join(", ")})` : "";
+    announce(`${lastResult.label}: ${lastResult.total}${dice}`);
+  }, [lastResult, isRolling, physicsRolling]);
 
   // Enter or R rolls the current dice unless the GM is typing or a control has focus.
   useEffect(() => {

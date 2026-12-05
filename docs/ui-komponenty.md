@@ -316,3 +316,35 @@ Decyzje właściciela: bez wykresu Gantta; siatka miesiąca zostaje własna, dos
 
 - Czytnik ekranu na żywo (sprawdzone tylko atrybuty).
 - Kronika ze scenami, decyzjami i ujawnionymi sekretami w przeglądarce (pokryte testem).
+
+## Faza 7: interakcje przy stole (2026-12-05)
+
+Przegląd: rzuty (animacja z ograniczonym ruchem, Enter/R), testy (karta wyniku), walka (N / Shift+N), timery (komunikat i dźwięk), sceny i ekran MG działały. Braki: żadnych ogłoszeń dla czytnika ekranu, natychmiastowe i nieodwracalne usuwanie w trakcie gry, aktywny uczestnik walki oznaczony tylko kolorem.
+
+Decyzje właściciela: wspólne ogłoszenia; „Cofnij” w komunikacie zamiast okienek potwierdzenia; oznaczenie i przewijanie aktywnego uczestnika; zasady, silniki, timery i sceny bez zmian, bez nowych skrótów i animacji.
+
+### Co powstało
+
+| Plik | Rola |
+|---|---|
+| `src/lib/announce.ts` | `announce(text)`: jedno ukryte miejsce `role="status"` / `aria-live="polite"` w `<body>`, czytane bez przenoszenia fokusu; ten sam tekst dwa razy jest czytany dwa razy. Ograniczenie: modalne okno Radix ukrywa elementy obok siebie, więc w otwartym oknie ogłoszeń nie słychać (opisane w kodzie). Test. |
+| `src/lib/undo.tsx` | `restoreAt` (wstawia element z powrotem na jego miejsce, jeśli go nie ma) i `undoToast` (komunikat na 6 s z przyciskiem „Cofnij”). Przycisk to nasz `Button`, bo przycisk akcji Sonnera nadpisuje klasy motywu (był biały). Test. |
+| Rzuty (`DicePage`) | Ogłoszenie sumy po zakończeniu animacji (2D i 3D), np. „2k6+1: 9 (4, 4)”. |
+| Testy (`TestsPage`) | Ogłoszenie: rodzaj testu, wynik słowny i liczba. |
+| Walka (`CombatPage`, `CombatantCard`, `CombatAttackPanel`) | Ogłoszenie zmiany tury („Runda 2, tura: Goblin”) tylko po ruchu MG (nie przy wczytaniu ani zmianie walki) oraz rany i leczenia z karty („Goblin: −4, zostało 6/10”). Karta aktywnego uczestnika ma `aria-current="step"` i po zmianie tury przewija się do widoku (płynnie albo od razu przy ograniczonym ruchu; nic, gdy już widać). „Cofnij” po usunięciu uczestnika (wraca do tej walki, na swoje miejsce), zamknięciu walki (odmowa z komunikatem, gdy jest już 6 walk, bo zapis i tak obciąłby nadmiar) i obrażeniach z panelu ataku (oddaje dokładnie to, co odjęto). |
+| Ekran MG (`GmScreenPage`) | „Cofnij” po usunięciu kafelka, na to samo miejsce. |
+
+**Zależności:** brak nowych. Główny pakiet 760,7 → 761,7 kB gzip.
+
+### Weryfikacja
+
+- `tsc` 0 błędów, testy 347/347, ESLint 23 błędy jak przed zmianą, build OK, brak błędów w konsoli.
+- Przeglądarka (kampania testowa, trzech uczestników testowych): N ogłasza „Runda 1, tura: Test Beta”, po pełnym kole „Runda 2, tura: Test Alfa”; rana 4 i leczenie 2 ogłaszają „−4, zostało 6/10” i „+2, zostało 8/10”; usunięcie uczestnika i „Cofnij” przywraca go na to samo miejsce; obrażenia 3 z panelu ataku i „Cofnij” zostawiają punkty bez zmian; zamknięcie walki i „Cofnij” przywraca ją ze stanami; usunięcie kafelka i „Cofnij” daje układ identyczny jak przed. Przycisk „Cofnij” sprawdzony przed poprawką (biały) i po niej (w motywie).
+- Sprzątanie: walka wróciła do stanu sprzed testu (jedna walka, runda 1, stany właściciela bez zmian). Podczas testu skrypt usunął kafelek „Data świata” i komunikat zniknął przed kliknięciem „Cofnij”; kafelek dodany ponownie przez „Dodaj kafelek”, w tym samym miejscu lewej kolumny (nowy identyfikator, kafelek nie ma ustawień).
+- Zrzuty: `/private/tmp/claude-501/s/832374807711/scratchpad/faza7/`.
+
+### Nie sprawdzono
+
+- Ogłoszenia rzutów i testów w przeglądarce: rzut dopisałby wpisy do historii właściciela, których nie da się usunąć pojedynczo. Kod to jedno wywołanie w każdym miejscu.
+- Prawdziwy czytnik ekranu (sprawdzona treść miejsca ogłoszeń).
+- Przewijanie do aktywnego uczestnika na telefonie (wybór widocznej karty sprawdzony na komputerze).

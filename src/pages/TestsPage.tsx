@@ -6,6 +6,7 @@ import { type Card as CampaignCard, type CardKind, CARD_KINDS, CARD_KIND_LABELS,
 import { type TestMode, type TestType } from "@/lib/campaignSystem";
 import { useCampaignSystem, useCards } from "@/lib/cardStore";
 import { refKey } from "@/lib/structureOps";
+import { announce } from "@/lib/announce";
 import { type RollMode, type TestOutcome, diceIssue, pickDifficulty, resolveTest } from "@/lib/testEngine";
 import { resolveComputedValues } from "@/lib/formulaEngine";
 import { Card, CardContent } from "@/components/ui/card";
@@ -137,6 +138,7 @@ export default function TestsPage() {
     };
     setResult(entry);
     setHistory((prev) => [entry, ...prev].slice(0, HISTORY_LIMIT));
+    announce(`${testType.name}: ${headline(outcome)}, wynik ${mainNumber(outcome)}`);
   };
 
   const clearHistory = () => {

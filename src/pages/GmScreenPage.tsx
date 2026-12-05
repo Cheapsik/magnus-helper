@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, ChevronDown, ChevronUp, LayoutTemplate, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { restoreAt, undoToast } from "@/lib/undo";
 import { TILE_LABELS, TileBody } from "@/components/gm-screen/GmScreenTiles";
 import { usePageHeader } from "@/context/PageHeaderContext";
 import {
@@ -147,7 +148,11 @@ export default function GmScreenPage() {
     onMove: (dir) => setTiles((p) => moveTile(p, tile.id, dir)),
     onZone: (zone) => setTiles((p) => setTileZone(p, tile.id, zone)),
     onSize: (size) => setTiles((p) => resizeTile(p, tile.id, size)),
-    onRemove: () => setTiles((p) => removeTile(p, tile.id)),
+    onRemove: () => {
+      const index = tiles.findIndex((t) => t.id === tile.id);
+      setTiles((p) => removeTile(p, tile.id));
+      undoToast(`Usunięto kafelek „${TILE_LABELS[tile.type]}”`, () => setTiles((p) => restoreAt(p, tile, index)));
+    },
     onConfig: (patch) => setTiles((p) => updateTileConfig(p, tile.id, patch)),
   });
 

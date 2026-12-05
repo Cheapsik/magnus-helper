@@ -71,6 +71,8 @@ export function CombatantCard({
 
   return (
     <Card
+      aria-current={isActive ? "step" : undefined}
+      data-active-combatant={isActive || undefined}
       className={cn(
         "overflow-hidden transition-colors",
         isActive && "live-marker border-destructive/40 bg-destructive/[0.04]",

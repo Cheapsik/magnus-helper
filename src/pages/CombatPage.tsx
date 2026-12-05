@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { Plus, Flag } from "lucide-react";
 import { useApp } from "@/context/AppContext";
@@ -7,6 +7,8 @@ import { useLocation } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { logChronicleEvent } from "@/lib/chronicle";
+import { announce } from "@/lib/announce";
+import { restoreAt, undoToast } from "@/lib/undo";
 import { cn } from "@/lib/utils";
 import { FightTabsBar } from "@/components/combat/FightTabsBar";
 import { CombatPresetsMobileTab } from "@/components/combat/CombatPresetsPanel";
@@ -29,6 +31,7 @@ import {
   addPresetFromFight,
   createEmptyFight,
   removeFight,
+  updateFightById,
   renameFight,
   setActiveFightId,
   setFightStatus,
@@ -108,9 +111,36 @@ export default function CombatPage() {
   };
 
   const removeCombatant = (id: string) => {
+    const index = combatants.findIndex((c) => c.id === id);
+    const removed = combatants[index];
+    const fightId = combatSessions.activeFightId;
     setCombatants((prev) => prev.filter((c) => c.id !== id));
     if (actionAttackerId === id) setActionAttackerId(null);
     if (combatTurn >= sorted.length - 1) setCombatTurn(0);
+    if (removed)
+      undoToast(`Usunięto: ${removed.name}`, () =>
+        setCombatSessions((prev) => updateFightById(prev, fightId, (f) => ({ ...f, combatants: restoreAt(f.combatants, removed, index) }))),
+      );
+  };
+
+  // The latest state for undo buttons that outlive this render.
+  const sessionsRef = useRef(combatSessions);
+  sessionsRef.current = combatSessions;
+
+  const closeFight = (id: string) => {
+    const index = combatSessions.fights.findIndex((f) => f.id === id);
+    const fight = combatSessions.fights[index];
+    setCombatSessions((prev) => removeFight(prev, id));
+    setActionAttackerId(null);
+    if (!fight) return;
+    undoToast(`Zamknięto walkę „${fight.name}”`, () => {
+      // Saved state keeps at most MAX_COMBAT_FIGHTS, so a fight over the limit would vanish on reload.
+      if (sessionsRef.current.fights.length >= MAX_COMBAT_FIGHTS) {
+        toast.error(`Można prowadzić najwyżej ${MAX_COMBAT_FIGHTS} walk naraz. Zamknij którąś, aby przywrócić „${fight.name}”.`);
+        return;
+      }
+      setCombatSessions((prev) => ({ ...prev, fights: restoreAt(prev.fights, fight, index) }));
+    });
   };
 
   const duplicateCombatant = (c: Combatant) => {
@@ -121,20 +151,40 @@ export default function CombatPage() {
   };
 
   const adjustResource = (id: string, delta: number) => {
+    const c = combatants.find((x) => x.id === id);
+    if (c) {
+      const left = clampResource(c, c.resource.current + delta);
+      announce(`${c.name}: ${delta < 0 ? `−${-delta}` : `+${delta}`}, zostało ${left}${c.resource.max > 0 ? `/${c.resource.max}` : ""}`);
+    }
     setCombatants((prev) =>
       prev.map((c) => (c.id === id ? { ...c, resource: { ...c.resource, current: clampResource(c, c.resource.current + delta) } } : c)),
     );
   };
 
+  // Set when the GM moves the turn, so the effect below speaks and scrolls only then (not on load or fight switch).
+  const turnMoved = useRef(false);
+  useEffect(() => {
+    if (!turnMoved.current) return;
+    turnMoved.current = false;
+    const active = sorted[combatTurn];
+    if (active) announce(`Runda ${combatRound}, tura: ${active.name}`);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // The desktop and mobile layouts each render the card; scroll to the one on screen.
+    const card = [...document.querySelectorAll("[data-active-combatant]")].find((el) => el.getClientRects().length > 0);
+    card?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [combatTurn, combatRound, sorted]);
+
   const nextTurn = () => {
     if (sorted.length === 0) return;
+    turnMoved.current = true;
     if (combatTurn >= sorted.length - 1) { setCombatTurn(0); setCombatRound((r) => r + 1); }
     else setCombatTurn((t) => t + 1);
     setActionAttackerId(null);
   };
 
   const prevTurn = () => {
-    if (sorted.length === 0) return;
+    if (sorted.length === 0 || (combatTurn <= 0 && combatRound <= 1)) return;
+    turnMoved.current = true;
     if (combatTurn <= 0) {
       if (combatRound > 1) { setCombatTurn(sorted.length - 1); setCombatRound((r) => r - 1); }
     } else setCombatTurn((t) => t - 1);
@@ -355,10 +405,7 @@ export default function CombatPage() {
           setEditingId(null);
         }}
         onRenameFight={(id, name) => setCombatSessions((prev) => renameFight(prev, id, name))}
-        onRemoveFight={(id) => {
-          setCombatSessions((prev) => removeFight(prev, id));
-          setActionAttackerId(null);
-        }}
+        onRemoveFight={closeFight}
         onToggleFinished={(id) => {
           const fight = combatSessions.fights.find((f) => f.id === id);
           if (!fight) return;
