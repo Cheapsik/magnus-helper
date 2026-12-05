@@ -3,6 +3,7 @@ import { Settings2 } from "lucide-react";
 import type { Combatant } from "@/context/AppContext";
 import type { CombatPreset } from "@/lib/combatSessions";
 import { cn } from "@/lib/utils";
+import { tabClass } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { CombatPresetsPanel } from "@/components/combat/CombatPresetsPanel";
@@ -42,7 +43,7 @@ export function CombatSidePanel({
         className,
       )}
     >
-      <div className="flex border-b border-border shrink-0">
+      <div className="flex shrink-0 border-b border-border px-1">
         {(
           [
             { id: "karty" as const, label: "Karty" },
@@ -54,12 +55,8 @@ export function CombatSidePanel({
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={cn(
-              "flex-1 py-2.5 text-2xs sm:text-xs font-semibold transition-colors",
-              tab === id
-                ? "bg-card text-primary border-b-2 border-primary -mb-px"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/30",
-            )}
+            aria-pressed={tab === id}
+            className={cn(tabClass(tab === id), "flex-1 px-2")}
           >
             {label}
           </button>

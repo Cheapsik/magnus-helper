@@ -116,20 +116,13 @@ export function MapToolbar({ onAutoLayout }: MapToolbarProps) {
               : "top-2"
         )}
       >
-        <div className="bg-card/95 border border-border px-2 py-1 flex items-center gap-1 backdrop-blur flex-wrap">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setUiVisible(false)}
-           
-            title="Ukryj panele"
-          >
-            <PanelLeftClose className="h-3 w-3 mr-1" />
-            Ukryj UI
+        <div className="flex w-full items-center gap-0.5 overflow-x-auto border border-border bg-card/95 p-1 backdrop-blur [scrollbar-width:none]">
+          <Button size="icon-sm" variant="ghost" onClick={() => setUiVisible(false)} title="Ukryj panele" aria-label="Ukryj panele">
+            <PanelLeftClose />
           </Button>
           <Button
             size="sm"
-            aria-pressed={sessionMode} variant={sessionMode ? "chosen" : "outline"}
+            aria-pressed={sessionMode} variant={sessionMode ? "chosen" : "ghost"}
             onClick={() => setSessionMode((v) => !v)}
            
           >
@@ -137,7 +130,7 @@ export function MapToolbar({ onAutoLayout }: MapToolbarProps) {
             Tryb sesji
           </Button>
           {!sessionMode && (
-            <Button size="sm" variant="outline" onClick={onAutoLayout}>
+            <Button size="sm" variant="ghost" onClick={onAutoLayout}>
               <LayoutGrid className="h-3 w-3 mr-1" />
               Ułóż
             </Button>
@@ -146,7 +139,7 @@ export function MapToolbar({ onAutoLayout }: MapToolbarProps) {
             <>
               <Button
                 size="sm"
-                aria-pressed={showFilters} variant={showFilters ? "chosen" : "outline"}
+                aria-pressed={showFilters} variant={showFilters ? "chosen" : "ghost"}
                 onClick={() => setShowFilters((v) => !v)}
                
               >
@@ -155,7 +148,7 @@ export function MapToolbar({ onAutoLayout }: MapToolbarProps) {
               </Button>
               <Button
                 size="sm"
-                aria-pressed={showLegend} variant={showLegend ? "chosen" : "outline"}
+                aria-pressed={showLegend} variant={showLegend ? "chosen" : "ghost"}
                 onClick={() => setShowLegend((v) => !v)}
                
               >
@@ -168,7 +161,7 @@ export function MapToolbar({ onAutoLayout }: MapToolbarProps) {
               </Button>
               <Button
                 size="sm"
-                aria-pressed={showSessions} variant={showSessions ? "chosen" : "outline"}
+                aria-pressed={showSessions} variant={showSessions ? "chosen" : "ghost"}
                 onClick={() => setShowSessions((v) => !v)}
                
               >
@@ -177,7 +170,7 @@ export function MapToolbar({ onAutoLayout }: MapToolbarProps) {
               </Button>
               <Button
                 size="sm"
-                aria-pressed={showTimeline} variant={showTimeline ? "chosen" : "outline"}
+                aria-pressed={showTimeline} variant={showTimeline ? "chosen" : "ghost"}
                 onClick={() => setShowTimeline((v) => !v)}
                
               >
@@ -187,17 +180,14 @@ export function MapToolbar({ onAutoLayout }: MapToolbarProps) {
             </>
           )}
           <Button
-            size="sm"
-            variant="outline"
+            size="icon-sm"
+            variant="ghost"
+            className="ml-auto"
             onClick={() => setDetailPanelOpen((v) => !v)}
-           
+            title={detailPanelOpen ? "Schowaj szczegóły" : "Pokaż szczegóły"}
+            aria-label={detailPanelOpen ? "Schowaj szczegóły" : "Pokaż szczegóły"}
           >
-            {detailPanelOpen ? (
-              <ChevronRight className="h-3 w-3 mr-1" />
-            ) : (
-              <ChevronLeft className="h-3 w-3 mr-1" />
-            )}
-            Panel
+            {detailPanelOpen ? <ChevronRight /> : <ChevronLeft />}
           </Button>
         </div>
       </div>

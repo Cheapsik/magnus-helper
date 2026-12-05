@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { tabClass } from "@/components/ui/tabs";
 
 export type CombatViewMode = "walka" | "karty" | "presety";
 
@@ -16,7 +17,7 @@ interface CombatViewModeNavProps {
 export function CombatViewModeNav({ value, onChange }: CombatViewModeNavProps) {
   return (
     <nav
-      className="flex items-center gap-3 overflow-x-auto border-b border-border pb-2 scrollbar-none"
+      className="flex gap-1 overflow-x-auto border-b border-border scrollbar-none"
       aria-label="Tryb trackera"
     >
       {MODES.map((mode) => {
@@ -26,12 +27,8 @@ export function CombatViewModeNav({ value, onChange }: CombatViewModeNavProps) {
             key={mode.id}
             type="button"
             onClick={() => onChange(mode.id)}
-            className={cn(
-              "shrink-0 text-sm font-medium transition-colors whitespace-nowrap",
-              active
-                ? "text-primary border-b-2 border-primary -mb-[9px] pb-2"
-                : "text-muted-foreground hover:text-foreground",
-            )}
+            aria-pressed={active}
+            className={cn(tabClass(active), "shrink-0")}
           >
             {mode.label}
           </button>

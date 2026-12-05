@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { ART, artUrl, type ArtAsset, type ArtId } from "@/lib/campaignArt";
 import { cn } from "@/lib/utils";
+import { tabClass } from "@/components/ui/tabs";
 
 const CAMPAIGN_TABS = [
   { to: "/", label: "Przegląd" },
@@ -61,21 +62,13 @@ export function CampaignHero({
       </div>
 
       <div className="relative flex items-end gap-2 border-b border-rim-quiet">
-        <nav aria-label="Kampania" className="-mx-1 -mb-px flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
+        <nav aria-label="Kampania" className="-mb-px flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
           {CAMPAIGN_TABS.map((tab) => (
             <NavLink
               key={tab.to}
               to={tab.to}
               end
-              className={({ isActive }) =>
-                cn(
-                  "relative shrink-0 px-4 py-2.5 text-[length:--fs-sm] transition-colors",
-                  "after:absolute after:inset-x-2 after:-bottom-px after:h-[2px] after:rounded-full",
-                  isActive
-                    ? "text-foreground after:bg-interactive-hover bg-[linear-gradient(180deg,transparent_10%,hsl(var(--interactive)/0.32))]"
-                    : "text-secondary-foreground hover:text-highlight after:bg-transparent",
-                )
-              }
+              className={({ isActive }) => cn(tabClass(isActive), "mb-0 shrink-0")}
             >
               {tab.label}
             </NavLink>

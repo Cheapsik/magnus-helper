@@ -72,6 +72,13 @@ const TabsList = React.forwardRef<
 });
 TabsList.displayName = TabsPrimitive.List.displayName;
 
+/** One tab's look, shared by Radix tabs and the link or button rows that act as tabs. */
+export const tabClass = (active: boolean) =>
+  cn(
+    "relative -mb-px inline-flex h-[--h-control] items-center justify-center gap-2 whitespace-nowrap border-b-2 px-3.5 text-[length:--fs-sm] font-medium transition-colors duration-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:text-primary",
+    active ? "border-interactive-hover text-foreground" : "border-transparent text-secondary-foreground hover:text-foreground",
+  );
+
 const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
