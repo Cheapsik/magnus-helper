@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
@@ -14,6 +14,20 @@ export default defineConfig(({ mode }) => ({
     },
   },
   plugins: [
+    // Dev only: the base without its trailing slash gets Vite's "did you mean" page instead of the app.
+    {
+      name: "base-trailing-slash",
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (req.url === "/magnus-helper" || req.url?.startsWith("/magnus-helper?")) {
+            res.writeHead(301, { Location: req.url.replace("/magnus-helper", "/magnus-helper/") });
+            res.end();
+            return;
+          }
+          next();
+        });
+      },
+    } satisfies Plugin,
     react(),
     mode === "development" && componentTagger(),
     VitePWA({
