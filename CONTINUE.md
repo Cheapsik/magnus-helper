@@ -84,7 +84,7 @@ Zrobione:
 Do zrobienia (zaproponowane, kolejność wg korzyści; robić po jednym, ze zrzutami przed i po):
 1. ~~**Nagłówki stron**~~ zrobione: jeden zwarty nagłówek na wszystkich stronach (`PageFrame` w `Layout.tsx`, `--fs-title` zmniejszony), ok. 55 px zamiast 115; szerokość 112rem tylko na `WIDE_PAGES` (Ekran MG). W Testach „Edytuj rodzaje testów” jest przyciskiem w nagłówku.
 2. ~~**Jeden styl zakładek**~~ zrobione: `tabClass(active)` w `ui/tabs.tsx` daje wygląd zakładki linkom Startu, panelowi bocznemu walki i mobilnemu przełącznikowi trybu walki; pasek mapy relacji to jeden rząd przycisków bez ramek (włączone: `chosen`), „Ukryj UI” i „Panel” jako ikony.
-3. **Szerokości formularzy**: np. w Testach wybór postaci i cechy rozciąga się na cały ekran, „Dodatkowy modyfikator” na pół strony.
+3. ~~**Szerokości formularzy**~~ zrobione w Testach: wybór karty 18rem, pola 16rem, modyfikator 12rem, „Z karty / Wpisz ręcznie” obok etykiety. Inne strony nieprzejrzane pod tym kątem.
 4. **Drobne kontrolki**: strzałki ↑/↓ i ikony przy kołach postępu na Ekranie MG, stosy „Reset” przy polach liczbowych na Kościach; chować do menu albo pokazywać po najechaniu (jak kafelki Ekranu MG).
 - Na później: Ekwipunek jest prostą listą, osobną od bazy przedmiotów z Generatora łupu (decyzja właściciela, czy to łączyć).
 

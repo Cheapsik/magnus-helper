@@ -189,7 +189,7 @@ export default function TestsPage() {
       </section>
 
       <section className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-4">
           <label className="field-label">Wartość</label>
           <SegmentedControl
             size="sm"
@@ -204,7 +204,7 @@ export default function TestsPage() {
         </div>
 
         {fromCard ? (
-          <div className="grid gap-x-6 gap-y-2.5 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="grid justify-start gap-x-3 gap-y-2.5 sm:grid-cols-[auto_minmax(0,18rem)_minmax(0,16rem)]">
             <SegmentedControl
               aria-label="Typ karty"
               value={kind}
@@ -253,7 +253,7 @@ export default function TestsPage() {
             )}
           </div>
         ) : (
-          <NumberInput value={manualValue} onChange={setManualValue} className="h-12 text-center text-lg font-bold" aria-label="Wartość" />
+          <NumberInput value={manualValue} onChange={setManualValue} className="h-12 max-w-[12rem] text-center text-lg font-bold" aria-label="Wartość" />
         )}
       </section>
 
@@ -276,12 +276,12 @@ export default function TestsPage() {
         </section>
       )}
 
-      <div className="grid items-end gap-6 sm:grid-cols-2">
-        <div>
+      <div className="flex flex-wrap items-end gap-6">
+        <div className="w-48">
           <label className="field-label mb-2.5 block">Dodatkowy modyfikator</label>
           <NumberInput value={modifier} onChange={setModifier} stepperLabel="dodatkowy modyfikator" className="text-center text-lg" />
         </div>
-        <Card>
+        <Card className="min-w-[16rem]">
           <CardContent className="flex min-h-[--h-control-lg] flex-col justify-center px-4 py-2.5 text-center">
             <div className="text-[length:--fs-meta] text-secondary-foreground">{stakes.label}</div>
             <div className="text-2xl font-semibold leading-tight tabular-nums text-foreground">{stakes.text}</div>
