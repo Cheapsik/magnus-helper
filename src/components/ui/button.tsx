@@ -10,8 +10,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         // The look of each control comes from the theme (src/styles); these names say what it is for.
-        default: "control-primary font-serif text-[calc(var(--fs-sm)*1.12)]",
-        primary: "control-primary font-serif text-[calc(var(--fs-sm)*1.12)]",
+        default: "control-primary font-semibold",
+        primary: "control-primary font-semibold",
         destructive: "control-destructive",
         chosen: "control-primary control-chosen",
         outline: "control-outline [&_svg]:text-primary",
@@ -22,7 +22,7 @@ const buttonVariants = cva(
       size: {
         default: "h-[--h-control] px-3.5",
         sm: "h-[--h-control-sm] px-3",
-        lg: "h-[--h-control-lg] px-7 font-display text-[1.375rem] font-semibold tracking-[0.01em] [&_svg]:size-5",
+        lg: "h-[--h-control-lg] px-7 text-[length:--fs-base] font-semibold [&_svg]:size-5",
         icon: "h-[--h-control] w-[--h-control]",
         "icon-sm": "h-[--h-control-sm] w-[--h-control-sm]",
       },

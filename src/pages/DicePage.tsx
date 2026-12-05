@@ -87,7 +87,6 @@ function useRollingAnimation(duration = 800) {
   return { isRolling, displayValue, settled, startRoll, showResultImmediate };
 }
 
-const PRIMARY_DICE_SIDES = [4, 6, 8, 12, 20, 100] as const;
 const ALL_DICE_SIDES = [4, 6, 8, 10, 12, 20, 100] as const;
 
 export default function DicePage() {
@@ -323,19 +322,17 @@ export default function DicePage() {
             <div className="grid grid-cols-4 gap-2 sm:gap-1.5">
               {ALL_DICE_SIDES.map((d) => {
                 const selected = sides === d;
-                const isPrimary = (PRIMARY_DICE_SIDES as readonly number[]).includes(d);
                 return (
                   <Button
                     key={d}
                     type="button"
                     variant="secondary"
+                    aria-pressed={selected}
                     onClick={() => setSides(d)}
-                    className={`flex min-h-[2.75rem] items-center justify-center rounded-lg border-2 p-1.5 text-xs font-bold tabular-nums leading-none transition-colors active:scale-[0.98] sm:aspect-square sm:min-h-0 sm:text-[length:--fs-meta] ${
+                    className={`flex min-h-[2.75rem] items-center justify-center rounded-lg border-2 p-1.5 text-sm font-semibold tabular-nums leading-none transition-colors active:scale-[0.98] sm:aspect-square sm:min-h-0 ${
                       selected
                         ? "border-primary bg-primary/15 text-primary ring-2 ring-primary/30"
-                        : isPrimary
-                          ? "border-border/60 bg-background/50 text-foreground hover:border-primary/40 hover:bg-background/80"
-                          : "border-border/40 bg-background/30 text-muted-foreground hover:border-primary/30 hover:text-foreground"
+                        : "border-border/60 bg-background/50 text-foreground hover:border-primary/40 hover:bg-background/80"
                     }`}
                   >
                     k{d}
@@ -455,12 +452,12 @@ export default function DicePage() {
             </label>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-1.5">
               {DEFAULT_PRESETS.map((p) => (
-                <Button size="lg"
+                <Button
+                  size="sm"
                   key={p.label}
                   type="button"
-                 
                   variant="outline"
-                  className="touch-manipulation px-2 font-medium gap-1 sm:h-8 sm:px-2.5"
+                  className="touch-manipulation gap-1 px-2.5 tabular-nums"
                   disabled={rollBlocked}
                   onClick={() => handleRoll(p.count, p.sides, p.modifier, p.label)}
                 >

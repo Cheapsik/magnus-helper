@@ -317,7 +317,7 @@ function FormulaEditor({
     <div className="space-y-1.5">
       <Labeled label="Formuła" className="w-full">
         <input
-          className={cn(inputCls, "font-mono")}
+          className={cn(inputCls, "tabular-nums")}
           value={formula}
           onChange={(e) => onChange(e.target.value)}
           placeholder="np. {zdrowie.max} * 2 + {ochrona}"
@@ -334,7 +334,7 @@ function FormulaEditor({
               <li key={r.token}>
                 <button
                   type="button"
-                  className="font-mono text-primary hover:underline"
+                  className="tabular-nums text-primary hover:underline"
                   onClick={() => onChange(formula + r.token)}
                 >
                   {r.token}

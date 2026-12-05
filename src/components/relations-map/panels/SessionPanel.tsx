@@ -35,7 +35,7 @@ export function SessionPanel({ embedded }: { embedded?: boolean }) {
         </Button>
       </div>
       {previewSessionId && (
-        <div className="mb-2 p-2 border border-primary/40 bg-primary/5 text-[12px]">
+        <div className="mb-2 p-2 border border-primary/40 bg-primary/5 text-2xs">
           <div className="text-primary font-medium mb-1">Podgląd sesji</div>
           <Button
             size="sm"
@@ -48,7 +48,7 @@ export function SessionPanel({ embedded }: { embedded?: boolean }) {
         </div>
       )}
       {records.length === 0 && (
-        <p className="text-[12px] text-muted-foreground">Brak zapisanych sesji.</p>
+        <p className="text-2xs text-muted-foreground">Brak zapisanych sesji.</p>
       )}
       <div className="space-y-1">
         {records.map((s) => (
@@ -66,7 +66,7 @@ export function SessionPanel({ embedded }: { embedded?: boolean }) {
             )}
           >
             <div className="font-medium truncate">{s.name}</div>
-            <div className="text-[12px] text-muted-foreground">
+            <div className="text-2xs text-muted-foreground">
               {new Date(s.startedAt).toLocaleDateString()}
               {s.endedAt ? ` · zakończona` : persisted.currentSessionId === s.id ? " · aktywna" : ""}
               {" · "}
@@ -86,7 +86,7 @@ export function SessionPanel({ embedded }: { embedded?: boolean }) {
             .map((t, i) => (
               <div
                 key={i}
-                className="text-[12px] text-muted-foreground py-0.5 border-l border-primary/30 pl-1.5 mb-1"
+                className="text-2xs text-muted-foreground py-0.5 border-l border-primary/30 pl-1.5 mb-1"
               >
                 <div className="truncate">{t.message}</div>
               </div>

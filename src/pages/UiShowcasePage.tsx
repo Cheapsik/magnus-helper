@@ -63,7 +63,7 @@ export default function UiShowcasePage() {
             ręki w półmroku, przy świecy.
           </p>
           <p className="text-[length:--fs-meta] text-muted-foreground">Meta, opis pomocniczy, podpowiedź pod polem.</p>
-          <p className="font-serif text-[calc(var(--fs-sm)*1.12)]">Alegreya — główne akcje: Rzuć, Utwórz, Rozpocznij</p>
+          <p className="font-sans">Alegreya Sans — przyciski, etykiety, pola, listy i liczby</p>
           <p className="nav-heading">Kapitaliki grupy</p>
         </div>
       </Block>

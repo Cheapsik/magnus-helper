@@ -35,7 +35,7 @@ export function QuickRelationPicker({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-display text-base">Nowa relacja</DialogTitle>
+          <DialogTitle>Nowa relacja</DialogTitle>
         </DialogHeader>
         <p className="text-xs text-muted-foreground mb-3">
           {sourceName} → {targetName}

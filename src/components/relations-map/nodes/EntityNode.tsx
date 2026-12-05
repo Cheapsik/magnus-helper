@@ -27,7 +27,7 @@ function EntityNodeComponent({ data, id }: NodeProps) {
       style={{ borderRadius: 2 }}
     >
       {d.changed && (
-        <span className="absolute -top-1.5 -right-1.5 z-10 bg-primary text-primary-foreground text-[8px] px-1 py-0 font-display">
+        <span className="absolute -top-1.5 -right-1.5 z-10 bg-primary text-primary-foreground text-2xs px-1 py-0 font-semibold">
           NEW
         </span>
       )}
@@ -41,12 +41,12 @@ function EntityNodeComponent({ data, id }: NodeProps) {
         />
       ))}
       <div className="px-2 py-1.5 border-b border-border/80 flex items-center justify-between gap-1">
-        <span className="font-display text-xs text-foreground truncate flex-1">
+        <span className="text-xs font-semibold text-foreground truncate flex-1">
           {d.name || "—"}
         </span>
         <span
           className={cn(
-            "text-[8px] uppercase tracking-wider px-1 py-0 border shrink-0",
+            "text-2xs uppercase tracking-wider px-1 py-0 border shrink-0",
             isNpc
               ? "text-purple-200 border-purple-500/50 bg-purple-500/15"
               : "text-primary border-primary/50 bg-primary/10"
@@ -55,7 +55,7 @@ function EntityNodeComponent({ data, id }: NodeProps) {
           {isNpc ? "NPC" : "BH"}
         </span>
       </div>
-      <p className="px-2 py-1 text-[12px] text-muted-foreground truncate leading-tight min-h-[1.25rem]">
+      <p className="px-2 py-1 text-2xs text-muted-foreground truncate leading-tight min-h-[1.25rem]">
         {d.missing ? "Usunięta" : d.subtitle || "—"}
       </p>
       <div className="px-2 pb-1.5 flex gap-1">
@@ -66,7 +66,7 @@ function EntityNodeComponent({ data, id }: NodeProps) {
             onOpenDetail(id);
           }}
           disabled={d.missing}
-          className="flex-1 text-[12px] py-0.5 border border-border hover:border-primary hover:text-primary transition-colors disabled:opacity-40"
+          className="flex-1 text-2xs py-0.5 border border-border hover:border-primary hover:text-primary transition-colors disabled:opacity-40"
         >
           Karta
         </button>
@@ -77,7 +77,7 @@ function EntityNodeComponent({ data, id }: NodeProps) {
             onStartQuickLink(id);
           }}
           disabled={d.missing}
-          className="text-[12px] py-0.5 px-1.5 border border-border hover:border-primary hover:text-primary transition-colors disabled:opacity-40"
+          className="text-2xs py-0.5 px-1.5 border border-border hover:border-primary hover:text-primary transition-colors disabled:opacity-40"
           title="Dodaj relację"
         >
           <Plus className="h-3 w-3" />

@@ -425,7 +425,7 @@ function SoundTile({
         <span className="text-2xl leading-none">{sound.emoji}</span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium leading-tight line-clamp-2">{sound.name}</p>
-          <Badge variant="secondary" className="text-[12px] mt-1">{sound.type === "loop" ? "pętla" : "efekt"}</Badge>
+          <Badge variant="secondary" className="text-2xs mt-1">{sound.type === "loop" ? "pętla" : "efekt"}</Badge>
         </div>
       </div>
 

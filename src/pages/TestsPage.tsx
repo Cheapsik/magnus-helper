@@ -281,7 +281,7 @@ export default function TestsPage() {
         <Card>
           <CardContent className="flex min-h-[--h-control-lg] flex-col justify-center px-4 py-2.5 text-center">
             <div className="text-[length:--fs-meta] text-secondary-foreground">{stakes.label}</div>
-            <div className="font-display text-[1.75rem] font-semibold leading-tight lining-nums tabular-nums text-foreground">{stakes.text}</div>
+            <div className="text-2xl font-semibold leading-tight tabular-nums text-foreground">{stakes.text}</div>
           </CardContent>
         </Card>
       </div>

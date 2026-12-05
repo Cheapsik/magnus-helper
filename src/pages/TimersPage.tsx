@@ -204,7 +204,7 @@ function TimerCard({
 
         <div
           className={cn(
-            "text-center font-mono text-4xl font-bold py-4 select-none",
+            "text-center tabular-nums text-4xl font-bold py-4 select-none",
             isLow && "text-destructive animate-pulse",
             timer.finished && "text-destructive"
           )}

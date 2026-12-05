@@ -13,7 +13,8 @@
  */
 @layer base {
   :root {
-    /* One scale: meta < control text < body < section < title. */
+    /* One scale: fine print < meta < control text < body < section < title. Tailwind's text-2xs…lg read these. */
+    --fs-fine: 0.8125rem;
     --fs-meta: 0.875rem;
     --fs-sm: 1rem;
     --fs-base: 1.0625rem;
@@ -583,7 +584,7 @@
   }
   .number-stepper > button {
     color: hsl(var(--primary));
-    font-size: 1.25rem;
+    font-size: var(--fs-section);
     transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
   }
   .number-stepper > button:hover:enabled {
@@ -1128,7 +1129,7 @@
 /* ─── Paper character sheet ─── */
 .paper-sheet {
   color: #1a1a1a;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-serif);
 }
 .paper-topbar {
   display: flex;
@@ -1160,7 +1161,7 @@
   color: hsl(var(--foreground));
   flex: 1;
   min-width: 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-serif);
 }
 .paper-grid {
   display: grid;
@@ -1179,7 +1180,7 @@
   letter-spacing: 0.08em;
   padding: 0.3rem 0.6rem;
   font-size: 0.72rem;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-serif);
   text-transform: uppercase;
 }
 .paper-section-body { padding: 0.55rem 0.6rem; display: flex; flex-direction: column; gap: 0.35rem; }
@@ -1195,14 +1196,14 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: #1a1a1a;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-serif);
 }
 .paper-input {
   background: transparent;
   border: none;
   border-bottom: 1px solid #1a1a1a;
   padding: 0.18rem 0.15rem;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-serif);
   font-size: 0.88rem;
   color: #1a1a1a;
   outline: none;
@@ -1256,7 +1257,7 @@
   border-bottom: 1px solid #1a1a1a;
   padding-bottom: 0.15rem;
   margin-bottom: 0.2rem;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-serif);
 }
 .paper-table-wrap {
   overflow-x: auto;
@@ -1265,7 +1266,7 @@
 .paper-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-serif);
   font-size: 0.82rem;
   color: #1a1a1a;
 }
@@ -1310,7 +1311,7 @@
   background: transparent;
   border: 1px dashed #1a1a1a;
   color: #1a1a1a;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-serif);
   font-size: 0.8rem;
   font-weight: 600;
   border-radius: 0;

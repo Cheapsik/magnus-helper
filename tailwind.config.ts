@@ -84,10 +84,14 @@ export default {
       },
       // Read in low light at arm's length: the two smallest steps sit above Tailwind's defaults.
       fontSize: {
-        xs: ["0.875rem", { lineHeight: "1.25rem" }],
-        sm: ["1rem", { lineHeight: "1.45rem" }],
+        // Every text size class reads the theme's scale (index.css), so a size means the same everywhere.
+        "2xs": ["var(--fs-fine)", { lineHeight: "1.35" }],
+        xs: ["var(--fs-meta)", { lineHeight: "1.4" }],
+        sm: ["var(--fs-sm)", { lineHeight: "1.45" }],
+        base: ["var(--fs-base)", { lineHeight: "1.5" }],
+        lg: ["var(--fs-section)", { lineHeight: "1.35" }],
       },
-      // Alegreya Sans for everything read and operated; Alegreya for titles and main actions.
+      // Alegreya Sans for everything read and operated; Alegreya only for headings (pages, dialogs, panels) and narrative text.
       fontFamily: {
         sans: ['"Alegreya Sans"', "system-ui", "sans-serif"],
         serif: ["Alegreya", "Georgia", "serif"],

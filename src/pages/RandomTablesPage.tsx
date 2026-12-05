@@ -161,7 +161,7 @@ export default function RandomTablesPage() {
                     onChange={(e) => update({ text: e.target.value })}
                     placeholder={"Jeden wpis na linię. Można wkleić gotową tabelę:\n01-05 Wilki\n06-10 Bandyci\n11. Kupiec z [[Towary]]"}
                     aria-label="Wpisy"
-                    className="min-h-[200px] font-mono"
+                    className="min-h-[200px] tabular-nums"
                   />
                   <p className="text-xs text-muted-foreground">
                     {parsed.entries.length} wpisów · <code>[[Nazwa tabeli]]</code> losuje z innej tabeli

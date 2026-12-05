@@ -268,7 +268,7 @@ export function AbilitiesReference() {
                   </span>
                   <Badge
                     variant={active ? "default" : "secondary"}
-                    className="h-5 min-w-5 justify-center px-1.5 text-[12px] font-normal tabular-nums"
+                    className="h-5 min-w-5 justify-center px-1.5 text-2xs font-normal tabular-nums"
                   >
                     {counts[id]}
                   </Badge>
@@ -312,7 +312,7 @@ export function AbilitiesReference() {
                         {entry.nazwa}
                       </span>
                       {entry.cecha && (
-                        <Badge variant="outline" className="text-[12px] font-normal">
+                        <Badge variant="outline" className="text-2xs font-normal">
                           {entry.cecha}
                         </Badge>
                       )}

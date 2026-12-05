@@ -87,7 +87,7 @@ export function CombatRosterPanel({ kinds, setCombatants, dragKey, onDragStart, 
         </div>
       </div>
 
-      <p className="shrink-0 px-3 pt-2 text-[12px] leading-snug text-muted-foreground">
+      <p className="shrink-0 px-3 pt-2 text-2xs leading-snug text-muted-foreground">
         {finePointer ? "Przeciągnij na walkę po lewej lub użyj „+ Do walki”." : "Dotknij „+ Do walki”, aby dodać uczestnika."}
       </p>
 

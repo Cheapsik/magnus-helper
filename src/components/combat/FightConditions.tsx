@@ -26,7 +26,7 @@ export function FightConditions() {
         <ul className="surface mb-2 divide-y divide-border border border-border">
           {conditions.map((c) => (
             <li key={c.id} className="flex min-h-12 items-center gap-3 px-4 py-1.5">
-              <span className="min-w-0 flex-1 truncate font-display text-[length:--fs-section] font-medium">{c.name}</span>
+              <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
               {c.rounds !== undefined ? (
                 <div className="flex items-center gap-1" title="Pozostałe rundy">
                   <Timer className="h-4 w-4 text-muted-foreground" />

@@ -135,7 +135,7 @@ export function FightTabsBar({
                   >
                     {fight.name}
                   </span>
-                  <span className="text-[12px] font-medium text-muted-foreground">
+                  <span className="text-2xs font-medium text-muted-foreground">
                     Runda {fight.combatRound}
                     {fight.combatants.length > 0 && ` · ${fight.combatants.length} ucz.`}
                   </span>
@@ -226,13 +226,13 @@ export function FightTabsBar({
             <Button size="lg" className="w-full" onClick={handleNewFight}>
               {selectedPresetId ? "Utwórz z presetu" : "Utwórz pustą walkę"}
             </Button>
-            <p className="text-center text-[12px] text-muted-foreground">
+            <p className="text-center text-2xs text-muted-foreground">
               {fights.length} / {MAX_COMBAT_FIGHTS} walk
             </p>
           </PopoverContent>
         </Popover>
       ) : (
-        <div className="flex min-h-[48px] shrink-0 items-center self-start rounded-lg border border-dashed border-border px-3 text-[12px] font-medium text-muted-foreground">
+        <div className="flex min-h-[48px] shrink-0 items-center self-start rounded-lg border border-dashed border-border px-3 text-2xs font-medium text-muted-foreground">
           Limit {MAX_COMBAT_FIGHTS}
         </div>
       )}

@@ -379,7 +379,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           >
             <Search className="h-4 w-4 text-primary" strokeWidth={1.75} />
             <span className="flex-1 text-left">Szukaj wszędzie…</span>
-            <kbd className="rounded-[3px] border border-rim px-1.5 py-px text-[0.75rem] text-secondary-foreground">
+            <kbd className="rounded-[3px] border border-rim px-1.5 py-px text-2xs text-secondary-foreground">
               {isMac ? "⌘" : "Ctrl"}K
             </kbd>
           </button>

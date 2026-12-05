@@ -93,7 +93,7 @@ function RelationEdgeComponent(props: EdgeProps) {
                       onEditEdge(id);
                     }}
                     className={cn(
-                      "px-1.5 py-0.5 text-[12px] uppercase tracking-wide border bg-card/90 backdrop-blur-sm hover:border-primary transition-colors max-w-[120px] truncate",
+                      "px-1.5 py-0.5 text-2xs uppercase tracking-wide border bg-card/90 backdrop-blur-sm hover:border-primary transition-colors max-w-[120px] truncate",
                       d.changed && "ring-1 ring-primary",
                       d.highlighted && "border-primary/60"
                     )}
@@ -101,12 +101,12 @@ function RelationEdgeComponent(props: EdgeProps) {
                   >
                     <span style={{ color }}>{d.label}</span>
                     {d.bidirectional && (
-                      <span className="text-muted-foreground/70 text-[8px]">↔</span>
+                      <span className="text-muted-foreground/70 text-2xs">↔</span>
                     )}
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="top" className="max-w-[260px] text-xs space-y-1">
-                  <div className="font-display text-sm" style={{ color }}>
+                  <div className="text-sm font-semibold" style={{ color }}>
                     {d.label}
                   </div>
                   <div className="text-muted-foreground">

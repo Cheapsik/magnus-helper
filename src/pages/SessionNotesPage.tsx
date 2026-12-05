@@ -627,7 +627,7 @@ export default function SessionNotesPage() {
                 {note.pinned ? <Pin className="h-3.5 w-3.5 text-primary" /> : <PinOff className="h-3.5 w-3.5 opacity-60" />}
               </button>
               <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openEditNote(note)}>
-                <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-2xs text-muted-foreground">
                   <Icon className="h-3 w-3 shrink-0" />
                   <span>{formatNoteTime(note.timestamp)}</span>
                   <span>·</span>
@@ -648,7 +648,7 @@ export default function SessionNotesPage() {
                           key={id}
                           role="button"
                           tabIndex={0}
-                          className="cursor-pointer rounded bg-muted/80 px-1.5 py-0 text-[12px] text-foreground/90"
+                          className="cursor-pointer rounded bg-muted/80 px-1.5 py-0 text-2xs text-foreground/90"
                           onClick={(e) => {
                             e.stopPropagation();
                             setOpenNpcId(id);

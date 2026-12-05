@@ -29,14 +29,14 @@ export function NextSessionCard({ overview, worldDate }: Props) {
       <div className="document-surface">
         <div className="flex items-center gap-2.5">
           <ScrollText aria-hidden className="h-6 w-6 shrink-0 text-[hsl(var(--ink-soft))]" strokeWidth={1.5} />
-          <h2 id="next-session" className="font-display text-[1.5rem] font-semibold leading-none">
+          <h2 id="next-session" className="text-2xl font-semibold leading-none">
             Kolejna sesja
           </h2>
         </div>
 
         {session ? (
           <>
-            <p className="mt-3 font-display text-[1.3125rem] font-semibold leading-tight [overflow-wrap:anywhere]">
+            <p className="mt-3 text-lg font-semibold leading-tight [overflow-wrap:anywhere]">
               {session.name}
             </p>
             {details.length > 0 && (

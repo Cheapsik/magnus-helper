@@ -112,7 +112,7 @@ export default function CalendarPage() {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="text-xs text-muted-foreground">Dziś w świecie</div>
-              <div className="text-xl font-semibold">{formatDate(definition, today)}</div>
+              <div className="text-lg font-semibold">{formatDate(definition, today)}</div>
               {definition.moons.map((moon, i) => (
                 <div key={i} className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Moon className="h-3 w-3" /> {moon.name}: {moonPhase(moon, today) ?? "—"}

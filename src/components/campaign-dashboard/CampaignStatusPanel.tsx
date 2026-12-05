@@ -22,7 +22,7 @@ export function CampaignStatusPanel({ overview }: { overview: CampaignOverview }
 
   return (
     <section aria-labelledby="campaign-status" className="surface-ornate px-7 pb-5 pt-7">
-      <h2 id="campaign-status" className="px-1 font-display text-[1.5rem] font-semibold leading-tight">
+      <h2 id="campaign-status" className="px-1 text-2xl font-semibold leading-tight">
         Status kampanii
       </h2>
 
@@ -31,7 +31,7 @@ export function CampaignStatusPanel({ overview }: { overview: CampaignOverview }
           <p className="field-label text-[length:--fs-meta]">Obecny rozdział</p>
           <Link
             to="/prep?tab=fabula"
-            className="-my-2 block py-2 font-display text-[1.3125rem] font-semibold leading-snug text-foreground transition-colors hover:text-highlight"
+            className="-my-2 block py-2 text-lg font-semibold leading-snug text-foreground transition-colors hover:text-highlight"
           >
             {chapter ?? activeScene}
           </Link>
@@ -52,7 +52,7 @@ export function CampaignStatusPanel({ overview }: { overview: CampaignOverview }
               <span className="min-w-0 flex-1 text-[length:--fs-sm] [overflow-wrap:anywhere] text-secondary-foreground transition-colors group-hover:text-foreground">
                 {row.label}
               </span>
-              <span className="shrink-0 font-display text-[1.3125rem] font-semibold tabular-nums text-foreground">
+              <span className="shrink-0 text-lg font-semibold tabular-nums text-foreground">
                 {row.value}
               </span>
             </Link>

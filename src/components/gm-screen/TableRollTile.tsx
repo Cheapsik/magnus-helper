@@ -22,12 +22,12 @@ export function TableRollTile({ refId, choosing, onPick }: { refId?: string; cho
 
   return (
     <div className="space-y-3">
-      <Button size="lg" className="w-full text-base" onClick={roll}>
+      <Button size="lg" className="w-full" onClick={roll}>
         <Dices className="mr-2 h-5 w-5" /> Losuj: {table.name}
       </Button>
       {result && (
         <p className="rounded-md border border-border bg-muted/40 p-3 text-sm">
-          <span className="mr-2 font-mono font-bold text-primary">{result.roll}</span>
+          <span className="mr-2 tabular-nums font-bold text-primary">{result.roll}</span>
           {result.text}
         </p>
       )}

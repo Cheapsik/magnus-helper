@@ -146,7 +146,7 @@ function Tile({ tile, onZone, onSize, onRemove, onConfig }: { tile: GmTile } & T
           listeners?.onPointerDown?.(e);
         }}
       >
-        <h2 id={titleId} className="min-w-0 flex-1 truncate font-display text-[1.1875rem] font-semibold leading-tight">
+        <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-semibold leading-tight">
           {label}
         </h2>
         <DragHandle ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Przenieś kafelek ${label}`} className={REVEAL} />
@@ -317,7 +317,7 @@ export default function GmScreenPage() {
       </div>
       <DragOverlay dropAnimation={dropAnimation()}>
         {active && (
-          <div className="surface-elevated rounded-lg px-4 py-2.5 font-display text-[1.1875rem] font-semibold shadow-lg">{TILE_LABELS[active.type]}</div>
+          <div className="surface-elevated rounded-lg px-4 py-2.5 text-lg font-semibold shadow-lg">{TILE_LABELS[active.type]}</div>
         )}
       </DragOverlay>
     </DndContext>

@@ -46,7 +46,7 @@ export default function LiveBar() {
           <LiveItem icon={Swords} onClick={() => navigate("/combat")} title="Otwórz tracker walki" live>
             <span className="readout">Runda {combatRound}</span>
             <span className="text-muted-foreground">tura:</span>
-            <span className="max-w-[12rem] truncate font-display text-[length:--fs-base] font-medium">{current.name}</span>
+            <span className="max-w-[12rem] truncate text-[length:--fs-base] font-semibold">{current.name}</span>
           </LiveItem>
         )}
         {running.map((t) => (

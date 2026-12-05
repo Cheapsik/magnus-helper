@@ -484,7 +484,7 @@ function QuestCard({
                   )}
                 </div>
               </div>
-              <div className="mt-0.5 pl-10 pr-10 text-[12px] text-muted-foreground">{type?.label ?? "Typ"}</div>
+              <div className="mt-0.5 pl-10 pr-10 text-2xs text-muted-foreground">{type?.label ?? "Typ"}</div>
             </>
           )}
           <Button
@@ -1293,7 +1293,7 @@ export default function QuestsPage() {
                           )
                         }
                       />
-                      <label className="flex shrink-0 items-center gap-1 text-[12px] text-muted-foreground">
+                      <label className="flex shrink-0 items-center gap-1 text-2xs text-muted-foreground">
                         Kolor
                         <input
                           type="color"
@@ -1364,7 +1364,7 @@ export default function QuestsPage() {
                           )
                         }
                       />
-                      <label className="flex shrink-0 items-center gap-1 text-[12px] text-muted-foreground">
+                      <label className="flex shrink-0 items-center gap-1 text-2xs text-muted-foreground">
                         Kolor
                         <input
                           type="color"
@@ -1431,7 +1431,7 @@ export default function QuestsPage() {
                     type="button"
                     onClick={() => setDraftType(t.id)}
                     className={cn(
-                      "flex min-h-[60px] flex-col items-center gap-1 rounded-md border p-2 text-[12px] transition-colors",
+                      "flex min-h-[60px] flex-col items-center gap-1 rounded-md border p-2 text-2xs transition-colors",
                       draftType === t.id
                         ? "border-primary bg-primary/10 text-foreground"
                         : "border-border text-muted-foreground hover:bg-accent",

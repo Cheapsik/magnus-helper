@@ -419,15 +419,15 @@ export default function LootGeneratorPage() {
                         <div className="min-w-0">
                           <span className="font-semibold">{item.name}</span>
                           <div className="flex flex-wrap gap-1 mt-0.5">
-                            <Badge variant="outline" className="text-[12px] px-1 py-0 h-4">
+                            <Badge variant="outline" className="text-2xs px-1 py-0 h-4">
                               {item.rankName}
                             </Badge>
-                            <Badge variant="secondary" className="text-[12px] px-1 py-0 h-4">
+                            <Badge variant="secondary" className="text-2xs px-1 py-0 h-4">
                               {item.type}
                             </Badge>
                           </div>
                           {item.description ? <p className="text-xs text-muted-foreground mt-0.5">{item.description}</p> : null}
-                          <p className="text-[12px] text-muted-foreground mt-1">
+                          <p className="text-2xs text-muted-foreground mt-1">
                             Wartość: {priceLabel(item.price)}
                           </p>
                         </div>
@@ -517,7 +517,7 @@ export default function LootGeneratorPage() {
                         onChange={(v) => updateRank(rank.id, { chance: v })}
                         className="h-[--h-control] text-xs w-20 text-center"
                       />
-                      <span className="text-[12px] text-muted-foreground">%</span>
+                      <span className="text-2xs text-muted-foreground">%</span>
                       <Button size="icon" variant="ghost" className="min-h-[--h-control] min-w-[--h-control] shrink-0" onClick={() => setEditingRankId(null)}>
                         <Check className="h-3 w-3" />
                       </Button>
@@ -668,7 +668,7 @@ export default function LootGeneratorPage() {
                       {(item.tags?.length ?? 0) > 0 && (
                         <div className="flex flex-wrap gap-1 mb-1.5">
                           {item.tags!.map((tag) => (
-                            <span key={tag} className="inline-flex items-center rounded px-1.5 py-0.5 text-[12px] font-medium bg-muted text-muted-foreground border border-border/60">
+                            <span key={tag} className="inline-flex items-center rounded px-1.5 py-0.5 text-2xs font-medium bg-muted text-muted-foreground border border-border/60">
                               {tag}
                             </span>
                           ))}
@@ -720,7 +720,7 @@ export default function LootGeneratorPage() {
                       <p className="font-bold text-sm leading-tight">{item.name}</p>
                       <Badge
                         variant="outline"
-                        className={cn("mt-1.5 text-[12px] font-normal", rankBadgeClass(item.rankName, rankNames))}
+                        className={cn("mt-1.5 text-2xs font-normal", rankBadgeClass(item.rankName, rankNames))}
                       >
                         {item.rankName}
                       </Badge>
@@ -734,7 +734,7 @@ export default function LootGeneratorPage() {
                   {(item.tags?.length ?? 0) > 0 && (
                     <div className="flex flex-wrap gap-1">
                       {item.tags!.map((tag) => (
-                        <span key={tag} className="inline-flex items-center rounded px-1.5 py-0.5 text-[12px] font-medium bg-muted text-muted-foreground border border-border/60">
+                        <span key={tag} className="inline-flex items-center rounded px-1.5 py-0.5 text-2xs font-medium bg-muted text-muted-foreground border border-border/60">
                           {tag}
                         </span>
                       ))}

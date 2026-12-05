@@ -45,7 +45,7 @@ function Picker({ title, cards, picks, onChange, empty, allLabel }: {
             };
             return (
               <li key={card.id} className="flex min-h-12 items-center gap-3 px-4 py-1.5">
-                <span className={cn("min-w-0 flex-1 truncate font-display text-[length:--fs-section] font-medium", !n && "text-muted-foreground")}>{cardTitle(card)}</span>
+                <span className={cn("min-w-0 flex-1 truncate font-medium", !n && "text-muted-foreground")}>{cardTitle(card)}</span>
                 <div className="flex items-center gap-1">
                   <Button size="icon-sm" variant="ghost" aria-label={`Mniej: ${cardTitle(card)}`} disabled={!n} onClick={() => set(n - 1)}><Minus /></Button>
                   <span className="readout min-w-[2ch] text-center">{n}</span>
@@ -157,7 +157,7 @@ export default function EncounterBuilderPage() {
           <ul className="surface divide-y divide-border border border-border">
             {presets.map((p) => (
               <li key={p.id} className="flex min-h-12 items-center gap-3 px-4 py-1.5">
-                <span className="min-w-0 flex-1 truncate font-display text-[length:--fs-section] font-medium">{p.name}</span>
+                <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
                 <Button size="sm" variant="outline" onClick={() => { setParty(p.party); setEnemies(p.enemies); }}>Wczytaj</Button>
                 <Button size="icon-sm" variant="ghost" className="hover:text-destructive" aria-label={`Usuń spotkanie ${p.name}`} onClick={() => setPresets((all) => all.filter((x) => x.id !== p.id))}><X /></Button>
               </li>

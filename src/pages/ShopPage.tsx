@@ -502,7 +502,7 @@ export default function ShopPage() {
               <TableCell className="font-medium">{line.name}</TableCell>
               <TableCell>{line.type}</TableCell>
               <TableCell>
-                <Badge variant="outline" className={cn("text-[12px]", rankBadgeClass(line.rankName, rankNames))}>
+                <Badge variant="outline" className={cn("text-2xs", rankBadgeClass(line.rankName, rankNames))}>
                   {line.rankName}
                 </Badge>
               </TableCell>
@@ -565,7 +565,7 @@ export default function ShopPage() {
           <CardContent className="p-3 space-y-2">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <span className="font-bold leading-tight">{line.name}</span>
-              <Badge variant="outline" className={cn("text-[12px] shrink-0", rankBadgeClass(line.rankName, rankNames))}>
+              <Badge variant="outline" className={cn("text-2xs shrink-0", rankBadgeClass(line.rankName, rankNames))}>
                 {line.rankName}
               </Badge>
             </div>

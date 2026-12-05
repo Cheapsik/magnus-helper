@@ -79,7 +79,7 @@ function InitiativeTile() {
             >
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className={cn("truncate font-medium", c.isEnemy && "text-destructive")}>{c.name}</span>
-                <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
                   {c.resource.max > 0 ? `${c.resource.current}/${c.resource.max}` : c.resource.current} · ini {c.initiative}
                 </span>
               </div>
@@ -88,7 +88,7 @@ function InitiativeTile() {
           ))}
         </ul>
       )}
-      <Button size="lg" className="w-full text-base" onClick={next} disabled={sorted.length === 0}>
+      <Button size="lg" className="w-full" onClick={next} disabled={sorted.length === 0}>
         Następna tura <ChevronRight className="ml-1 h-5 w-5" />
       </Button>
     </div>
@@ -105,7 +105,7 @@ function DiceTile() {
     <div className="space-y-3">
       <div className="grid grid-cols-4 gap-2">
         {QUICK_DICE.map((d) => (
-          <Button size="lg" key={d} variant="outline" className="font-mono" onClick={() => roll(`1k${d}`)}>
+          <Button size="lg" key={d} variant="outline" className="tabular-nums" onClick={() => roll(`1k${d}`)}>
             k{d}
           </Button>
         ))}
@@ -127,9 +127,9 @@ function DiceTile() {
           <span className="text-muted-foreground">{last.label}: </span>
           {last.result ? (
             <>
-              <span className="font-mono text-2xl font-bold text-primary">{last.result.total}</span>
+              <span className="tabular-nums text-2xl font-bold text-primary">{last.result.total}</span>
               {last.result.dice.flatMap((d) => d.results).length > 1 && (
-                <span className="ml-2 font-mono text-xs text-muted-foreground">
+                <span className="ml-2 tabular-nums text-xs text-muted-foreground">
                   [{last.result.dice.flatMap((d) => d.results).join(", ")}]
                   {last.result.modifier !== 0 && ` ${last.result.modifier > 0 ? "+" : ""}${last.result.modifier}`}
                 </span>
