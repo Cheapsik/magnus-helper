@@ -126,7 +126,11 @@ export default function AmbientPage() {
     setModalOpen(false);
   };
 
-  const deleteSound = (id: string) => { killSound(id); deleteAudio(id).catch(() => {}); save((c) => ({ ...c, sounds: c.sounds.filter((s) => s.id !== id) })); };
+  const deleteSound = async (id: string) => {
+    const sound = config.sounds.find((s) => s.id === id);
+    if (!(await confirmDialog(`Usunąć dźwięk „${sound?.name ?? ""}”?`, { description: sound?.file ? "Wgrany plik też zostanie usunięty." : undefined, confirmLabel: "Usuń", destructive: true }))) return;
+    killSound(id); deleteAudio(id).catch(() => {}); save((c) => ({ ...c, sounds: c.sounds.filter((s) => s.id !== id) }));
+  };
   const moveToCategory = (soundId: string, catId: string) => { save((c) => ({ ...c, sounds: c.sounds.map((s) => s.id === soundId ? { ...s, categoryId: catId } : s) })); };
   const toggleCollapse = (catId: string) => { save((c) => ({ ...c, categories: c.categories.map((cat) => cat.id === catId ? { ...cat, collapsed: !cat.collapsed } : cat) })); };
   const renameCategory = (catId: string, name: string) => { save((c) => ({ ...c, categories: c.categories.map((cat) => cat.id === catId ? { ...cat, name } : cat) })); };

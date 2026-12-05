@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Minus, Plus, Swords, X } from "lucide-react";
@@ -85,9 +85,10 @@ export default function EncounterBuilderPage() {
   const [heroes] = useCards("hero");
   const [monsters] = useCards("monster");
   const [presets, setPresets] = useLocalStorage<EncounterPreset[]>(ENCOUNTER_PRESETS_KEY, []);
-  const [party, setParty] = useState<Picks>({});
-  const [enemies, setEnemies] = useState<Picks>({});
-  const [name, setName] = useState("");
+  // The draft is kept, so stepping away to add a monster card does not lose the picks.
+  const [party, setParty] = useLocalStorage<Picks>("rpg_encounter_draft_party", {});
+  const [enemies, setEnemies] = useLocalStorage<Picks>("rpg_encounter_draft_enemies", {});
+  const [name, setName] = useLocalStorage("rpg_encounter_draft_name", "");
 
   const { combatSessions, setCombatSessions } = useApp();
   const navigate = useNavigate();

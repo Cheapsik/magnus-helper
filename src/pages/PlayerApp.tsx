@@ -24,6 +24,7 @@ import {
 } from "@/lib/sharedCampaigns";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { PLAYER_NOTES_KEY_PREFIX } from "@/lib/campaignStorage";
 import { MaterialViewer } from "@/components/materials/MaterialViewer";
 import { markdownToPlainText } from "@/lib/markdownText";
 import { mentionsAsLabels } from "@/components/mention/mentionUtils";
@@ -223,7 +224,7 @@ function InviteJoinScreen({
 
 /** Simple per-campaign notes hook for the player app. */
 function useCampaignNotes(campaignId: string) {
-  return useLocalStorage<string>(`magnus_player_notes_${campaignId}`, "", { global: true });
+  return useLocalStorage<string>(`${PLAYER_NOTES_KEY_PREFIX}${campaignId}`, "", { global: true });
 }
 
 function CampaignGallery({
@@ -331,14 +332,18 @@ function CampaignGallery({
 
       {showNotes && (
         <div className="rounded-md border border-border bg-card p-3 space-y-2">
-          <p className="text-xs font-medium text-muted-foreground">Moje notatki — {membership.campaign_name}</p>
+          <label htmlFor="player-notes" className="block text-xs font-medium text-muted-foreground">
+            Moje notatki: {membership.campaign_name}
+          </label>
           <Textarea
+            id="player-notes"
             rows={6}
             placeholder="Zapisz tu cokolwiek: wskazówki, imiona NPC, ważne miejsca…"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             className="resize-y"
           />
+          <p className="text-xs text-muted-foreground">Zapisują się same, tylko na tym urządzeniu.</p>
         </div>
       )}
 

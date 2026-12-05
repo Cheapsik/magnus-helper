@@ -103,8 +103,9 @@ export default function ShopPage() {
     [shopConfig.shopTypes, shopConfig.selectedShopTypeId],
   );
 
-  const [shopTitle, setShopTitle] = useState("");
-  const [stockLines, setStockLines] = useState<ShopStockLine[]>([]);
+  // The current stock is kept, so it survives a look at another page.
+  const [shopTitle, setShopTitle] = useLocalStorage("rpg_shop_draft_title", "");
+  const [stockLines, setStockLines] = useLocalStorage<ShopStockLine[]>("rpg_shop_draft_stock", []);
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const [typesModalOpen, setTypesModalOpen] = useState(false);

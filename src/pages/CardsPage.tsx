@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft, ChevronDown, Dices, FolderPlus, LayoutGrid, Plus, ScrollText, Swords, Table2, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -64,6 +64,18 @@ export default function CardsPage({ kind }: { kind: CardKind }) {
     setCards((prev) => [...prev, card]);
     open(card.id);
   };
+
+  // The command palette opens this page with `state.create` to start a new card.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const createdFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!(location.state as { create?: boolean } | null)?.create || createdFor.current === location.key) return;
+    createdFor.current = location.key;
+    const card = createEmptyCard(kind, cardType);
+    setCards((prev) => [...prev, card]);
+    navigate({ search: `?id=${encodeURIComponent(card.id)}` }, { replace: true, state: null });
+  }, [location.key, location.state, kind, cardType, setCards, navigate]);
 
   /** Fills every field that has a random rule; the GM sets those rules in the structure editor. */
   const rollCard = () => {

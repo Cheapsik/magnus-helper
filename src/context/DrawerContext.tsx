@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
-export type DrawerEntityType = "npc" | "monster" | "item" | "quest" | "hero" | "rumorTemplate" | "shopSnapshot" | "quickAction";
+export type DrawerEntityType = "npc" | "monster" | "item" | "quest" | "hero" | "rumorTemplate" | "shopSnapshot";
 
 export interface DrawerStackItem {
   type: DrawerEntityType;

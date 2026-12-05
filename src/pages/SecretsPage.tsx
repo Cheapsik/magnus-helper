@@ -15,6 +15,7 @@ import {
 import { KnowledgeMatrix } from "@/components/secrets/KnowledgeMatrix";
 import { SecretEditor } from "@/components/secrets/SecretEditor";
 import { SecretHandout } from "@/components/secrets/SecretHandout";
+import { restoreAt, undoToast } from "@/lib/undo";
 
 export default function SecretsPage() {
   const [secrets, setSecrets] = useLocalStorage<Secret[]>(SECRETS_KEY, [], { revive: reviveSecrets });
@@ -38,10 +39,18 @@ export default function SecretsPage() {
   };
 
   const remove = (id: string) => {
+    const index = secrets.findIndex((s) => s.id === id);
+    const secret = secrets[index];
+    const known = knowledge[id];
+    if (!secret) return;
     setSecrets((prev) => prev.filter((s) => s.id !== id));
     setKnowledge((k) => {
       const { [id]: _drop, ...rest } = k;
       return rest;
+    });
+    undoToast(`Usunięto sekret „${secretName(secret)}”`, () => {
+      setSecrets((prev) => restoreAt(prev, secret, index));
+      if (known) setKnowledge((k) => ({ ...k, [id]: known }));
     });
   };
 
@@ -80,10 +89,10 @@ export default function SecretsPage() {
               {s.links && <p className="text-muted-foreground">Powiązania: {s.links}</p>}
               <div className="flex gap-2">
                 <SecretHandout secret={s} />
-                <Button type="button" size="sm" variant="ghost" aria-label="Edytuj" onClick={() => setEditing(s)}>
+                <Button type="button" size="sm" variant="ghost" aria-label={`Edytuj: ${secretName(s)}`} onClick={() => setEditing(s)}>
                   <Pencil className="h-4 w-4" />
                 </Button>
-                <Button type="button" size="sm" variant="ghost" aria-label="Usuń" onClick={() => remove(s.id)}>
+                <Button type="button" size="sm" variant="ghost" aria-label={`Usuń: ${secretName(s)}`} onClick={() => remove(s.id)}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

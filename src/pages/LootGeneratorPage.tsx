@@ -47,6 +47,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { confirmDialog } from "@/components/ui/dialogs";
 import { cn } from "@/lib/utils";
 
 const RANK_BADGE_STYLES = [
@@ -208,9 +209,19 @@ export default function LootGeneratorPage() {
     }));
   };
 
-  const deleteRank = (id: string) => {
+  const deleteRank = async (id: string) => {
     const rank = lootConfig.ranks.find((r) => r.id === id);
     const name = rank?.name;
+    const count = name ? lootItems.filter((i) => i.rankName === name).length : 0;
+    if (
+      count > 0 &&
+      !(await confirmDialog(`Usunąć rangę „${name}”?`, {
+        description: `Razem z nią znikną przedmioty tej rangi: ${count}.`,
+        confirmLabel: "Usuń",
+        destructive: true,
+      }))
+    )
+      return;
     setLootConfig((prev) => ({ ...prev, ranks: prev.ranks.filter((r) => r.id !== id) }));
     if (name) {
       setLootItems((prev) => prev.filter((i) => i.rankName !== name));
@@ -522,6 +533,7 @@ export default function LootGeneratorPage() {
                         size="icon"
                         variant="ghost"
                         className="min-h-[--h-control] min-w-[--h-control] shrink-0 text-muted-foreground"
+                        aria-label={`Usuń rangę ${rank.name}`}
                         onClick={() => deleteRank(rank.id)}
                       >
                         <Trash2 className="h-3 w-3" />

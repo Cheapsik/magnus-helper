@@ -11,6 +11,7 @@ import { ReputationThresholdEditor } from "@/components/factions/ReputationThres
 import { FactionCard } from "@/components/factions/FactionCard";
 import { ReputationLadderEditor } from "@/components/factions/ReputationLadderEditor";
 import { Button } from "@/components/ui/button";
+import { confirmDialog } from "@/components/ui/dialogs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -43,13 +44,16 @@ export default function FactionsPage() {
     setReminders((prev) => [...prev, ...result.reminders]);
   };
 
-  const deleteFaction = (id: string) =>
+  const deleteFaction = async (id: string) => {
+    const name = factions.find((f) => f.id === id)?.name || "bez nazwy";
+    if (!(await confirmDialog(`Usunąć frakcję „${name}”?`, { description: "Zniknie też jej historia reputacji.", confirmLabel: "Usuń", destructive: true }))) return;
     setFactions((prev) =>
       prev.filter((f) => f.id !== id).map((f) => {
         const { [id]: _removed, ...relations } = f.relations;
         return { ...f, relations };
       }),
     );
+  };
 
   return (
     <div className="space-y-5 animate-fade-in">

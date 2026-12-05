@@ -109,6 +109,14 @@ describe("campaignStorage", () => {
     expect(window.localStorage.getItem("rpg_inventory")).toBeNull();
   });
 
+  it("leaves a player's notes alone when the player creates a campaign of their own", () => {
+    window.localStorage.setItem("magnus_player_notes_abc", JSON.stringify("moje"));
+
+    createCampaign("Własna");
+
+    expect(window.localStorage.getItem("magnus_player_notes_abc")).toBe(JSON.stringify("moje"));
+  });
+
   it("does not touch legacy data when a campaign is created while another is already active", () => {
     const first = createCampaign("Pierwsza");
     window.localStorage.setItem("rpg_inventory", JSON.stringify(["untouched"]));

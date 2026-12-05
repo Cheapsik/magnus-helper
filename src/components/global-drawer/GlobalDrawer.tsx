@@ -1,8 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeftRight, ChevronLeft, ExternalLink, X } from "lucide-react";
+import { ChevronLeft, ExternalLink, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { Drawer, DrawerContent, DrawerOverlay, DrawerPortal } from "@/components/ui/drawer";
-import { useDrawer } from "@/context/DrawerContext";
+import { useDrawer, type DrawerEntityType } from "@/context/DrawerContext";
+import { CARD_KIND_ROUTES } from "@/lib/cardSchema";
 import { cn } from "@/lib/utils";
 import { DrawerContent as DrawerContentRenderer } from "@/components/global-drawer/DrawerContent";
 
@@ -52,10 +54,38 @@ function useBodyScrollLock(locked: boolean) {
   }, [locked]);
 }
 
+const TYPE_LABELS: Record<DrawerEntityType, string> = {
+  hero: "Bohater",
+  npc: "NPC",
+  monster: "Potwór",
+  item: "Przedmiot",
+  quest: "Wątek",
+  rumorTemplate: "Szablon plotki",
+  shopSnapshot: "Zapisany sklep",
+};
+
+function fullViewRoute(type: DrawerEntityType, id: string): string {
+  switch (type) {
+    case "hero":
+    case "npc":
+    case "monster":
+      return `${CARD_KIND_ROUTES[type]}?id=${encodeURIComponent(id)}`;
+    case "item":
+      return "/inventory";
+    case "quest":
+      return "/quests";
+    case "rumorTemplate":
+      return "/rumors";
+    case "shopSnapshot":
+      return "/shop";
+  }
+}
+
 function DrawerHeaderBar() {
   const { activeItem, closeDrawer, canGoBack, goBack } = useDrawer();
-  const label = activeItem?.name ?? "Podglad";
-  const type = activeItem?.type ?? "element";
+  const navigate = useNavigate();
+  const label = activeItem?.name ?? "Podgląd";
+  const type = activeItem ? TYPE_LABELS[activeItem.type] : "";
 
   return (
     <header className="sticky top-0 z-10 border-b bg-card/95 px-4 py-3 backdrop-blur-sm">
@@ -65,32 +95,28 @@ function DrawerHeaderBar() {
             type="button"
             onClick={goBack}
             className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            aria-label="Wroc do poprzedniego panelu"
+            aria-label="Wróć do poprzedniego panelu"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
         ) : null}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-foreground">{label}</p>
-          <p className="truncate text-xs text-muted-foreground">{type}</p>
+          {type ? <p className="truncate text-xs text-muted-foreground">{type}</p> : null}
         </div>
-        <button
-          type="button"
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          aria-label="Otworz pelny widok"
-        >
-          <ExternalLink className="h-3.5 w-3.5" />
-          Pelny widok
-        </button>
-        <button
-          type="button"
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          aria-label="Historia panelu"
-          disabled
-        >
-          <ArrowLeftRight className="h-3.5 w-3.5" />
-          Historia
-        </button>
+        {activeItem ? (
+          <button
+            type="button"
+            onClick={() => {
+              navigate(fullViewRoute(activeItem.type, activeItem.id));
+              closeDrawer();
+            }}
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            Pełny widok
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={closeDrawer}
@@ -105,15 +131,19 @@ function DrawerHeaderBar() {
 }
 
 function DrawerCard({
-  indexFromTop,
+  index,
+  depth,
   isDesktopPush,
   content,
 }: {
-  indexFromTop: number;
+  /** Position in the stack, oldest first. */
+  index: number;
+  /** How many panels lie on top of this one; the top panel is 0 and sits flush. */
+  depth: number;
   isDesktopPush: boolean;
   content: ReactNode;
 }) {
-  const layer = Math.max(0, 2 - indexFromTop);
+  const layer = Math.min(depth, 2);
   const offsetPx = layer * 20;
   const scale = 1 - layer * 0.02;
 
@@ -125,7 +155,7 @@ function DrawerCard({
       )}
       style={{
         transform: `translateX(${offsetPx}px) scale(${scale})`,
-        zIndex: 30 + indexFromTop,
+        zIndex: 30 + index,
       }}
     >
       <DrawerHeaderBar />
@@ -174,7 +204,8 @@ export function GlobalDrawer() {
               {layers.map((_, index) => (
                 <DrawerCard
                   key={`${index}-${layers[index]?.id}`}
-                  indexFromTop={index}
+                  index={index}
+                  depth={layers.length - 1 - index}
                   isDesktopPush={false}
                   content={<DrawerContentRenderer item={layers[index]} />}
                 />
@@ -197,6 +228,8 @@ export function GlobalDrawer() {
         />
       ) : null}
       <aside
+        role="dialog"
+        aria-label={stack[stack.length - 1]?.name ?? "Podgląd"}
         className={cn(
           "fixed right-0 top-0 z-[110] h-screen overflow-hidden border-l bg-background shadow-2xl transition-transform [transition-duration:220ms] [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
           widthClass,
@@ -207,7 +240,8 @@ export function GlobalDrawer() {
           {layers.map((_, index) => (
             <DrawerCard
               key={`${index}-${layers[index]?.id}`}
-              indexFromTop={index}
+              index={index}
+              depth={layers.length - 1 - index}
               isDesktopPush={isDesktopPush}
               content={<DrawerContentRenderer item={layers[index]} />}
             />

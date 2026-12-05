@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useNavigate } from "react-router-dom";
+import { Gem, Network, Skull, Users, type LucideIcon } from "lucide-react";
 import { useCommandPalette } from "@/context/CommandPaletteContext";
 import { CARD_KIND_ROUTES } from "@/lib/cardSchema";
-import { useDrawer } from "@/context/DrawerContext";
+import { plural } from "@/lib/utils";
 import type { DrawerEntityType } from "@/context/DrawerContext";
 import { buildSearchIndex, searchIndex, type SearchResultItem } from "@/components/command-palette/searchUtils";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
@@ -11,11 +12,11 @@ import { Dialog, DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { CommandResultPreviewModal } from "@/components/command-palette/CommandResultPreviewModal";
 import type { EntityPreviewType } from "@/components/global-drawer/DrawerContent";
 
-const QUICK_ACTIONS = [
-  { id: "new-npc", icon: "⚔️", label: "Nowy NPC", drawerType: "quickAction" as const },
-  { id: "new-monster", icon: "💀", label: "Nowy Potwor", drawerType: "quickAction" as const },
-  { id: "new-quest", icon: "📌", label: "Nowy Watek", drawerType: "quickAction" as const },
-  { id: "generate-loot", icon: "🎲", label: "Generuj lup", drawerType: "quickAction" as const },
+const QUICK_ACTIONS: { id: string; icon: LucideIcon; label: string; route: string; create?: boolean }[] = [
+  { id: "new-npc", icon: Users, label: "Nowy NPC", route: CARD_KIND_ROUTES.npc, create: true },
+  { id: "new-monster", icon: Skull, label: "Nowy potwór", route: CARD_KIND_ROUTES.monster, create: true },
+  { id: "new-quest", icon: Network, label: "Nowy wątek", route: "/quests", create: true },
+  { id: "generate-loot", icon: Gem, label: "Generator łupu", route: "/loot" },
 ];
 
 function ResultRow({
@@ -62,7 +63,6 @@ function ResultRow({
 
 export function CommandPalette() {
   const { isOpen, close, recentItems, addToRecent } = useCommandPalette();
-  const { openDrawer } = useDrawer();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState<SearchResultItem[]>([]);
@@ -129,7 +129,7 @@ export function CommandPalette() {
           >
             <DialogPrimitive.Title className="sr-only">Wyszukiwarka</DialogPrimitive.Title>
             <Command loop shouldFilter={false} className="w-full">
-              <CommandInput autoFocus value={query} onValueChange={setQuery} placeholder="Szukaj NPC, przedmiotow, watkow, potworow..." />
+              <CommandInput autoFocus value={query} onValueChange={setQuery} placeholder="Szukaj NPC, przedmiotów, wątków, potworów…" />
               <CommandList className="max-h-[65vh] overflow-y-auto p-2">
                 <CommandEmpty className="hidden" />
                 {!hasQuery ? (
@@ -154,12 +154,12 @@ export function CommandPalette() {
                           key={action.id}
                           value={`quick-${action.id}`}
                           onSelect={() => {
-                            openDrawer(action.drawerType, action.id, action.label);
+                            navigate(action.route, action.create ? { state: { create: true } } : undefined);
                             close();
                           }}
                           className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm"
                         >
-                          <span>{action.icon}</span>
+                          <action.icon className="h-4 w-4 text-muted-foreground" aria-hidden />
                           <span>{action.label}</span>
                         </CommandItem>
                       ))}
@@ -167,7 +167,7 @@ export function CommandPalette() {
                   </>
                 ) : (
                   groups.map((group) => (
-                    <CommandGroup key={group.key} heading={`${group.label} · ${group.total} wyniki`}>
+                    <CommandGroup key={group.key} heading={`${group.label} · ${group.total} ${plural(group.total, "wynik", "wyniki", "wyników")}`}>
                       {group.items.map((item) => (
                         <ResultRow
                           key={`${item.type}-${item.id}`}
@@ -179,7 +179,7 @@ export function CommandPalette() {
                           }}
                         />
                       ))}
-                      {group.total > 5 ? <div className="px-3 py-1 text-xs text-muted-foreground">Pokaz wiecej →</div> : null}
+                      {group.total > 5 ? <div className="px-3 py-1 text-xs text-muted-foreground">i więcej…</div> : null}
                     </CommandGroup>
                   ))
                 )}

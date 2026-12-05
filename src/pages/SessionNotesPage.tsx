@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useState, useCallback } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, useCallback, useRef } from "react";
+import { confirmDialog } from "@/components/ui/dialogs";
 import { Link } from "react-router-dom";
 import {
   StickyNote,
@@ -209,6 +210,8 @@ export default function SessionNotesPage() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editorDraft, setEditorDraft] = useState<EditorDraft>(() => buildEmptyDraft(noteSessionCatalog.activeSessionId));
+  // Title and text as the editor opened, to tell whether closing would throw typing away.
+  const editorStart = useRef({ title: "", text: "" });
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sessionsManageOpen, setSessionsManageOpen] = useState(false);
@@ -280,6 +283,7 @@ export default function SessionNotesPage() {
   const openNewNote = () => {
     setEditingNoteId(null);
     setEditorDraft(buildEmptyDraft(activeSessionId));
+    editorStart.current = { title: "", text: "" };
     setEditorOpen(true);
   };
 
@@ -294,6 +298,7 @@ export default function SessionNotesPage() {
       pinned: Boolean(note.pinned),
       linkedNpcIds: note.linkedNpcIds ? [...note.linkedNpcIds] : [],
     });
+    editorStart.current = { title: note.title ?? "", text: note.text };
     setEditorOpen(true);
   };
 
@@ -302,6 +307,14 @@ export default function SessionNotesPage() {
     setEditingNoteId(null);
     setNpcPickerOpen(false);
     setNpcQuery("");
+  };
+
+  /** Escape, a click outside or "Anuluj": ask first when the title or text changed. */
+  const cancelEditor = async () => {
+    const start = editorStart.current;
+    const changed = editorDraft.title.trim() !== start.title.trim() || editorDraft.text.trim() !== start.text.trim();
+    if (changed && !(await confirmDialog("Porzucić zmiany w notatce?", { confirmLabel: "Porzuć", destructive: true }))) return;
+    closeEditor();
   };
 
   const saveFromEditor = () => {
@@ -669,7 +682,7 @@ export default function SessionNotesPage() {
         {filteredSorted.length === 0 && <div className="px-3 py-8 text-center text-xs text-muted-foreground">Brak notatek</div>}
       </div>
 
-      <Dialog open={editorOpen} onOpenChange={(o) => !o && closeEditor()}>
+      <Dialog open={editorOpen} onOpenChange={(o) => !o && cancelEditor()}>
         <DialogContent className="max-h-[min(90vh,640px)] max-w-md gap-0 overflow-y-auto p-0 sm:rounded-lg">
           <DialogHeader className="border-b border-border/60 px-4 py-3 text-left">
             <DialogTitle className="text-base">{editingNoteId ? "Edytuj notatkę" : "Nowa notatka"}</DialogTitle>
@@ -806,7 +819,7 @@ export default function SessionNotesPage() {
             </div>
           </div>
           <DialogFooter className="border-t border-border/60 px-4 py-3 sm:justify-end">
-            <Button type="button" variant="ghost" onClick={closeEditor}>
+            <Button type="button" variant="ghost" onClick={cancelEditor}>
               Anuluj
             </Button>
             <Button type="button" onClick={saveFromEditor}>

@@ -41,8 +41,11 @@ const LEGACY_DATA_PREFIXES = ["rpg_", "magnus_", "magnus-"] as const;
 /** Known legacy key that doesn't follow the rpg_/magnus_ naming convention. */
 const LEGACY_EXTRA_KEYS = ["mg_session_notes"];
 
+/** Global keys with an id at the end, one per campaign the player belongs to (PlayerApp). */
+export const PLAYER_NOTES_KEY_PREFIX = "magnus_player_notes_";
+
 function isLegacyGameDataKey(key: string): boolean {
-  if (GLOBAL_KEYS.has(key)) return false;
+  if (GLOBAL_KEYS.has(key) || key.startsWith(PLAYER_NOTES_KEY_PREFIX)) return false;
   if (isNamespacedKey(key)) return false;
   if (LEGACY_EXTRA_KEYS.includes(key)) return true;
   return LEGACY_DATA_PREFIXES.some((prefix) => key.startsWith(prefix));

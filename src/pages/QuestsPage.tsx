@@ -35,7 +35,7 @@ import { CardQuickPreview } from "@/components/card/CardQuickPreview";
 import { CARD_KIND_ROUTES, cardSubtitle, cardTitle } from "@/lib/cardSchema";
 import { useCardType, useCards } from "@/lib/cardStore";
 import { readJson, writeJson } from "@/lib/storage";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { confirmDialog } from "@/components/ui/dialogs";
 
 import { DndContext, DragOverlay, useDroppable, type UniqueIdentifier } from "@dnd-kit/core";
@@ -793,7 +793,15 @@ export default function QuestsPage() {
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const highlightTimeout = useRef<number | null>(null);
 
+  // The command palette opens this page with `state.create` to start a new quest.
+  const location = useLocation();
+  const navigate = useNavigate();
   const [createOpen, setCreateOpen] = useState(false);
+  useEffect(() => {
+    if (!(location.state as { create?: boolean } | null)?.create) return;
+    setCreateOpen(true);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, location.pathname, navigate]);
   const defaultTypeId = layout.types.find((t) => t.id === "inne")?.id ?? layout.types[0]?.id ?? "inne";
   const defaultColId =
     layout.columns.find((c) => c.id === "aktywne")?.id ?? layout.columns[0]?.id ?? "aktywne";
