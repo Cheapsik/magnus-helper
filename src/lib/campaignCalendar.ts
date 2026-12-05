@@ -127,3 +127,32 @@ export function eventsOn(def: CalendarDefinition, events: CalendarEvent[], date:
     isValidDate(def, e.date) && e.date.month === date.month && e.date.day === date.day
     && (e.yearly || e.date.year === date.year));
 }
+
+/**
+ * The day a key moves to in the month grid (`columns` days per row): arrows by a day or a row,
+ * Home/End to the row's ends, PageUp/PageDown to the same day of the previous/next month (or its
+ * last day). Null for any other key.
+ */
+export function dayForKey(def: CalendarDefinition, index: number, key: string, columns: number): number | null {
+  const date = fromDayIndex(def, index);
+  if (!date) return null;
+  // Rows follow the weekday when the calendar has weekdays, otherwise they restart each month.
+  const pos = def.weekdays.length ? mod(index, columns) : (date.day - 1) % columns;
+  switch (key) {
+    case "ArrowLeft": return index - 1;
+    case "ArrowRight": return index + 1;
+    case "ArrowUp": return index - columns;
+    case "ArrowDown": return index + columns;
+    case "Home": return index - pos;
+    case "End": return index + (columns - 1 - pos);
+    case "PageUp":
+    case "PageDown": {
+      const step = key === "PageUp" ? -1 : 1;
+      const m = date.month + step;
+      const year = m < 0 ? date.year - 1 : m >= def.months.length ? date.year + 1 : date.year;
+      const month = mod(m, def.months.length);
+      return toDayIndex(def, { year, month, day: Math.min(date.day, def.months[month].days) });
+    }
+    default: return null;
+  }
+}

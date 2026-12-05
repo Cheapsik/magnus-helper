@@ -70,3 +70,38 @@ export function recapToText(sessionName: string, groups: RecapGroup[], summary: 
   for (const g of groups) parts.push(`${g.label}:\n${g.lines.map((l) => `- ${l}`).join("\n")}`);
   return parts.join("\n\n");
 }
+
+/** One line of the session's timeline; `at` is null for records that keep no time (revealed secrets). */
+export type TimelineEntry = { at: number | null; label: string; text: string };
+
+const SHORT_LABELS: Record<ChronicleKind, string> = {
+  calendar: "Czas", travel: "Podróż", combat: "Walka", clock: "Koło postępu",
+  secret: "Sekret", faction: "Frakcja", note: "Notatka", other: "Inne",
+};
+
+/**
+ * The same records as `buildRecap`, in the order they were written (every clock tick, not just the
+ * last). `extra` carries entries from other modules, e.g. scenes visited. Undated entries go last.
+ */
+export function buildTimeline(
+  sessionId: string,
+  sources: { events: ChronicleEvent[]; notes: SessionNote[]; secrets: Secret[]; factions: Faction[] },
+  extra: TimelineEntry[] = [],
+): TimelineEntry[] {
+  const entries: TimelineEntry[] = [...extra];
+  for (const e of eventsForSession(sources.events, sessionId))
+    if (!FROM_SOURCE.has(e.kind)) entries.push({ at: e.at, label: SHORT_LABELS[e.kind] ?? SHORT_LABELS.other, text: plainMentions(e.text) });
+  for (const f of sources.factions)
+    for (const c of f.log)
+      if (c.sessionId === sessionId)
+        entries.push({ at: c.timestamp, label: SHORT_LABELS.faction, text: `„${f.name}”: reputacja ${signed(c.delta)}${c.reason ? ` (${c.reason})` : ""}` });
+  for (const n of sources.notes)
+    if (n.scope === "session" && n.sessionId === sessionId) {
+      const text = plainMentions(markdownToPlainText(n.text));
+      entries.push({ at: n.timestamp, label: SHORT_LABELS.note, text: n.title ? `${n.title}: ${text}` : text });
+    }
+  for (const s of sources.secrets)
+    if (s.revealedInSessionId === sessionId) entries.push({ at: null, label: SHORT_LABELS.secret, text: plainMentions(s.text) });
+  // Array.sort is stable, so entries written in the same millisecond keep their order.
+  return entries.sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
+}

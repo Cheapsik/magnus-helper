@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  eventDayIndex, eventsOn, formatDate, fromDayIndex, moonPhase, realCalendar, toDayIndex, weekdayName,
+  dayForKey, eventDayIndex, eventsOn, formatDate, fromDayIndex, moonPhase, realCalendar, toDayIndex, weekdayName,
   type CalendarDefinition, type CalendarEvent,
 } from "./campaignCalendar";
 
@@ -80,5 +80,29 @@ describe("campaignCalendar", () => {
     const yearly = event({ id: "yearly", yearly: true, date: { year: 1, month: 1, day: 3 } });
     expect(eventsOn(small, [once, yearly], { year: 100, month: 1, day: 3 }).map((e) => e.id)).toEqual(["once", "yearly"]);
     expect(eventsOn(small, [once, yearly], { year: 101, month: 1, day: 3 }).map((e) => e.id)).toEqual(["yearly"]);
+  });
+});
+
+describe("dayForKey", () => {
+  const def = realCalendar(2026);
+  const at = (month: number, day: number, year = 2026) => toDayIndex(def, { year, month, day })!;
+
+  it("moves by a day, a week and to the week's ends", () => {
+    expect(dayForKey(def, at(0, 31), "ArrowRight", 7)).toBe(at(1, 1));
+    expect(dayForKey(def, at(0, 1), "ArrowLeft", 7)).toBe(at(11, 31, 2025));
+    expect(dayForKey(def, at(0, 10), "ArrowDown", 7)).toBe(at(0, 17));
+    // Index 0 (1 January of the start year) is the first weekday.
+    expect(dayForKey(def, at(0, 3), "Home", 7)).toBe(at(0, 1));
+    expect(dayForKey(def, at(0, 3), "End", 7)).toBe(at(0, 7));
+  });
+
+  it("pages by month, keeping the day when it exists", () => {
+    expect(dayForKey(def, at(0, 31), "PageDown", 7)).toBe(at(1, 28));
+    expect(dayForKey(def, at(0, 15), "PageUp", 7)).toBe(at(11, 15, 2025));
+    expect(dayForKey(def, at(11, 15), "PageDown", 7)).toBe(at(0, 15, 2027));
+  });
+
+  it("ignores other keys", () => {
+    expect(dayForKey(def, at(0, 1), "Enter", 7)).toBeNull();
   });
 });

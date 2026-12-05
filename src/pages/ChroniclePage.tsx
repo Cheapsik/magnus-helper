@@ -5,18 +5,53 @@ import { useApp } from "@/context/AppContext";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { CHRONICLE_EVENTS_KEY, reviveChronicleEvents, type ChronicleEvent } from "@/lib/chronicle";
-import { buildRecap, CHRONICLE_SUMMARIES_KEY, recapCounts, recapToText } from "@/lib/chronicleRecap";
+import { buildRecap, buildTimeline, CHRONICLE_SUMMARIES_KEY, recapCounts, recapToText, type TimelineEntry } from "@/lib/chronicleRecap";
 import { FACTIONS_KEY, type Faction } from "@/lib/factions";
 import { reviveSecrets, type Secret } from "@/lib/secrets";
 import {
-  EMPTY_STATE, EMPTY_STRUCTURE, NARRATIVE_STATE_KEY, NARRATIVE_STRUCTURE_KEY, narrativeRecapLines,
+  EMPTY_STATE, EMPTY_STRUCTURE, NARRATIVE_STATE_KEY, NARRATIVE_STRUCTURE_KEY, narrativeRecapLines, narrativeTimeline,
   type NarrativeState, type NarrativeStructure,
 } from "@/lib/narrativeEngine";
 import type { RecapGroup } from "@/lib/chronicleRecap";
 import { cn } from "@/lib/utils";
 
 const RichTextEditor = lazy(() => import("@/components/editor/RichTextEditor"));
+
+type View = "kind" | "time";
+const VIEWS = [{ value: "kind", label: "Według rodzaju" }, { value: "time", label: "Po kolei" }] as const;
+
+const clockTime = (at: number) => new Date(at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+
+/** The session's records on a vertical line, in the order they were written. */
+function Timeline({ entries }: { entries: TimelineEntry[] }) {
+  const dated = entries.filter((e) => e.at !== null);
+  const undated = entries.filter((e) => e.at === null);
+  const list = (items: TimelineEntry[]) => (
+    <ol className="space-y-2 border-l border-border pl-4 text-sm">
+      {items.map((e, i) => (
+        <li key={i} className="relative">
+          <span aria-hidden className="absolute -left-[1.3rem] top-[0.45rem] size-2 rounded-full bg-muted-foreground" />
+          {e.at !== null && <time dateTime={new Date(e.at).toISOString()} className="mr-2 tabular-nums text-muted-foreground">{clockTime(e.at)}</time>}
+          <span className="mr-2 rounded-sm border border-border px-1 text-[length:--fs-meta] text-muted-foreground">{e.label}</span>
+          <span className="whitespace-pre-wrap">{e.text}</span>
+        </li>
+      ))}
+    </ol>
+  );
+  return (
+    <div className="space-y-4">
+      {dated.length > 0 && list(dated)}
+      {undated.length > 0 && (
+        <section className="space-y-1">
+          <h2 className="text-sm font-medium text-muted-foreground">Bez godziny</h2>
+          {list(undated)}
+        </section>
+      )}
+    </div>
+  );
+}
 
 export default function ChroniclePage() {
   const { noteSessionCatalog, sessionNotes } = useApp();
@@ -28,6 +63,7 @@ export default function ChroniclePage() {
   const [pickedSessionId, setPickedSessionId] = useState(noteSessionCatalog.activeSessionId);
   const [structure] = useLocalStorage<NarrativeStructure>(NARRATIVE_STRUCTURE_KEY, EMPTY_STRUCTURE);
   const [story] = useLocalStorage<NarrativeState>(NARRATIVE_STATE_KEY, EMPTY_STATE);
+  const [view, setView] = useState<View>("kind");
 
   const sources = { events, notes: sessionNotes, secrets, factions };
   // Scenes visited and decisions taken (Przygotowanie → Fabuła) come first: they are the session's story.
@@ -43,6 +79,7 @@ export default function ChroniclePage() {
   const session = sessions.find((s) => s.id === sessionId);
   const groups = session ? recapFor(session.id) : [];
   const summary = (session && summaries[session.id]) || "";
+  const timeline = session && view === "time" ? buildTimeline(session.id, sources, narrativeTimeline(structure, story, session.id)) : [];
 
   const copy = async () => {
     if (!session) return;
@@ -112,7 +149,11 @@ export default function ChroniclePage() {
               {groups.length === 0 && (
                 <p className="text-sm text-muted-foreground">Na tej sesji nic jeszcze nie zapisano.</p>
               )}
-              {groups.map((g) => (
+              {groups.length > 0 && (
+                <SegmentedControl size="sm" value={view} onValueChange={setView} options={VIEWS} aria-label="Układ kroniki" />
+              )}
+              {view === "time" && <Timeline entries={timeline} />}
+              {view === "kind" && groups.map((g) => (
                 <section key={g.label} className="space-y-1">
                   <h2 className="text-sm font-medium text-muted-foreground">{g.label}</h2>
                   <ul className="list-disc space-y-0.5 pl-5 text-sm">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRecap, recapCounts, recapToText } from "./chronicleRecap";
+import { buildRecap, buildTimeline, recapCounts, recapToText } from "./chronicleRecap";
 import type { ChronicleEvent } from "./chronicle";
 import type { Faction } from "./factions";
 
@@ -56,5 +56,32 @@ describe("buildRecap", () => {
       factions: [],
     });
     expect(groups.find((g) => g.kind === "clock")?.lines).toEqual(["Zegar „A” zapełniony", "Zegar „B”: 1/6"]);
+  });
+});
+
+describe("buildTimeline", () => {
+  it("orders the session's records by time, undated secrets last", () => {
+    const faction: Faction = {
+      id: "f", name: "Gildia", description: "", color: "", memberIds: [], relations: {},
+      log: [{ id: "a", delta: 1, reason: "", sessionId: "s1", timestamp: 3 }],
+    };
+    const lines = buildTimeline(
+      "s1",
+      {
+        events: [ev("clock", "Zegar 1/4", "s1", 4), ev("clock", "Zegar 2/4", "s1", 1), ev("combat", "Walka", "s2", 2)],
+        notes: [{ id: "n", text: "o **@[npc:x:Borysie]**", category: "", timestamp: 2, scope: "session", sessionId: "s1" }],
+        secrets: [{ id: "x", text: "Król nie żyje", revealedInSessionId: "s1" }],
+        factions: [faction],
+      },
+      [{ at: 5, label: "Scena", text: "Karczma" }],
+    );
+    expect(lines.map((l) => `${l.label}: ${l.text}`)).toEqual([
+      "Koło postępu: Zegar 2/4",
+      "Notatka: o Borysie",
+      "Frakcja: „Gildia”: reputacja +1",
+      "Koło postępu: Zegar 1/4",
+      "Scena: Karczma",
+      "Sekret: Król nie żyje",
+    ]);
   });
 });

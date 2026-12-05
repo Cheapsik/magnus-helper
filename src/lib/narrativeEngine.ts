@@ -91,3 +91,12 @@ export function narrativeRecapLines(s: NarrativeStructure, state: NarrativeState
     decisions: state.decisions.filter((d) => d.sessionId === sessionId).map((d) => d.tag),
   };
 }
+
+/** Scenes visited and decisions taken in a session, as timeline entries. */
+export function narrativeTimeline(s: NarrativeStructure, state: NarrativeState, sessionId: string): { at: number; label: string; text: string }[] {
+  const name = (id: string) => s.scenes.find((x) => x.id === id)?.name ?? "(usunięta scena)";
+  return [
+    ...state.path.filter((p) => p.sessionId === sessionId).map((p) => ({ at: p.at, label: "Scena", text: p.viaLabel ? `„${p.viaLabel}” → ${name(p.sceneId)}` : name(p.sceneId) })),
+    ...state.decisions.filter((d) => d.sessionId === sessionId).map((d) => ({ at: d.at, label: "Decyzja", text: d.tag })),
+  ];
+}

@@ -288,3 +288,31 @@ Decyzje właściciela: jeden widok dla ściąg i materiałów; ściągi z edytor
 - Kafelek „Kodeks” na ekranie MG w przeglądarce (ta sama zamiana co w ściągach).
 - Panel gracza na żywo (podgląd materiału ten sam, wzmianki jako nazwy).
 - Komunikat o zbyt długim tekście materiału (prosty warunek przed zapisem).
+
+## Faza 6: kalendarz i oś czasu (2026-12-05)
+
+Najpierw sprawdzona zgodność z modelem czasu. Kalendarz kampanii ma własne miesiące, tygodnie i erę (`campaignCalendar.ts`), więc gotowy kalendarz z Kibo UI się nie nada. Wątki, wydarzenia i sesje to punkty w czasie, bez zakresów i zależności, a podróże już mają pasek etapów.
+
+Decyzje właściciela: bez wykresu Gantta; siatka miesiąca zostaje własna, dostaje zachowanie z Kibo UI (klawiatura, opisy); oś czasu w Kronice jako drugi układ; listy wydarzeń w Kalendarzu bez zmian; data w świecie przy zdarzeniach kroniki zapisana jako pomysł w `CONTINUE.md`.
+
+### Co powstało
+
+| Plik | Rola |
+|---|---|
+| `campaignCalendar.ts`: `dayForKey` | Dzień docelowy dla klawisza: strzałki o dzień lub tydzień (także do sąsiedniego miesiąca i roku), Home/End na brzegi tygodnia, PageUp/PageDown o miesiąc (ten sam dzień albo ostatni dzień krótszego miesiąca). Działa dla dowolnego kalendarza; bez dni tygodnia wiersze zaczynają się od 1. dnia miesiąca. Testy w `campaignCalendar.test.ts`. |
+| `MonthGrid` | Jeden przystanek Tab na całą siatkę (wcześniej każdy dzień osobno), klawisze z `dayForKey`, Enter lub Spacja wybiera dzień. Każdy dzień ma opis z pełną datą, „dziś” i tytułami wydarzeń; `aria-current="date"` i `aria-pressed` dla wybranego. Nagłówki dni tygodnia ukryte przed czytnikiem (opis dnia zawiera nazwę). Wygląd bez zmian. |
+| `chronicleRecap.ts`: `buildTimeline`, `narrativeEngine.ts`: `narrativeTimeline` | Te same wpisy co w podsumowaniu sesji, ułożone według czasu zapisu: zdarzenia, zmiany reputacji, notatki, odwiedzone sceny i decyzje. Każde tyknięcie zegara osobno (w układzie według rodzaju zostaje ostatnie). Ujawnione sekrety nie mają godziny, więc idą na koniec. Test w `chronicleRecap.test.ts`. |
+| `ChroniclePage` | Przełącznik „Według rodzaju / Po kolei” (domyślnie według rodzaju, niezapamiętywany). „Po kolei”: pionowa linia, godzina, znacznik rodzaju, sekrety pod „Bez godziny”. Kopiowanie i pobieranie bez zmian. |
+
+**Zależności:** brak nowych. Główny pakiet 759,6 → 760,7 kB gzip.
+
+### Weryfikacja
+
+- `tsc` 0 błędów, testy 344/344, ESLint 23 błędy jak przed zmianą, build OK, brak błędów w konsoli.
+- Przeglądarka: w siatce 31 dni i jeden przystanek Tab (dziś); strzałka w prawo i w dół → 9 stycznia, PageDown → 9 lutego z nagłówkiem „Luty 2026”, End → niedziela 11 lutego, Enter wybiera ten dzień i ustawia go w polu daty nowego wydarzenia. Kronika „Po kolei” pokazuje dwa tyknięcia zegara i zmianę reputacji z godzinami; powrót do układu według rodzaju działa. Danych nie zmieniano.
+- Zrzuty: `/private/tmp/claude-501/s/832374807711/scratchpad/faza6/`.
+
+### Nie sprawdzono
+
+- Czytnik ekranu na żywo (sprawdzone tylko atrybuty).
+- Kronika ze scenami, decyzjami i ujawnionymi sekretami w przeglądarce (pokryte testem).
