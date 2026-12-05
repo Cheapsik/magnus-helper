@@ -82,7 +82,7 @@ Zrobione:
 - `7a8911e` mapa aplikacji: `docs/app-map/` z `scripts/app-map.py` (`npm run map`). Folder „Magnus Helper” w sejfie Obsidiana właściciela to dowiązanie do `docs/app-map`.
 
 Do zrobienia (zaproponowane, kolejność wg korzyści; robić po jednym, ze zrzutami przed i po):
-1. **Nagłówki stron**: tytuł z ryciną zajmuje ok. 170 px nad treścią (Testy, Mapa relacji). Wersja zwarta: mniejszy tytuł w jednej linii z akcjami strony.
+1. ~~**Nagłówki stron**~~ zrobione: jeden zwarty nagłówek na wszystkich stronach (`PageFrame` w `Layout.tsx`, `--fs-title` zmniejszony), ok. 55 px zamiast 115; szerokość 112rem tylko na `WIDE_PAGES` (Ekran MG). W Testach „Edytuj rodzaje testów” jest przyciskiem w nagłówku.
 2. **Jeden styl zakładek**: zakładki Startu (Przegląd/Przygotowanie/…; to w praktyce linki), walki, ustawień i pasek narzędzi mapy relacji (rząd przycisków z ramkami, zawija się) wyglądają różnie.
 3. **Szerokości formularzy**: np. w Testach wybór postaci i cechy rozciąga się na cały ekran, „Dodatkowy modyfikator” na pół strony.
 4. **Drobne kontrolki**: strzałki ↑/↓ i ikony przy kołach postępu na Ekranie MG, stosy „Reset” przy polach liczbowych na Kościach; chować do menu albo pokazywać po najechaniu (jak kafelki Ekranu MG).

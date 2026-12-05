@@ -43,11 +43,10 @@ const EXTRA_TITLES: Record<string, string> = {
   "/ui": "Magnus UI",
 };
 
-/** Masthead engravings by route; a page without one gets the plain rule. */
 /** Pages whose masthead carries the campaign's header engraving (none when the GM chose none). */
 const MASTHEAD_PAGES = new Set(["/tests"]);
-/** Working screens get a low header, so the content starts high. */
-const COMPACT_PAGES = new Set(["/gm-screen"]);
+/** Working screens that use the full window width. */
+const WIDE_PAGES = new Set(["/gm-screen"]);
 
 const NAV_TABS = [
   { path: "/", label: "Start", icon: Home },
@@ -600,11 +599,11 @@ function PageFrame({ title, children }: { title: string; children: ReactNode }) 
   const [art] = useCampaignArtChoice();
   const engraving = MASTHEAD_PAGES.has(pathname) ? art.panorama : null;
   const shownMeta = meta.filter(Boolean);
-  const compact = COMPACT_PAGES.has(pathname);
+  const wide = WIDE_PAGES.has(pathname);
 
   return (
-    <div className={cn("mx-auto w-full", compact ? "max-w-[112rem]" : "max-w-[86rem]")}>
-      <header className={cn("relative", compact ? "pb-3 pt-4" : "pb-5 pt-9", engraving && "md:min-h-[8rem]")}>
+    <div className={cn("mx-auto w-full", wide ? "max-w-[112rem]" : "max-w-[86rem]")}>
+      <header className="relative pb-3 pt-4">
         {engraving && (
           <div
             aria-hidden
@@ -612,9 +611,9 @@ function PageFrame({ title, children }: { title: string; children: ReactNode }) 
             style={{ backgroundImage: `url(${artUrl(engraving)})` }}
           />
         )}
-        <div className="relative flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
-          <div className="flex items-baseline gap-2">
-            <h1 className={cn("font-display font-semibold leading-none tracking-[-0.01em]", compact ? "text-[clamp(1.75rem,1.4rem+1vw,2.25rem)]" : "text-[length:--fs-title]")}>
+        <div className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="flex items-center gap-2">
+            <h1 className="font-display text-[length:--fs-title] font-semibold leading-none tracking-[-0.01em]">
               {title}
             </h1>
             {help && (
@@ -641,7 +640,7 @@ function PageFrame({ title, children }: { title: string; children: ReactNode }) 
         )}
       </header>
       <hr className="border-t border-rim-quiet" />
-      <div className={compact ? "pt-4" : "pt-6"}>{children}</div>
+      <div className="pt-4">{children}</div>
     </div>
   );
 }

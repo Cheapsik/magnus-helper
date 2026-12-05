@@ -19,7 +19,7 @@
     --fs-sm: 1rem;
     --fs-base: 1.0625rem;
     --fs-section: 1.25rem;
-    --fs-title: clamp(2.25rem, 1.6rem + 1.8vw, 3.25rem);
+    --fs-title: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
     --tracking-label: 0.03em;
     --tracking-caps: 0.14em;
 

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { NumberInput } from "@/components/ui/number-input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils";
+import { usePageHeader } from "@/context/PageHeaderContext";
 import { logChronicleEvent } from "@/lib/chronicle";
 
 const HISTORY_KEY = "rpg_test_history";
@@ -91,6 +92,16 @@ export default function TestsPage() {
   const [rollMode, setRollMode] = useState<RollMode>("normal");
   const [result, setResult] = useState<HistoryEntry | null>(null);
 
+  usePageHeader({
+    actions: (
+      <Button variant="outline" asChild>
+        <Link to="/settings?tab=testy">
+          <Settings2 /> Edytuj rodzaje testów
+        </Link>
+      </Button>
+    ),
+  });
+
   const testTypes = system.testTypes;
   if (testTypes.length === 0) {
     return (
@@ -149,15 +160,7 @@ export default function TestsPage() {
   return (
     <div className="space-y-7 animate-fade-in">
       <section>
-        <div className="mb-2.5 flex items-center justify-between">
-          <label className="field-label">Rodzaj testu</label>
-          <Link
-            to="/settings?tab=testy"
-            className="text-[length:--fs-sm] text-foreground underline decoration-rim-strong underline-offset-4 transition-colors hover:text-highlight hover:decoration-highlight"
-          >
-            Edytuj rodzaje testów
-          </Link>
-        </div>
+        <label className="field-label mb-2.5 block">Rodzaj testu</label>
         <div className="flex flex-wrap gap-3">
           {testTypes.map((t) => (
             <Button
