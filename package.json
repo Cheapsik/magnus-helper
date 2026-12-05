@@ -15,7 +15,8 @@
         "test": "vitest run",
         "test:watch": "vitest",
         "test:visual": "playwright test",
-        "test:visual:update": "playwright test --update-snapshots"
+        "test:visual:update": "playwright test --update-snapshots",
+        "map": "python3 scripts/app-map.py"
     },
     "dependencies": {
         "@3d-dice/dice-box-threejs": "^0.0.12",
