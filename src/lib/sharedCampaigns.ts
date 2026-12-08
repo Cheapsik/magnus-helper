@@ -258,6 +258,29 @@ export async function imageUrls(paths: string[]): Promise<Record<string, string>
   return Object.fromEntries(rows.filter((r) => r.signedUrl && r.path).map((r) => [r.path as string, r.signedUrl]));
 }
 
+/** When a signed URL's token expires (ms), or 0 if it cannot be read. */
+function signedUntil(url: string): number {
+  try {
+    const token = new URL(url).searchParams.get("token") ?? "";
+    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))) as { exp?: unknown };
+    return typeof payload.exp === "number" ? payload.exp * 1000 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Each refetch signs every image again, and a new URL means a new download and a remounted (zoom-reset) viewer.
+ * Keeps the earlier URL of a path still in `fresh` while it has at least 10 minutes left; a path gone from `fresh`
+ * (hidden, deleted) is dropped at once.
+ */
+export function keepSignedUrls(previous: Record<string, string>, fresh: Record<string, string>, now = Date.now()): Record<string, string> {
+  return Object.fromEntries(Object.entries(fresh).map(([path, url]) => {
+    const old = previous[path];
+    return [path, old && signedUntil(old) - now > 10 * 60 * 1000 ? old : url];
+  }));
+}
+
 const REFRESH_EVENT = "refresh";
 
 /** Public on purpose: the payload is empty. Realtime already drops a materials update once the

@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { readStorageValue, writeStorageValue } from "@/components/global-drawer/drawerStorage";
+import { readStorageValue, useSaveSoon, writeStorageValue } from "@/components/global-drawer/drawerStorage";
 
 const RichTextEditor = lazy(() => import("@/components/editor/RichTextEditor"));
 
@@ -31,7 +31,7 @@ interface QuestDrawerViewProps {
 
 export function QuestDrawerView({ id }: QuestDrawerViewProps) {
   const [state, setState] = useState<QuestStorage>({ quests: [], order: {} });
-  const saveTimer = useRef<number | null>(null);
+  const saveSoon = useSaveSoon(id);
   const quest = state.quests.find((entry) => entry.id === id) ?? null;
 
   useEffect(() => {
@@ -47,10 +47,7 @@ export function QuestDrawerView({ id }: QuestDrawerViewProps) {
       ),
     };
     setState(nextState);
-    if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => {
-      writeStorageValue(QUEST_STORAGE_KEY, nextState);
-    }, 500);
+    saveSoon(() => writeStorageValue(QUEST_STORAGE_KEY, nextState));
   };
 
   if (!quest) return <p className="text-sm text-muted-foreground">Nie znaleziono watku.</p>;

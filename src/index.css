@@ -35,6 +35,8 @@
     --dur: 180ms;
     --dur-medium: 240ms;
     --dur-slow: 320ms;
+    /* Only for the player-facing screen, which presents rather than works. */
+    --dur-present: 700ms;
     --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
     --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-exit: cubic-bezier(0.4, 0, 1, 1);
@@ -153,8 +155,9 @@
     *,
     *::before,
     *::after {
-      animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
     }
   }
 }
@@ -297,7 +300,7 @@
     --interactive-press: 1;
   }
   /* Keyboard focus bares the rim as hover does, under the focus ring. */
-  .control-primary:focus-visible {
+  .control-primary:focus-visible:not(:disabled) {
     --rim-veil: 0;
   }
   .control-primary:disabled {
@@ -417,6 +420,28 @@
     :is(.control-primary, .control-secondary, .control-outline):active:not(:disabled) {
       transform: translateY(1px);
     }
+  }
+
+  .control-ghost:active:not(:disabled) {
+    background-color: hsl(var(--secondary));
+  }
+  .control-destructive:active:not(:disabled) {
+    box-shadow: var(--inset-press);
+  }
+
+  .button-loading {
+    position: relative;
+  }
+  .button-loading::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: auto 25% 2px;
+    height: 2px;
+    border-radius: 2px;
+    background: hsl(var(--highlight));
+    transform-origin: left;
+    animation: button-progress var(--dur-medium) var(--ease-enter) both;
   }
 
   /** Every text input, textarea and select trigger. */
@@ -667,6 +692,7 @@
     content: "";
     @apply absolute inset-y-0 -left-px w-0.5 rounded-full;
     background: hsl(var(--highlight));
+    animation: marker-in var(--dur-medium) var(--ease-enter);
   }
 
   .meta-row {
@@ -1003,6 +1029,31 @@
     animation: pop-out var(--dur-fast) var(--ease-exit) forwards;
   }
 
+  .drawer-push {
+    width: 0;
+    transition: width var(--dur) var(--ease-exit);
+  }
+  .drawer-push[data-state="open"] {
+    width: 420px;
+    transition: width var(--dur-medium) var(--ease-enter);
+  }
+  .motion-drawer-side[data-state="open"] {
+    animation: drawer-in var(--dur-medium) var(--ease-enter);
+  }
+  .motion-drawer-side[data-state="closed"] {
+    animation: drawer-out var(--dur) var(--ease-exit) forwards;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .motion-drawer-sheet[data-state="open"] {
+      animation-duration: var(--dur-medium);
+      animation-timing-function: var(--ease-enter);
+    }
+    .motion-drawer-sheet[data-state="closed"] {
+      animation-duration: var(--dur);
+      animation-timing-function: var(--ease-exit);
+    }
+  }
+
   /* Backdrops. */
   .motion-fade[data-state="open"] {
     animation: fade-in-plain var(--dur) var(--ease-out);
@@ -1016,13 +1067,40 @@
     animation: reveal var(--dur) var(--ease-enter);
   }
 
+  /* A value that just changed: in, held, then out. The element is removed by its owner after the hold. */
+  .motion-delta {
+    animation:
+      reveal var(--dur) var(--ease-enter),
+      fade-out-plain var(--dur) var(--ease-exit) 1400ms forwards;
+  }
+
+  /* Player screen: what the GM just put up comes in slowly; what leaves is gone at once. */
+  .motion-present {
+    animation: fade-in-plain var(--dur-present) var(--ease-enter);
+  }
+  .motion-present-rise {
+    animation: reveal var(--dur-present) var(--ease-enter);
+  }
+
+  /* A readout that the GM just changed (round counter, rounds left). */
+  .motion-flash {
+    animation: readout-flash var(--dur-slow) var(--ease-out);
+  }
+
   /* Collapsible height: clipped only while it moves, so focus rings inside stay whole. */
+  .motion-collapse {
+    --collapse-height: var(--radix-accordion-content-height, var(--radix-collapsible-content-height));
+  }
   .motion-collapse[data-state="open"] {
     animation: collapse-open var(--dur-medium) var(--ease-out);
   }
   .motion-collapse[data-state="closed"] {
     animation: collapse-close var(--dur) var(--ease-exit);
   }
+}
+
+@keyframes button-progress {
+  from { transform: scaleX(0.35); }
 }
 
 @keyframes pop-in {
@@ -1034,6 +1112,12 @@
 @keyframes dialog-in {
   from { opacity: 0; scale: 0.97; translate: 0 8px; }
 }
+@keyframes drawer-in {
+  from { translate: 100% 0; }
+}
+@keyframes drawer-out {
+  to { translate: 100% 0; }
+}
 @keyframes fade-in-plain {
   from { opacity: 0; }
 }
@@ -1043,13 +1127,26 @@
 @keyframes reveal {
   from { opacity: 0; translate: 0 4px; }
 }
+@keyframes marker-in {
+  from { opacity: 0; scale: 1 0.4; }
+}
+@keyframes readout-flash {
+  from { color: hsl(var(--highlight)); translate: 0 -2px; }
+}
 @keyframes collapse-open {
   from { height: 0; opacity: 0; overflow: hidden; }
-  to { height: var(--radix-collapsible-content-height); opacity: 1; overflow: hidden; }
+  to { height: var(--collapse-height); opacity: 1; overflow: hidden; }
 }
 @keyframes collapse-close {
-  from { height: var(--radix-collapsible-content-height); opacity: 1; overflow: hidden; }
+  from { height: var(--collapse-height); opacity: 1; overflow: hidden; }
   to { height: 0; opacity: 0; overflow: hidden; }
+}
+
+.selection-indicator[data-state="checked"] {
+  animation: fade-in-plain var(--dur-fast) var(--ease-out);
+}
+.selection-indicator[data-state="unchecked"] {
+  animation: fade-out-plain var(--dur-fast) var(--ease-exit) forwards;
 }
 
 /* The check draws itself in; pathLength="1" on the path makes the dash length 1. */

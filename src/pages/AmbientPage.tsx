@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { cn, plural } from "@/lib/utils";
 import { useAmbient, type SoundItem, type Category } from "@/context/AmbientContext";
 import { unlockMobileAudio } from "@/lib/mobileAudioUnlock";
-import { EmojiPickerButton } from "@/components/emoji/EmojiPickerButton";
+import { Mark, MarkPicker } from "@/components/marks/Mark";
 import { FileDropZone } from "@/components/media/FileDropZone";
 import { AUDIO_ACCEPT, AUDIO_FILE_WARN_BYTES, deleteAudio, formatBytes, isAudioFile, putAudio } from "@/lib/audioStore";
 import { confirmDialog } from "@/components/ui/dialogs";
@@ -25,14 +25,14 @@ function genId() { return Math.random().toString(36).slice(2, 10); }
 export default function AmbientPage() {
   const {
     config, setConfig,
-    playing, paused, fading, errors, missing, volumes,
+    playing, starting, paused, fading, errors, missing, volumes,
     masterVolume, setMasterVolume,
-    toggleSound, stopSoundWithFade, stopAll, changeVolume, killSound,
+    toggleSound, stopSoundWithFade, stopAll, changeVolume, killSound, hasActivePlayback,
   } = useAmbient();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingSound, setEditingSound] = useState<SoundItem | null>(null);
-  const [form, setForm] = useState({ name: "", emoji: "🔊", url: "", type: "loop" as "loop" | "effect", categoryId: "", newCategory: "", volume: 70 });
+  const [form, setForm] = useState({ name: "", emoji: "volume", url: "", type: "loop" as "loop" | "effect", categoryId: "", newCategory: "", volume: 70 });
   const [source, setSource] = useState<"file" | "link">("file");
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
@@ -46,7 +46,7 @@ export default function AmbientPage() {
   };
   const [showTouchHint, setShowTouchHint] = useState(false);
 
-  const anyPlaying = Object.values(playing).some(Boolean);
+  const anyPlaying = hasActivePlayback;
 
   useEffect(() => {
     if (typeof window !== "undefined" && "ontouchstart" in window) {
@@ -68,7 +68,7 @@ export default function AmbientPage() {
 
   const openAddModal = () => {
     setEditingSound(null);
-    setForm({ name: "", emoji: "🔊", url: "", type: "loop", categoryId: config.categories[0]?.id || "", newCategory: "", volume: 70 });
+    setForm({ name: "", emoji: "volume", url: "", type: "loop", categoryId: config.categories[0]?.id || "", newCategory: "", volume: 70 });
     setSource("file");
     setFile(null);
     setModalOpen(true);
@@ -89,7 +89,7 @@ export default function AmbientPage() {
     let catId = form.categoryId;
     let newCat: Category | null = null;
     if (catId === "__new__" && form.newCategory.trim()) {
-      newCat = { id: genId(), name: form.newCategory.trim(), collapsed: false, emoji: "📌" };
+      newCat = { id: genId(), name: form.newCategory.trim(), collapsed: false, emoji: "pin" };
       catId = newCat.id;
     }
     if (!catId) { toast.error("Wybierz kategorię"); return; }
@@ -110,7 +110,7 @@ export default function AmbientPage() {
     }
     if (editingSound && (file || source !== (editingSound.file ? "file" : "link"))) killSound(id);
     if (editingSound?.file && source === "link") deleteAudio(id).catch(() => {});
-    const fields = { name: form.name.trim(), emoji: form.emoji || "🔊", url: source === "link" ? form.url.trim() : "", file: fileMeta, type: form.type, categoryId: catId, volume: form.volume };
+    const fields = { name: form.name.trim(), emoji: form.emoji || "volume", url: source === "link" ? form.url.trim() : "", file: fileMeta, type: form.type, categoryId: catId, volume: form.volume };
 
     save((c) => {
       const cats = newCat ? [...c.categories, newCat] : c.categories;
@@ -141,7 +141,7 @@ export default function AmbientPage() {
       const cats = c.categories.filter((ct) => ct.id !== cat.id);
       const sounds = c.sounds.map((s) => s.categoryId === cat.id ? { ...s, categoryId: "__uncategorized__" } : s);
       if (sounds.some((s) => s.categoryId === "__uncategorized__") && !cats.some((ct) => ct.id === "__uncategorized__")) {
-        cats.push({ id: "__uncategorized__", name: "Bez kategorii", collapsed: false, emoji: "📂" });
+        cats.push({ id: "__uncategorized__", name: "Bez kategorii", collapsed: false, emoji: "folder" });
       }
       return { categories: cats, sounds };
     });
@@ -152,12 +152,12 @@ export default function AmbientPage() {
       categories: c.categories.map((cat) => (cat.id === catId ? { ...cat, emoji } : cat)),
     }));
   };
-  const addCategory = () => { save((c) => ({ ...c, categories: [...c.categories, { id: genId(), name: "Nowa kategoria", collapsed: false, emoji: "📌" }] })); };
+  const addCategory = () => { save((c) => ({ ...c, categories: [...c.categories, { id: genId(), name: "Nowa kategoria", collapsed: false, emoji: "pin" }] })); };
 
   const grouped = config.categories.map((cat) => ({ category: cat, sounds: config.sounds.filter((s) => s.categoryId === cat.id) }));
   const uncatSounds = config.sounds.filter((s) => !config.categories.some((c) => c.id === s.categoryId));
   if (uncatSounds.length > 0) {
-    const uncatCat = config.categories.find((c) => c.id === "__uncategorized__") || { id: "__uncategorized__", name: "Bez kategorii", collapsed: false, emoji: "📂" };
+    const uncatCat = config.categories.find((c) => c.id === "__uncategorized__") || { id: "__uncategorized__", name: "Bez kategorii", collapsed: false, emoji: "folder" };
     if (!grouped.some((g) => g.category.id === "__uncategorized__")) grouped.push({ category: uncatCat, sounds: uncatSounds });
   }
 
@@ -201,8 +201,9 @@ export default function AmbientPage() {
             <button onClick={() => toggleCollapse(cat.id)} className="flex items-center justify-center text-muted-foreground hover:text-foreground">
               {cat.collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
             </button>
-            <EmojiPickerButton
-              emoji={cat.emoji ?? "📌"}
+            <MarkPicker
+              label={`Znak kategorii ${cat.name}`}
+              value={cat.emoji ?? "pin"}
               onPick={(e) => setCategoryEmoji(cat.id, e)}
               className="h-8 min-w-[2rem] shrink-0 text-base"
             />
@@ -221,6 +222,7 @@ export default function AmbientPage() {
                   key={sound.id}
                   sound={sound}
                   isPlaying={!!playing[sound.id]}
+                  isStarting={!!starting[sound.id]}
                   isPaused={!!paused[sound.id]}
                   isFading={!!fading[sound.id]}
                   hasError={!!errors[sound.id]}
@@ -269,10 +271,10 @@ export default function AmbientPage() {
               <Input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="Nazwa dźwięku" />
             </div>
             <div className="space-y-1">
-              <Label>Emoji ikony</Label>
+              <Label>Znak</Label>
               <div className="flex items-center gap-2">
-                <EmojiPickerButton emoji={form.emoji} onPick={(e) => setForm((f) => ({ ...f, emoji: e }))} />
-                <span className="text-xs text-muted-foreground">Kliknij aby wybrać</span>
+                <MarkPicker label="Znak dźwięku" value={form.emoji} onPick={(e) => setForm((f) => ({ ...f, emoji: e }))} />
+                <span className="text-xs text-muted-foreground">Kliknij, aby wybrać</span>
               </div>
             </div>
             <Tabs value={source} onValueChange={(v) => setSource(v as "file" | "link")}>
@@ -329,8 +331,10 @@ export default function AmbientPage() {
                 <SelectContent>
                   {config.categories.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
-                      <span className="mr-1.5">{c.emoji ?? "📌"}</span>
-                      {c.name}
+                      <span className="inline-flex items-center gap-1.5">
+                        <Mark value={c.emoji ?? "pin"} className="text-muted-foreground" />
+                        {c.name}
+                      </span>
                     </SelectItem>
                   ))}
                   <SelectItem value="__new__">Nowa kategoria...</SelectItem>
@@ -377,10 +381,11 @@ function CategoryName({ name, onRename }: { name: string; onRename: (n: string) 
 }
 
 function SoundTile({
-  sound, isPlaying, isPaused, isFading, hasError, isMissing, volume, onToggle, onStop, onVolumeChange, onEdit, onDelete, categories, onMoveToCategory,
+  sound, isPlaying, isStarting, isPaused, isFading, hasError, isMissing, volume, onToggle, onStop, onVolumeChange, onEdit, onDelete, categories, onMoveToCategory,
 }: {
   sound: SoundItem;
   isPlaying: boolean;
+  isStarting: boolean;
   isPaused: boolean;
   isFading: boolean;
   hasError: boolean;
@@ -422,7 +427,7 @@ function SoundTile({
       </div>
 
       <div className="flex items-start gap-2 pr-8 mb-2">
-        <span className="text-2xl leading-none">{sound.emoji}</span>
+        <Mark value={sound.emoji || "volume"} className="text-2xl text-highlight" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium leading-tight line-clamp-2">{sound.name}</p>
           <Badge variant="secondary" className="text-2xs mt-1">{sound.type === "loop" ? "pętla" : "efekt"}</Badge>
@@ -456,6 +461,8 @@ function SoundTile({
             <><AlertTriangle className="h-4 w-4 mr-1" /> Błąd</>
           ) : isFading ? (
             <>Wyciszanie…</>
+          ) : isStarting ? (
+            <>Ładowanie…</>
           ) : isPlaying ? (
             <><Pause className="h-4 w-4 mr-1" /> Pauza</>
           ) : isPaused ? (

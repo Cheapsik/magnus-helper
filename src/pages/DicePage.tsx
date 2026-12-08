@@ -1,13 +1,12 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { Dice5, Trash2, Zap, Box, RotateCcw } from "lucide-react";
 import { announce } from "@/lib/announce";
-import { toast } from "sonner";
 import { useApp } from "@/context/AppContext";
 import { rollDice, formatDice, DEFAULT_PRESETS } from "@/lib/dice";
 import type { DiceRoll } from "@/lib/dice";
+import { DICE_BOX_ROLL_TIMEOUT_MS } from "@/lib/dicePresentation";
 import { buildDiceBoxRollNotation } from "@/lib/diceBoxNotation";
 import {
-  dice3DVisualConfigKey,
   loadDice3DVisualSettings,
   saveDice3DVisualSettings,
   type Dice3DVisualConfig,
@@ -17,30 +16,21 @@ import { Dice3DSettingsPopover } from "@/components/dice/Dice3DSettingsPopover";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { NumberInput } from "@/components/ui/number-input";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 const DICE_COUNT_MIN = 1;
 const DICE_COUNT_MAX = 20;
 const DICE_MODIFIER_MIN = -99;
 const DICE_MODIFIER_MAX = 99;
 
+
 function useRollingAnimation(duration = 800) {
   const [isRolling, setIsRolling] = useState(false);
   const [displayValue, setDisplayValue] = useState<number | null>(null);
   const [settled, setSettled] = useState(false);
   const rafRef = useRef<number>(0);
-  const prefersReduced = useRef(
-    typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-
   const startRoll = useCallback(
     (sides: number, finalValue: number) => {
-      if (prefersReduced.current) {
-        setDisplayValue(finalValue);
-        setSettled(true);
-        return;
-      }
-
       setIsRolling(true);
       setSettled(false);
       const start = performance.now();
@@ -98,46 +88,54 @@ export default function DicePage() {
   const [show3D, setShow3D] = useState(true);
   const [dice3DVisual, setDice3DVisual] = useState<Dice3DVisualConfig>(() => loadDice3DVisualSettings());
   const [dice3DReady, setDice3DReady] = useState(false);
+  const [dice3DError, setDice3DError] = useState<string | null>(null);
   const [physicsRolling, setPhysicsRolling] = useState(false);
   const diceBoxRef = useRef<DiceBox3DHandle>(null);
-  const pending3DRollRef = useRef<DiceRoll | null>(null);
+  const pending3D = useRef<{ roll: DiceRoll; timeout: number } | null>(null);
+  const reducedMotion = useReducedMotion();
+  const show3DTable = show3D && !reducedMotion && !dice3DError;
   const { isRolling, displayValue, settled, startRoll, showResultImmediate } = useRollingAnimation(800);
-
-  const dice3DVisualSignature = dice3DVisualConfigKey(dice3DVisual);
 
   useEffect(() => {
     saveDice3DVisualSettings(dice3DVisual);
   }, [dice3DVisual]);
 
+  const finish3DRoll = useCallback((id?: string) => {
+    const pending = pending3D.current;
+    if (!pending || (id && pending.roll.id !== id)) return;
+    pending3D.current = null;
+    window.clearTimeout(pending.timeout);
+    setPhysicsRolling(false);
+    setLastResult(pending.roll);
+    showResultImmediate(pending.roll.total);
+  }, [showResultImmediate]);
+
+  useLayoutEffect(() => () => {
+    if (pending3D.current) window.clearTimeout(pending3D.current.timeout);
+    pending3D.current = null;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!show3DTable) finish3DRoll();
+  }, [finish3DRoll, show3DTable]);
+
   useEffect(() => {
-    setDice3DReady(false);
-  }, [show3D, dice3DVisualSignature]);
+    if (reducedMotion && isRolling && lastResult) showResultImmediate(lastResult.total);
+  }, [reducedMotion, isRolling, lastResult, showResultImmediate]);
 
-  const rollBlocked = isRolling || physicsRolling || (show3D && !dice3DReady);
+  const on3DReadyChange = useCallback((ready: boolean) => {
+    setDice3DReady(ready);
+    if (!ready) finish3DRoll();
+  }, [finish3DRoll]);
 
-  const rollPrimaryLabel =
-    physicsRolling || isRolling
-      ? "Rzucam…"
-      : show3D && !dice3DReady
-        ? "Ładowanie 3D…"
-        : `Rzuć ${formatDice(count, sides, modifier)}`;
+  const on3DUnavailable = useCallback((message: string) => {
+    setDice3DError(message);
+    on3DReadyChange(false);
+  }, [on3DReadyChange]);
 
-  const finalizeRollFrom3D = useCallback(
-    (diceValues: number[]) => {
-      const pending = pending3DRollRef.current;
-      if (!pending) return;
-      pending3DRollRef.current = null;
-      setPhysicsRolling(false);
-      const total = diceValues.reduce((a, b) => a + b, 0) + pending.modifier;
-      const roll: DiceRoll = { ...pending, total, results: diceValues };
-      setLastResult(roll);
-      addRoll(roll);
-      showResultImmediate(total);
-    },
-    [addRoll, showResultImmediate],
-  );
-
+  const rollBlocked = isRolling || physicsRolling;
   const handleRoll = (c = count, s = sides, m = modifier, label?: string) => {
+    if (rollBlocked || pending3D.current) return;
     const results = rollDice(c, s);
     const total = results.reduce((a, b) => a + b, 0) + m;
     const roll: DiceRoll = {
@@ -151,32 +149,27 @@ export default function DicePage() {
       timestamp: Date.now(),
     };
 
-    if (show3D && dice3DReady && diceBoxRef.current) {
+    addRoll(roll);
+
+    const box = diceBoxRef.current;
+    if (show3DTable && dice3DReady && box) {
+      const fail = () => {
+        if (pending3D.current?.roll.id === roll.id) on3DUnavailable("Nie udało się zakończyć rzutu 3D.");
+      };
+      pending3D.current = { roll, timeout: window.setTimeout(fail, DICE_BOX_ROLL_TIMEOUT_MS) };
+      setPhysicsRolling(true);
       try {
         const { notation } = buildDiceBoxRollNotation(c, s, results);
-        pending3DRollRef.current = roll;
-        setPhysicsRolling(true);
-        void diceBoxRef.current.rollDice3D(notation, results).catch(() => {
-          pending3DRollRef.current = null;
-          setPhysicsRolling(false);
-          setLastResult(roll);
-          addRoll(roll);
-          startRoll(s * c + Math.abs(m), total);
-          toast.error("Nie udało się zakończyć animacji 3D — pokazuję wynik liczony.");
-        });
+        void box.rollDice3D(notation).then(() => finish3DRoll(roll.id), fail);
       } catch {
-        pending3DRollRef.current = null;
-        setPhysicsRolling(false);
-        setLastResult(roll);
-        addRoll(roll);
-        startRoll(s * c + Math.abs(m), total);
+        fail();
       }
       return;
     }
 
     setLastResult(roll);
-    addRoll(roll);
-    startRoll(s * c + Math.abs(m), total);
+    if (reducedMotion || dice3DError) showResultImmediate(total);
+    else startRoll(s * c + Math.abs(m), total);
   };
 
   // Read the total once the animation (2D or 3D) has settled.
@@ -189,6 +182,7 @@ export default function DicePage() {
   // Enter or R rolls the current dice unless the GM is typing or a control has focus.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.isComposing) return;
       if ((e.key !== "Enter" && e.key.toLowerCase() !== "r") || e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName))) return;
@@ -200,11 +194,6 @@ export default function DicePage() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const handle3DInitFailed = useCallback((message: string) => {
-    toast.error(message, { duration: 6000 });
-    setDice3DReady(false);
-  }, []);
-
   const breakdownLine =
     lastResult && !isRolling && lastResult.results.length > 1
       ? `(${lastResult.results.join(", ")})`
@@ -214,34 +203,38 @@ export default function DicePage() {
     <div className="animate-fade-in flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:grid lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:grid-rows-1 lg:gap-0">
         <div className="order-1 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:order-2 lg:h-full lg:min-h-0">
-          {show3D ? (
+          {show3DTable ? (
             <div className="flex min-h-[min(36svh,260px)] flex-[1.2] flex-col lg:min-h-0 lg:flex-1">
               <DiceBox3D
-                key={dice3DVisualSignature}
                 ref={diceBoxRef}
-                isVisible={show3D}
                 visualConfig={dice3DVisual}
-                onRollComplete={finalizeRollFrom3D}
                 onClose={() => {
                   setShow3D(false);
-                  setDice3DReady(false);
-                  setPhysicsRolling(false);
-                  pending3DRollRef.current = null;
+                  on3DReadyChange(false);
                 }}
-                onInitFailed={handle3DInitFailed}
-                onReady={() => setDice3DReady(true)}
+                onUnavailable={on3DUnavailable}
+                onReadyChange={on3DReadyChange}
               />
             </div>
           ) : (
             <Card className="shrink-0 rounded-none border-0 border-b border-dashed border-border/80 bg-card/30">
               <CardContent className="flex min-h-[min(32svh,220px)] flex-col items-center justify-center gap-3 p-6 text-center md:min-h-[280px] md:p-8">
                 <Box className="h-9 w-9 text-muted-foreground" aria-hidden />
-                <p className="text-sm text-muted-foreground max-w-xs">
-                  Włącz widok 3D, żeby zobaczyć animację rzutu na stole karczmy.
+                <p className="text-sm text-muted-foreground max-w-xs" role="status">
+                  {reducedMotion
+                    ? "Rzuty bez animacji przy włączonym ograniczeniu ruchu."
+                    : dice3DError
+                      ? `${dice3DError} Możesz dalej rzucać bez 3D.`
+                      : "Włącz widok 3D, żeby zobaczyć animację rzutu na stole karczmy."}
                 </p>
-                <Button type="button" variant="secondary" size="sm" onClick={() => setShow3D(true)}>
-                  Włącz widok 3D
-                </Button>
+                {!reducedMotion && (
+                  <Button type="button" variant="secondary" size="sm" onClick={() => {
+                    setDice3DError(null);
+                    setShow3D(true);
+                  }}>
+                    {dice3DError ? "Spróbuj ponownie włączyć 3D" : "Włącz widok 3D"}
+                  </Button>
+                )}
               </CardContent>
             </Card>
           )}
@@ -252,7 +245,7 @@ export default function DicePage() {
                 <div className="flex flex-col items-center gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                   <div
                     key={lastResult?.id}
-                    className={`text-4xl font-bold text-primary tabular-nums transition-transform duration-200 sm:text-5xl md:text-6xl ${
+                    className={`text-4xl font-bold text-primary tabular-nums transition-transform duration-medium ease-standard sm:text-5xl md:text-6xl ${
                       isRolling ? "animate-dice-shake scale-110" : settled ? "animate-dice-settle" : ""
                     }`}
                   >
@@ -369,6 +362,7 @@ export default function DicePage() {
                   min={f.min}
                   max={f.max}
                   stepperLabel={f.stepper}
+                  aria-label={f.label}
                   className="text-center text-base font-bold"
                 />
               </div>
@@ -378,12 +372,12 @@ export default function DicePage() {
           <Button size="lg"
             type="button"
             onClick={() => handleRoll()}
-            disabled={rollBlocked}
+            loading={rollBlocked}
             title="Rzuć (Enter lub R)"
             className="mb-3 min-w-48 touch-manipulation sm:mb-4"
           >
-            <Dice5 className={`h-5 w-5 shrink-0 ${physicsRolling || isRolling ? "animate-spin" : ""}`} />
-            <span className="truncate">{rollPrimaryLabel}</span>
+            <Dice5 className="h-5 w-5 shrink-0" />
+            <span className="truncate">{rollBlocked ? "Rzucam…" : `Rzuć ${formatDice(count, sides, modifier)}`}</span>
           </Button>
 
           <div className="mb-3 lg:mb-4">

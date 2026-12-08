@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
+  optimizeDeps: { include: ["@3d-dice/dice-box-threejs"] },
   plugins: [
     // Dev only: the base without its trailing slash gets Vite's "did you mean" page instead of the app.
     {

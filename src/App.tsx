@@ -16,10 +16,9 @@ import { FirstCampaignScreen } from "@/components/campaign/FirstCampaignScreen";
 import { AuthProvider } from "@/context/AuthContext";
 import Layout from "@/components/Layout";
 import { AuthGuard } from "@/components/AuthGuard";
-import { GlobalDrawer } from "@/components/global-drawer/GlobalDrawer";
 import { CommandPalette } from "@/components/command-palette/CommandPalette";
 import Index from "@/pages/Index";
-import DicePage from "@/pages/DicePage";
+import { DicePresentationProvider } from "@/context/DicePresentationContext";
 import TestsPage from "@/pages/TestsPage";
 import CheatSheetsPage from "@/pages/CheatSheetsPage";
 import CombatPage from "@/pages/CombatPage";
@@ -27,6 +26,7 @@ import SessionNotesPage from "@/pages/SessionNotesPage";
 import InventoryPage from "@/pages/InventoryPage";
 import LootGeneratorPage from "@/pages/LootGeneratorPage";
 import TimersPage from "@/pages/TimersPage";
+import { TimerAlarms } from "@/components/TimerAlarms";
 import RumorsPage from "@/pages/RumorsPage";
 import NotFound from "@/pages/NotFound";
 import ShopPage from "@/pages/ShopPage";
@@ -57,6 +57,7 @@ import { setPendingInvite, useAppRole, useMemberships, usePendingInvite } from "
 import { useAuth } from "@/context/AuthContext";
 
 // Dev-only design system catalogue (/ui, and /dev/ui without signing in for the visual tests); dropped from production builds.
+const DicePage = lazy(() => import("@/pages/DicePage"));
 const UiShowcasePage = import.meta.env.DEV ? lazy(() => import("@/pages/UiShowcasePage")) : null;
 // Dev-only chronicle preview with sample data, reachable without signing in (screenshots, reviewers).
 const ChronicleFixturePage = import.meta.env.DEV ? lazy(() => import("@/pages/ChronicleFixturePage")) : null;
@@ -117,11 +118,12 @@ function GmEntry() {
 
 function GmApp() {
   return (
-    <>
+    <DicePresentationProvider>
+      <TimerAlarms />
       <Layout>
         <Routes>
           <Route path="/" element={<Index />} />
-          <Route path="/dice" element={<DicePage />} />
+          <Route path="/dice" element={<Suspense fallback={null}><DicePage /></Suspense>} />
           <Route path="/tests" element={<TestsPage />} />
           <Route path="/codex" element={<CheatSheetsPage />} />
           <Route path="/scena" element={<ScenePage />} />
@@ -162,9 +164,8 @@ function GmApp() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Layout>
-      <GlobalDrawer />
       <CommandPalette />
-    </>
+    </DicePresentationProvider>
   );
 }
 

@@ -20,6 +20,7 @@ import { readLootStore, rollLoot } from "@/lib/lootDb";
 import { formatMoney } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 import { confirmDialog } from "@/components/ui/dialogs";
+import { Mark } from "@/components/marks/Mark";
 
 interface QuestLite { id: string; title: string; column: string; }
 interface StoredQuest { id?: string; title?: string; column?: string; }
@@ -164,7 +165,8 @@ export default function ScenePage() {
     }
   };
 
-  if (activeScene) return <ActiveSceneView scene={activeScene} onEdit={() => openEdit(activeScene)} onDeactivate={deactivateScene} ambient={ambient} npcSummaries={npcSummaries} quests={quests} runQuickAction={runQuickAction} quickResult={quickResult} clearQuick={() => setQuickResult(null)} />;
+  // Keyed by scene: switching scenes replays the view's entrance; edits to the same scene update in place.
+  if (activeScene) return <ActiveSceneView key={activeScene.id} scene={activeScene} onEdit={() => openEdit(activeScene)} onDeactivate={deactivateScene} ambient={ambient} npcSummaries={npcSummaries} quests={quests} runQuickAction={runQuickAction} quickResult={quickResult} clearQuick={() => setQuickResult(null)} />;
 
   return (
     <div className="space-y-4 animate-fade-in">
@@ -227,7 +229,7 @@ export default function ScenePage() {
                     <div key={s.id} className="border border-border bg-card/40 px-2 py-1.5">
                       <label className="flex items-center gap-2 cursor-pointer text-sm">
                         <Checkbox checked={checked} onCheckedChange={() => toggleLayer(s.id)} />
-                        <span>{s.emoji}</span>
+                        <Mark value={s.emoji || "volume"} className="text-muted-foreground" />
                         <span className="flex-1 truncate">{s.name}</span>
                       </label>
                       {checked && (
@@ -362,6 +364,26 @@ interface ActiveSceneViewProps {
   clearQuick: () => void;
 }
 
+/** What the provider reports for a layer; "starting" stays hollow until the browser actually plays it. */
+function layerState(ambient: ReturnType<typeof useAmbient>, id: string) {
+  if (ambient.errors[id]) return "error";
+  if (ambient.starting[id]) return "starting";
+  if (ambient.fading[id]) return "fading";
+  if (ambient.playing[id]) return "playing";
+  if (ambient.paused[id]) return "paused";
+  return "stopped";
+}
+
+// The transient and failed states also say so in words: in some themes the play and error colours sit close.
+const LAYER_STATE: Record<ReturnType<typeof layerState>, { label: string; dot: string; shown?: string }> = {
+  error: { label: "Błąd odtwarzania", dot: "bg-destructive", shown: "błąd" },
+  starting: { label: "Ładowanie", dot: "bg-transparent shadow-[inset_0_0_0_1px_hsl(var(--primary))]", shown: "ładowanie…" },
+  fading: { label: "Wyciszanie", dot: "bg-primary opacity-50", shown: "wycisza się" },
+  playing: { label: "Gra", dot: "bg-primary" },
+  paused: { label: "Pauza", dot: "bg-muted-foreground/70" },
+  stopped: { label: "Nie gra", dot: "bg-muted-foreground/40" },
+};
+
 function ActiveSceneView({ scene, onEdit, onDeactivate, ambient, npcSummaries, quests, runQuickAction, quickResult, clearQuick }: ActiveSceneViewProps) {
   const npcs = scene.linkedNpcIds.map((id) => npcSummaries.find((n) => n.id === id)).filter((npc): npc is CardSummary => Boolean(npc));
   const threads = scene.linkedThreadIds.map((id) => quests.find((q) => q.id === id)).filter((quest): quest is QuestLite => Boolean(quest));
@@ -388,12 +410,22 @@ function ActiveSceneView({ scene, onEdit, onDeactivate, ambient, npcSummaries, q
               const sound = ambient.config.sounds.find((s) => s.id === id);
               if (!sound) return null;
               const vol = ambient.volumes[id] ?? 70;
-              const playing = ambient.playing[id];
+              const state = layerState(ambient, id);
               return (
                 <div key={id} className="border border-border/60 px-2 py-1.5">
                   <div className="flex items-center gap-1.5 text-sm">
-                    <span className={cn("h-1.5 w-1.5 rounded-full", playing ? "bg-primary" : "bg-muted-foreground/40")} />
-                    <span className="flex-1 truncate">{sound.emoji} {sound.name}</span>
+                    <span
+                      title={LAYER_STATE[state].label}
+                      className={cn("h-1.5 w-1.5 shrink-0 rounded-full transition-[background-color,box-shadow,opacity] duration-standard ease-standard", LAYER_STATE[state].dot)}
+                    />
+                    <span className="sr-only">{LAYER_STATE[state].label}:</span>
+                    <Mark value={sound.emoji || "volume"} className="text-muted-foreground" />
+                    <span className="flex-1 truncate">{sound.name}</span>
+                    {LAYER_STATE[state].shown && (
+                      <span aria-hidden className={cn("motion-reveal text-2xs", state === "error" ? "text-destructive-ink" : "text-muted-foreground")}>
+                        {LAYER_STATE[state].shown}
+                      </span>
+                    )}
                     <span className="text-2xs text-muted-foreground tabular-nums">{vol}%</span>
                   </div>
                   <Slider value={[vol]} onValueChange={([v]) => ambient.changeVolume(id, v)} min={0} max={100} step={1} className="mt-1.5" />

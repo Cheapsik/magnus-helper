@@ -1,3 +1,5 @@
+import { useDicePresentation } from "@/context/DicePresentationContext";
+import { recordDice } from "@/lib/dicePresentation";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Dices, ScrollText, Settings2, Target, Trash2 } from "lucide-react";
@@ -7,7 +9,7 @@ import { type TestMode, type TestType } from "@/lib/campaignSystem";
 import { useCampaignSystem, useCards } from "@/lib/cardStore";
 import { refKey } from "@/lib/structureOps";
 import { announce } from "@/lib/announce";
-import { type RollMode, type TestOutcome, diceIssue, pickDifficulty, resolveTest } from "@/lib/testEngine";
+import { type RollMode, type TestOutcome, diceIssue, mainNumber, pickDifficulty, resolveTest } from "@/lib/testEngine";
 import { resolveComputedValues } from "@/lib/formulaEngine";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -75,6 +77,7 @@ function isPositive(outcome: TestOutcome): boolean | null {
 
 export default function TestsPage() {
   const [system] = useCampaignSystem();
+  const presentDice = useDicePresentation();
   const [heroes] = useCards("hero");
   const [npcs] = useCards("npc");
   const [monsters] = useCards("monster");
@@ -139,7 +142,8 @@ export default function TestsPage() {
 
   const roll = () => {
     if (!canRoll) return;
-    const outcome = resolveTest(testType, { value, difficultyId: difficulty?.id, modifier, rollMode });
+    const recorded = presentDice ? recordDice() : null;
+    const outcome = resolveTest(testType, { value, difficultyId: difficulty?.id, modifier, rollMode }, recorded?.roll);
     const entry: HistoryEntry = {
       id: newId(),
       at: Date.now(),
@@ -150,6 +154,16 @@ export default function TestsPage() {
     setResult(entry);
     setHistory((prev) => [entry, ...prev].slice(0, HISTORY_LIMIT));
     announce(`${testType.name}: ${headline(outcome)}, wynik ${mainNumber(outcome)}`);
+    if (recorded && outcome.kind !== "invalid") presentDice?.({
+      id: entry.id,
+      source: "tests",
+      label: entry.testTypeName,
+      formula: testType.dice,
+      dice: recorded.dice,
+      result: mainNumber(outcome),
+      summary: outcome.summary,
+      context: entry.source,
+    });
   };
 
   const clearHistory = () => {
@@ -355,19 +369,6 @@ function headline(outcome: TestOutcome): string {
 }
 
 /** The number to show big: the roll for roll-under, the total otherwise. */
-function mainNumber(outcome: TestOutcome): string {
-  switch (outcome.kind) {
-    case "rollUnder":
-      return String(outcome.roll);
-    case "rollOver":
-    case "bands":
-      return String(outcome.total);
-    case "pool":
-      return String(outcome.successes);
-    case "invalid":
-      return "—";
-  }
-}
 
 function OutcomeCard({ entry }: { entry: HistoryEntry }) {
   const { outcome } = entry;

@@ -1,3 +1,4 @@
+import { GlobalDrawer } from "@/components/global-drawer/GlobalDrawer";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useScene } from "@/context/SceneContext";
+import { hasOpenModal } from "@/lib/modalFocus";
 import { useCommandPalette } from "@/context/CommandPaletteContext";
 import { usePageHeaderSlots } from "@/context/PageHeaderContext";
 import { cn } from "@/lib/utils";
@@ -149,7 +151,26 @@ const MORE_LINKS = ALL_ITEMS.filter((l) => !NAV_TABS.some((n) => n.path === l.pa
 export default function Layout({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
-  const palette = useCommandPalette();
+  const { open: openPalette } = useCommandPalette();
+  const searchButtons = useRef<{ mobile?: HTMLButtonElement; desktop?: HTMLButtonElement }>({});
+  const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat || event.isComposing || event.shiftKey || event.altKey) return;
+      if (event.key.toLowerCase() !== "k" || event.metaKey !== isMac || event.ctrlKey === isMac) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')) return;
+      if (hasOpenModal()) return;
+
+      event.preventDefault();
+      const trigger = [searchButtons.current.desktop, searchButtons.current.mobile]
+        .find((button) => button?.getClientRects().length);
+      openPalette(target instanceof HTMLElement && target !== document.body ? target : trigger);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isMac, openPalette]);
   const { activeScene } = useScene();
   const { signOut } = useAuth();
   const worldDate = useCampaignDate();
@@ -241,7 +262,6 @@ export default function Layout({ children }: { children: ReactNode }) {
   };
 
   const isMoreActive = MORE_LINKS.some((l) => isActive(l.path));
-  const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
   const isDicePage = location.pathname === "/dice";
   /* Start brings its own header: the campaign chronicle. */
   const ownsHeader = isDicePage || location.pathname === "/";
@@ -344,7 +364,10 @@ export default function Layout({ children }: { children: ReactNode }) {
             </Link>
             <div className="flex items-center justify-end gap-0.5 min-w-0 shrink-0">
               <button
-                onClick={palette.open}
+                ref={(button) => { searchButtons.current.mobile = button ?? undefined; }}
+                onClick={(event) => openPalette(event.currentTarget)}
+                aria-haspopup="dialog"
+                aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"}
                 className="p-2 text-muted-foreground hover:text-foreground transition-colors"
                 aria-label="Szukaj"
               >
@@ -383,7 +406,10 @@ export default function Layout({ children }: { children: ReactNode }) {
 
         <header className="shell-topbar hidden md:flex shrink-0 h-16 items-center justify-between px-8 gap-3">
           <button
-            onClick={palette.open}
+            ref={(button) => { searchButtons.current.desktop = button ?? undefined; }}
+            onClick={(event) => openPalette(event.currentTarget)}
+            aria-haspopup="dialog"
+            aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"}
             className="field h-10 min-w-[320px] items-center gap-2.5 text-muted-foreground hover:text-foreground"
           >
             <Search className="h-4 w-4 text-primary" strokeWidth={1.75} />
@@ -432,6 +458,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         </header>
 
         <main
+          tabIndex={-1}
           className={cn(
             "w-full min-w-0 flex-1",
             isDicePage ? "flex min-h-0 flex-col overflow-hidden" : "overflow-y-auto",
@@ -451,6 +478,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <LiveBar />
       </div>
 
+      <GlobalDrawer />
       <nav className="shell-topbar md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-border safe-area-pb">
         <div className="flex justify-around items-center h-16 max-w-lg mx-auto">
           {NAV_TABS.map((tab) => (

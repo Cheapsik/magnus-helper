@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { focusedElement, restoreFocus } from "@/lib/modalFocus";
 
 /**
  * In-app replacements for window.confirm/prompt, which render as a white system box and block
@@ -22,22 +23,33 @@ type Request =
   | ({ kind: "confirm"; id: number; title: string; destructive?: boolean; resolve: (ok: boolean) => void } & Options)
   | ({ kind: "prompt"; id: number; title: string; defaultValue?: string; resolve: (value: string | null) => void } & Options);
 
-let current: Request | null = null;
+type DialogSnapshot = { request: Request; open: boolean; opener: HTMLElement | null };
+
+let current: DialogSnapshot | null = null;
 let nextId = 0;
 const listeners = new Set<() => void>();
 
-function settle(request: Request, result: boolean | string | null): void {
-  if (current !== request) return;
-  current = null;
+function publish(snapshot: DialogSnapshot | null) {
+  current = snapshot;
   for (const listener of listeners) listener();
+}
+
+function resolve(request: Request, result: boolean | string | null) {
   if (request.kind === "confirm") request.resolve(result === true);
   else request.resolve(typeof result === "string" ? result : null);
 }
 
+function settle(request: Request, result: boolean | string | null): void {
+  if (!current?.open || current.request !== request) return;
+  publish({ ...current, open: false });
+  resolve(request, result);
+}
+
 function show(request: Request): void {
-  if (current) settle(current, null);
-  current = request;
-  for (const listener of listeners) listener();
+  const active = focusedElement();
+  const opener = current && (!active || active.closest("[data-dialog-host]")) ? current.opener : active;
+  if (current?.open) resolve(current.request, null);
+  publish({ request, open: true, opener });
 }
 
 /** Resolves true when the GM confirms; Escape or "Anuluj" resolve false. */
@@ -56,28 +68,52 @@ const subscribe = (listener: () => void) => {
 };
 
 export function DialogHost() {
-  const request = useSyncExternalStore(subscribe, () => current);
+  const dialog = useSyncExternalStore(subscribe, () => current);
+  if (!dialog) return null;
+  const { request, open, opener } = dialog;
+
   return (
-    <AlertDialog open={!!request} onOpenChange={(open) => !open && request && settle(request, null)}>
-      {request && <DialogBody key={request.id} request={request} />}
+    <AlertDialog key={request.id} open={open} onOpenChange={(next) => !next && settle(request, null)}>
+      <DialogBody
+        request={request}
+        open={open}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (current === dialog && !open) {
+            restoreFocus(opener);
+            publish(null);
+          }
+        }}
+      />
     </AlertDialog>
   );
 }
 
-function DialogBody({ request }: { request: Request }) {
+function DialogBody({ request, open, onCloseAutoFocus }: {
+  request: Request;
+  open: boolean;
+  onCloseAutoFocus: (event: Event) => void;
+}) {
   const [value, setValue] = useState(request.kind === "prompt" ? request.defaultValue ?? "" : "");
-  // Radix warns about a dialog without a description unless told there is none on purpose.
-  const describedBy = request.description ? {} : { "aria-describedby": undefined };
+  const panelProps = {
+    "data-dialog-host": "",
+    ref: (element: HTMLDivElement | null) => {
+      if (element) element.inert = !open;
+    },
+    onCloseAutoFocus,
+  };
   const header = (
     <AlertDialogHeader>
       <AlertDialogTitle className="text-balance">{request.title}</AlertDialogTitle>
-      {request.description && <AlertDialogDescription>{request.description}</AlertDialogDescription>}
+      <AlertDialogDescription className={request.description ? undefined : "sr-only"}>
+        {request.description || (request.kind === "confirm" ? "Potwierdź lub anuluj operację." : "Wpisz wartość i zapisz lub anuluj.")}
+      </AlertDialogDescription>
     </AlertDialogHeader>
   );
 
   if (request.kind === "confirm") {
     return (
-      <AlertDialogContent {...describedBy}>
+      <AlertDialogContent {...panelProps}>
         {header}
         <AlertDialogFooter>
           <AlertDialogCancel>Anuluj</AlertDialogCancel>
@@ -93,7 +129,7 @@ function DialogBody({ request }: { request: Request }) {
   }
 
   return (
-    <AlertDialogContent {...describedBy}>
+    <AlertDialogContent {...panelProps}>
       <form
         className="space-y-4"
         onSubmit={(e) => {

@@ -25,7 +25,11 @@ export default defineConfig({
   webServer: {
     command: "npm run dev -- --port 5179 --strictPort",
     url: "http://localhost:5179/magnus-helper/dev/ui",
-    reuseExistingServer: true,
+    reuseExistingServer: false,
+    env: {
+      VITE_SUPABASE_URL: "https://magnus-fixture.supabase.co",
+      VITE_SUPABASE_ANON_KEY: "local-fixture",
+    },
     timeout: 60_000,
   },
 });

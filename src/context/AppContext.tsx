@@ -1,10 +1,17 @@
 import { createContext, useContext, useMemo, useCallback, ReactNode } from "react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import {
+  COMBAT_SESSIONS_STORAGE_KEY,
   getActiveFight,
+  getCombatTurn,
+  moveCombatTurn,
+  replaceFightCombatants,
+  resetCombatTurn,
   readCombatSessionsFromStorage,
   reviveCombatSessions,
+  withLegacyCombatTurns,
   updateActiveFight,
+  type CombatFight,
   type CombatSessionsState,
 } from "@/lib/combatSessions";
 import { initLootStorage } from "@/lib/lootDb";
@@ -83,10 +90,10 @@ interface AppContextType {
   setCombatSessions: (fn: CombatSessionsState | ((prev: CombatSessionsState) => CombatSessionsState)) => void;
   combatants: Combatant[];
   setCombatants: (fn: Combatant[] | ((prev: Combatant[]) => Combatant[])) => void;
-  combatRound: number;
-  setCombatRound: (fn: number | ((prev: number) => number)) => void;
-  combatTurn: number;
-  setCombatTurn: (fn: number | ((prev: number) => number)) => void;
+  activeFight: CombatFight;
+  combatTurn: ReturnType<typeof getCombatTurn>;
+  moveTurn: (direction: 1 | -1) => void;
+  resetTurn: () => void;
   conditions: ActiveCondition[];
   setConditions: (fn: ActiveCondition[] | ((prev: ActiveCondition[]) => ActiveCondition[])) => void;
   inventory: InventoryItem[];
@@ -105,54 +112,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [rollHistory, setRollHistory] = useLocalStorage<DiceRoll[]>("rpg_dice_rolls", []);
   const [pinnedSheets, setPinnedSheets] = useLocalStorage<string[]>("rpg_codex_pins", []);
   const combatSessionsInitial = useMemo(() => readCombatSessionsFromStorage(DEFAULT_COMBATANTS), []);
-  const [combatSessions, setCombatSessions] = useLocalStorage<CombatSessionsState>(
-    "rpg_combat_sessions",
+  const [combatSessions, storeCombatSessions] = useLocalStorage<CombatSessionsState>(
+    COMBAT_SESSIONS_STORAGE_KEY,
     combatSessionsInitial,
     { revive: reviveCombatSessions },
   );
 
+  const setCombatSessions: AppContextType["setCombatSessions"] = useCallback((update) => {
+    storeCombatSessions((prev) => withLegacyCombatTurns(typeof update === "function" ? update(prev) : update));
+  }, [storeCombatSessions]);
+
   const activeFight = useMemo(() => getActiveFight(combatSessions), [combatSessions]);
 
   const combatants = activeFight.combatants;
-  const combatRound = activeFight.combatRound;
-  const combatTurn = activeFight.combatTurn;
+  const combatTurn = useMemo(() => getCombatTurn(activeFight), [activeFight]);
   const conditions = activeFight.conditions;
 
   const setCombatants = useCallback(
     (fn: Combatant[] | ((prev: Combatant[]) => Combatant[])) => {
       setCombatSessions((prev) =>
-        updateActiveFight(prev, (fight) => ({
-          ...fight,
-          combatants: typeof fn === "function" ? fn(fight.combatants) : fn,
-        })),
+        updateActiveFight(prev, (fight) =>
+          replaceFightCombatants(fight, typeof fn === "function" ? fn(fight.combatants) : fn),
+        ),
       );
     },
     [setCombatSessions],
   );
 
-  const setCombatRound = useCallback(
-    (fn: number | ((prev: number) => number)) => {
-      setCombatSessions((prev) =>
-        updateActiveFight(prev, (fight) => ({
-          ...fight,
-          combatRound: typeof fn === "function" ? fn(fight.combatRound) : fn,
-        })),
-      );
-    },
-    [setCombatSessions],
-  );
+  const moveTurn = useCallback((direction: 1 | -1) => {
+    setCombatSessions((prev) => updateActiveFight(prev, (fight) => moveCombatTurn(fight, direction)));
+  }, [setCombatSessions]);
 
-  const setCombatTurn = useCallback(
-    (fn: number | ((prev: number) => number)) => {
-      setCombatSessions((prev) =>
-        updateActiveFight(prev, (fight) => ({
-          ...fight,
-          combatTurn: typeof fn === "function" ? fn(fight.combatTurn) : fn,
-        })),
-      );
-    },
-    [setCombatSessions],
-  );
+  const resetTurn = useCallback(() => {
+    setCombatSessions((prev) => updateActiveFight(prev, resetCombatTurn));
+  }, [setCombatSessions]);
 
   const setConditions = useCallback(
     (fn: ActiveCondition[] | ((prev: ActiveCondition[]) => ActiveCondition[])) => {
@@ -186,7 +179,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       rollHistory, addRoll, clearRollHistory,
       pinnedSheets, togglePinSheet,
       combatSessions, setCombatSessions,
-      combatants, setCombatants, combatRound, setCombatRound, combatTurn, setCombatTurn,
+      combatants, setCombatants, activeFight, combatTurn, moveTurn, resetTurn,
       conditions, setConditions,
       inventory, setInventory,
       sessionNotes, setSessionNotes,

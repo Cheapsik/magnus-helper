@@ -29,10 +29,10 @@ tab("Start", "Start", "/", "Pulpit kampanii: co jest teraz ważne, zebrane z inn
 
 tab("Ekran MG", "Start", "/gm-screen", "Pulpit prowadzenia sesji z kafelków. Każdy kafelek to okienko na inną zakładkę; układ przeciąga się myszą.", [
     "Cztery strefy (lewa, środek, prawa, dół); kafelki przeciąga się za nagłówek między strefami, menu „⋯” kafelka: zmiana źródła, szerokość (dolna strefa), przeniesienie, usunięcie (z cofnięciem).",
-    "**Dodaj kafelek** (18 rodzajów) i **Przywróć układ domyślny**.",
-    "Kafelki: **Narracja** (aktywna scena, mocny początek, sekrety tej sesji), **Sceny** (lista scen z przełączaniem), **Drużyna** (zasób główny i obrony bohaterów), **Powiązane NPC**, **Losowy NPC**, **Efekty** (stany z walki), **Miejsca**, **Wątki**, **Szybkie narzędzia**, **Inicjatywa** (kolejka walki i Następna tura), **Koła postępu** (pełna obsługa kół), **Tabela losowa** (losowanie z wybranej tabeli), **Kości** (szybki rzut, zapisuje się w historii Rzutu kośćmi), **Wpis kodeksu**, **Notatka MG**, **Scena**, **Data świata** (+1 dzień), **Ekran graczy** (sterowanie drugim oknem), **Timery**.",
+    "**Dodaj kafelek** (19 rodzajów; nowy kafelek wchodzi, ekran przewija się do niego i dostaje fokus) i **Przywróć układ domyślny**.",
+    "Kafelki: **Narracja** (aktywna scena, mocny początek, sekrety tej sesji), **Sceny** (lista scen z przełączaniem), **Drużyna** (zasób główny i obrony bohaterów), **Powiązane NPC** (w obu kliknięcie otwiera podgląd karty w panelu bocznym, bez wychodzenia z ekranu), **Losowy NPC**, **Efekty** (stany z walki), **Miejsca**, **Wątki**, **Szybkie narzędzia**, **Inicjatywa** (kolejka walki i Następna tura), **Koła postępu** (pełna obsługa kół), **Tabela losowa** (losowanie z wybranej tabeli), **Kości** (szybki rzut, zapisuje się w historii Rzutu kośćmi; z włączonymi kośćmi 3D w innych narzędziach pokazuje się na stole 3D), **Wpis kodeksu**, **Notatka MG**, **Scena**, **Data świata** (+1 dzień), **Ekran graczy** (sterowanie drugim oknem), **Timery**.",
 ], dict(zapisuje=["układ kafelków (`rpg_gm_screen_layout`)", "koła postępu (`rpg_clocks`) + wpis w Kronice", "data świata (+1 dzień)", "tura walki (Następna tura)", "stan ekranu graczy"],
-        czyta=["praktycznie wszystko: karty, walki, sceny, przygotowanie, sekrety, wątki, mapy, tabele, timery, kodeks, kalendarz"]),
+        czyta=["praktycznie wszystko: karty, walki, sceny, przygotowanie, sekrety, wątki, mapy, tabele, timery, kodeks, kalendarz", "ustawienie kości 3D w innych narzędziach"]),
     ["Koła postępu nie mają własnej zakładki: adres `/clocks` przekierowuje tutaj. Zobacz [[Koła postępu]]."])
 
 tab("Koła postępu", "Element (bez własnej zakładki)", "/clocks → /gm-screen", "Zegary postępu (np. „Pościg straży 4/6”). Obsługuje się je w kafelku na [[Ekran MG]].", [
@@ -44,10 +44,11 @@ tab("Koła postępu", "Element (bez własnej zakładki)", "/clocks → /gm-scree
 tab("Powłoka aplikacji", "Wszędzie", "—", "Elementy widoczne na każdej stronie: menu boczne, górny pasek, pasek na żywo, paleta poleceń i panel boczny.", [
     "**Menu boczne**: grupy Przy stole, Przygotowanie, Świat, Zapiski, Kampania; można przypinać pozycje (grupa „Przypięte”) i zmieniać szerokość.",
     "**Górny pasek**: wyszukiwarka ⌘K, stan synchronizacji z chmurą, data w świecie (z Kalendarza), przełącznik kampanii, ustawienia, wylogowanie.",
-    "**Pasek na żywo** (na dole): runda i czyja tura w trwającej walce, aktywna scena, grający ambient.",
+    "**Pasek na żywo** (na dole): runda i czyja tura w trwającej walce, aktywna scena, grający ambient i działające timery.",
+    "Wskaźnik zapisu rozróżnia kopię lokalną, kolejkę, wysyłanie, potwierdzony zapis w chmurze oraz brak połączenia, błąd lub konflikt.",
     "**Paleta poleceń ⌘K**: szuka w kartach (bohaterowie, NPC, potwory), wątkach, przedmiotach, szablonach plotek i zapisanych sklepach; szybkie akcje: nowy NPC, nowy potwór, nowy wątek, generator łupu.",
     "**Panel boczny (szuflada)**: podgląd karty, przedmiotu lub wątku po kliknięciu wzmianki @ albo wyniku wyszukiwania, z przejściem do pełnego widoku.",
-], dict(zapisuje=["szerokość i przypięcia menu (globalne)", "ostatnio otwierane w palecie"], czyta=["kalendarz", "walki", "sceny", "ambient", "karty, wątki, przedmioty, plotki, sklepy"]))
+], dict(zapisuje=["szerokość i przypięcia menu (globalne)", "ostatnio otwierane w palecie"], czyta=["kalendarz", "walki", "sceny", "ambient", "timery", "karty, wątki, przedmioty, plotki, sklepy"]))
 
 # ── Przy stole ───────────────────────────────────────────────────────────────
 tab("Tracker walki", "Przy stole", "/combat", "Prowadzenie walki: kolejka inicjatywy, zasoby uczestników, stany, ataki. Kilka walk naraz w zakładkach.", [
@@ -58,35 +59,36 @@ tab("Tracker walki", "Przy stole", "/combat", "Prowadzenie walki: kolejka inicja
     "**Panel ataku**: rodzaj ataku z Systemu kampanii rozstrzyga trafienie (test atakującego vs obrona), liczy obrażenia, odejmuje redukcję i lokację trafienia; bez rodzajów ataku zasób zmienia się ręcznie.",
     "**Stany całej walki** (teren, pogoda) z licznikiem rund.",
     "Panel boczny: **Presety** walk (zapis bieżącej walki, edycja) i **Ekran** (sterowanie ekranem graczy: otwórz okno, przerwa, materiał na ekranie, widoczność sekcji).",
-    "Zakończenie walki zapisuje wpis w Kronice.",
+    "Zakończenie walki zapisuje wpis w Kronice. ID aktywnego uczestnika zachowuje turę po zmianie inicjatywy.",
 ], dict(zapisuje=["walki (`rpg_combat_sessions`)", "presety walk", "stan ekranu graczy (z panelu Ekran)", "wpis w Kronice"],
         czyta=["karty bohaterów, NPC i potworów", "System kampanii: rodzaje ataku, obrony, lokacje, stany, role pól (inicjatywa, zasób)", "ustalenia bezpieczeństwa (podgląd ekranu)"]))
 
 tab("Scena", "Przy stole", "/scena", "Sceny gotowe do rozegrania: opis, kto w niej jest, jakie wątki dotyczy i jaki dźwięk ma grać.", [
-    "Lista scen; nowa scena, edycja, usuwanie (z potwierdzeniem i cofnięciem).",
-    "Scena ma opis atmosfery, przypisane NPC, powiązane wątki i warstwy ambientu, które **włączają się same** przy aktywacji (pozostałe wyciszają się).",
+    "Lista scen, nowa scena, edycja i usuwanie.",
+    "Scena ma opis atmosfery, przypisane NPC, powiązane wątki i warstwy ambientu, które mogą się włączyć przy aktywacji. Wspólne warstwy grają bez restartu, a wyłączne dla poprzedniej sceny wyciszają się.",
     "Aktywna scena pokazuje się w widoku sceny, na pasku na żywo i w kafelkach Ekranu MG.",
     "Szybkie akcje w aktywnej scenie (wybiera się je w edycji sceny): **Losuj plotkę** (z aktywnego szablonu w Plotkach, trafia do jego historii), **Generuj łup** (ta sama baza, rangi i monety co Generator łupu), **Rzut k100**, **Dodaj timer** (przejście do Timerów).",
 ], dict(zapisuje=["sceny i aktywna scena (`magnus_scenes`)", "odtwarzanie ambientu", "historia plotek"], czyta=["karty NPC", "wątki", "dźwięki z Ambientu", "szablony plotek", "baza przedmiotów i ustawienia łupu", "waluta"]))
 
 tab("Rzut kośćmi", "Przy stole", "/dice", "Rzuty dowolną kością z opcjonalną animacją 3D.", [
     "Typ kości (k4–k100), ilość, modyfikator, przycisk Rzuć (Enter lub R), szybkie presety (1k100, 2k10+3…).",
-    "Widok 3D na stole z ustawieniami (tekstura, materiał, dźwięki); bez 3D wynik pokazuje się od razu.",
+    "Widok 3D na stole z ustawieniami (tekstura, materiał, dźwięki); bez 3D wynik pokazuje się od razu. Ustawienia widoku zawierają przełącznik kości 3D w innych narzędziach.",
     "Historia rzutów z tej sesji przeglądarki (ostatnie 50), czyszczenie.",
 ], dict(zapisuje=["historia rzutów (`rpg_dice_rolls`)", "ustawienia 3D"], czyta=[]),
-    ["Rzuty z kafelka „Kości” na [[Ekran MG]] też trafiają do tej historii."])
+    ["Rzuty z kafelka „Kości” na [[Ekran MG]] też trafiają do tej historii i, przy włączonym przełączniku, pokazują się na stole 3D."])
 
 tab("Testy", "Przy stole", "/tests", "Rozstrzyganie testów według zasad zdefiniowanych w Systemie kampanii.", [
     "Wybór rodzaju testu (np. Test cechy).",
     "Wartość: z karty (Bohater/NPC/Potwór → karta → pole) albo wpisana ręcznie.",
     "Poziom trudności z drabiny trudności rodzaju testu, dodatkowy modyfikator, tryb rzutu (normalny, przewaga, utrudnienie).",
     "Podgląd stawki („1k20 + 0 ≥ 12”), rzut, wynik z marginesem, stopniami, krytykami lub pulą kości (zależnie od rodzaju testu).",
+    "Po włączeniu kości 3D w innych narzędziach zgodny rzut może pojawić się na przenośnym stole obok wyniku testu.",
     "Historia ostatnich testów; każdy test zapisuje się też w Kronice.",
 ], dict(zapisuje=["historia testów (`rpg_test_history`)", "wpis w Kronice"], czyta=["System kampanii: rodzaje testów", "karty i ich pola"]))
 
 tab("Timery", "Przy stole", "/timers", "Stopery i minutniki na czas przy stole.", [
     "Dodaj timer albo gotowy: Pochodnia 1 h, Odpoczynek 10 min, Narada graczy 5 min, Na decyzję 1 min.",
-    "Każdy timer: nazwa, tryb Stoper/Minutnik, start/pauza/stop/reset, usuwanie; po skończeniu minutnika komunikat.",
+    "Każdy timer: nazwa, tryb Stoper/Minutnik, start, pauza, stop, reset i usuwanie. Komunikat końca minutnika działa na stronach MG, a dźwięk wymaga odblokowania audio przez przeglądarkę.",
 ], dict(zapisuje=["timery (`rpg_timers`)"], czyta=[]))
 
 tab("Tabele losowe", "Przy stole", "/tables", "Własne tabele do losowania (zdarzenia, pogoda, imiona…) z warunkami zależnymi od stanu świata.", [
@@ -99,10 +101,10 @@ tab("Tabele losowe", "Przy stole", "/tables", "Własne tabele do losowania (zdar
 
 tab("Ambient", "Przy stole", "/ambient", "Biblioteka dźwięków tła i efektów.", [
     "Dźwięki w kategoriach; dodawanie własnego pliku (mp3, ogg, wav, m4a) albo linku YouTube / URL.",
-    "Odtwarzanie dotknięciem, pętla, głośność każdego dźwięku i główna.",
+    "Odtwarzanie dotknięciem, pętla, głośność każdego dźwięku i główna. Ręczne odtwarzanie pozostaje aktywne przy zmianie sceny.",
     "Kategorie: dodawanie, usuwanie (dźwięki trafiają do „Bez kategorii”).",
 ], dict(zapisuje=["dźwięki i kategorie (pliki w pamięci przeglądarki `magnus_audio`)", "konfiguracja i głośność"], czyta=[]),
-    ["Pliki dźwiękowe są tylko w tej przeglądarce; na innym urządzeniu widać „Plik niedostępny na tym urządzeniu”."])
+    ["Pliki dźwiękowe są przechowywane lokalnie i mogą się synchronizować z kampanią. Bez dostępnej kopii pojawia się informacja o niedostępnym pliku."])
 
 tab("Ekran graczy", "Okno dla graczy", "/player-screen", "Drugie okno (np. na telewizorze) bez elementów MG. Steruje się nim z innych zakładek.", [
     "Pokazuje: kolejkę inicjatywy, materiał (tekst lub obraz), mapę, widoczne koła postępu, ustalenia bezpieczeństwa (granice i zasłony), ekran przerwy „Wracamy za chwilę”, karty bohaterów, notatki udostępnione przez graczy, rzut kośćmi dla graczy.",

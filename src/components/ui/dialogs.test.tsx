@@ -28,3 +28,20 @@ describe("confirmDialog / promptDialog", () => {
     await expect(second!).resolves.toBe("Nowa");
   });
 });
+
+it("settles on Escape and returns focus after a chained confirmation", async () => {
+  const { getByRole } = render(<>
+    <button onClick={() => void confirmDialog("Pierwsze pytanie").then((answer) => {
+      if (answer) return confirmDialog("Drugie pytanie");
+    })}>Otwórz</button>
+    <DialogHost />
+  </>);
+  const opener = getByRole("button", { name: "Otwórz" });
+  opener.focus();
+  fireEvent.click(opener);
+  fireEvent.click(await screen.findByRole("button", { name: "Tak" }));
+  const second = await screen.findByRole("alertdialog", { name: "Drugie pytanie" });
+  fireEvent.keyDown(second, { key: "Escape" });
+  await screen.findByRole("button", { name: "Otwórz" });
+  await expect.poll(() => document.activeElement).toBe(opener);
+});

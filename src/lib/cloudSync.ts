@@ -11,12 +11,17 @@ import {
   CACHE_OWNER_KEY,
   SYNC_PENDING_KEY,
   SYNCED_CAMPAIGNS_KEY,
+  SYNC_REJECTED_KEY,
+  type SyncRevision,
+  type SyncRejection,
   type FileKind,
   type SyncEntry,
   clearEntry,
   markDirty,
   onDirty,
   pendingEntries,
+  rejectEntry,
+  requeueRejected,
 } from "@/lib/syncQueue";
 
 /**
@@ -30,6 +35,7 @@ import {
 const BUCKET = "campaign-files";
 const BOOT_TIMEOUT_MS = 8000;
 const FLUSH_DELAY_MS = 3000;
+const RETRY_DELAYS_MS = [3000, 10_000, 30_000];
 const PAGE = 1000;
 const UPSERT_CHUNK = 50;
 
@@ -53,6 +59,7 @@ export function reconcileCampaigns(
   cloud: CloudCampaign[],
   pending: Set<string>,
   synced: Set<string>,
+  localConflicts = new Set<string>(),
 ): { campaigns: Campaign[]; removed: string[]; upload: string[] } {
   const cloudById = new Map(cloud.map((c) => [c.id, c]));
   const campaigns: Campaign[] = [];
@@ -61,6 +68,7 @@ export function reconcileCampaigns(
   for (const c of local) {
     const remote = cloudById.get(c.id);
     if (remote) campaigns.push(pending.has(c.id) ? c : { ...c, name: remote.name, archivedAt: remote.archived_at });
+    else if (localConflicts.has(c.id)) campaigns.push(c);
     else if (synced.has(c.id) && !pending.has(c.id)) removed.push(c.id);
     else {
       campaigns.push(c);
@@ -99,26 +107,47 @@ export async function startCloudSync(): Promise<void> {
     userId = null;
   }
   supabase.auth.onAuthStateChange((event, session) => {
-    // Signed in on this page: start over, so the account's campaigns are loaded before anything renders.
     if (event === "SIGNED_IN" && session && session.user.id !== userId) window.location.reload();
-    if (event === "SIGNED_OUT") userId = null;
+    if (event === "SIGNED_OUT") {
+      userId = null;
+      cancelFlushTimer();
+      refreshStatus();
+    }
   });
   if (!userId) return;
-  setStatus({ active: true });
+  refreshStatus();
   try {
     adoptLocalCopy(userId);
     applyRemote(await withTimeout(fetchRemote(), BOOT_TIMEOUT_MS));
+    pulled = true;
   } catch (e) {
+    pullIssue = failureOf(e);
     console.error("[Magnus Helper] cloud sync: using this device's copy:", errorMessage(e));
   }
   onDirty(() => {
-    setStatus({});
+    retryCount = 0;
+    refreshStatus();
     scheduleFlush();
   });
-  window.addEventListener("online", () => void flush());
+  window.addEventListener("online", () => {
+    retryCount = 0;
+    if (pullIssue === "offline") pullIssue = "error";
+    if (pushIssue === "offline") pushIssue = null;
+    void flush();
+  });
+  window.addEventListener("offline", () => {
+    cancelFlushTimer();
+    refreshStatus();
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key !== SYNC_PENDING_KEY && event.key !== SYNC_REJECTED_KEY) return;
+    if (pendingEntries().length === 0) pushIssue = null;
+    refreshStatus();
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") void flush();
   });
+  refreshStatus();
   scheduleFlush();
 }
 
@@ -129,6 +158,7 @@ function adoptLocalCopy(uid: string): void {
     for (const c of readCampaignsRegistry().campaigns) removeCampaignLocally(c.id);
     writeCampaignsRegistry({ campaigns: [], activeCampaignId: null });
     window.localStorage.removeItem(SYNC_PENDING_KEY);
+    window.localStorage.removeItem(SYNC_REJECTED_KEY);
     window.localStorage.removeItem(SYNCED_CAMPAIGNS_KEY);
   }
   window.localStorage.setItem(CACHE_OWNER_KEY, uid);
@@ -151,9 +181,19 @@ async function fetchRemote(): Promise<{ campaigns: CloudCampaign[]; rows: CloudR
 
 function applyRemote({ campaigns: cloud, rows }: { campaigns: CloudCampaign[]; rows: CloudRow[] }): void {
   const registry = readCampaignsRegistry();
-  const pending = pendingEntries().map((p) => p.entry);
+  const queue = pendingEntries();
+  const pending = queue.map((p) => p.entry);
   const pendingCampaigns = new Set(pending.filter((e) => e[0] === "campaign").map((e) => e[1]));
-  const { campaigns, removed, upload } = reconcileCampaigns(registry.campaigns, cloud, pendingCampaigns, readSynced());
+  const synced = readSynced();
+  const remoteIds = new Set(cloud.map((c) => c.id));
+  const localConflicts = new Set<string>();
+  for (const { entry, seq } of queue) {
+    const id = entry[1];
+    if (entry[0] === "campaign" || pendingCampaigns.has(id) || remoteIds.has(id) || !synced.has(id)) continue;
+    localConflicts.add(id);
+    rejectEntry(entry, seq, "conflict");
+  }
+  const { campaigns, removed, upload } = reconcileCampaigns(registry.campaigns, cloud, pendingCampaigns, synced, localConflicts);
 
   for (const id of removed) removeCampaignLocally(id);
 
@@ -164,6 +204,7 @@ function applyRemote({ campaigns: cloud, rows }: { campaigns: CloudCampaign[]; r
     cloudData.set(row.campaign_id, values);
   }
   for (const c of campaigns) {
+    if (localConflicts.has(c.id)) continue;
     if (upload.includes(c.id)) {
       queueWholeCampaign(c.id);
       continue;
@@ -177,7 +218,7 @@ function applyRemote({ campaigns: cloud, rows }: { campaigns: CloudCampaign[]; r
   const keepActive = campaigns.some((c) => c.id === registry.activeCampaignId);
   const fallback = campaigns.find((c) => !c.archivedAt) ?? campaigns[0];
   writeCampaignsRegistry({ campaigns, activeCampaignId: keepActive ? registry.activeCampaignId : (fallback?.id ?? null) });
-  writeSynced(new Set(cloud.map((c) => c.id)));
+  writeSynced(new Set([...remoteIds, ...localConflicts]));
 }
 
 /** A campaign the cloud has never seen: queue its row, every key and every file. */
@@ -218,14 +259,31 @@ function writeSynced(ids: Set<string>): void {
 
 // ─── Status (shown in the status bar) ─────────────────────────────────────────
 
-/** `stalled`: the last push stopped on a failure worth retrying (offline, server down); it retries on the next change or when back online. */
-export type SyncStatus = { active: boolean; sending: boolean; stalled: boolean; pending: number };
+type SyncFailure = "offline" | "error";
+type SyncPhase = "local" | "pending" | "syncing" | "synced" | SyncFailure | "conflict";
+export type SyncStatus = { phase: SyncPhase; pending: number; canRetry: boolean };
 
-let status: SyncStatus = { active: false, sending: false, stalled: false, pending: 0 };
+let status: SyncStatus = { phase: "local", pending: 0, canRetry: false };
+let pulled = false;
+let pullIssue: SyncFailure | null = null;
+let pushIssue: SyncFailure | null = null;
 const statusListeners = new Set<() => void>();
 
-function setStatus(patch: Partial<SyncStatus>): void {
-  status = { ...status, ...patch, pending: pendingEntries().length };
+function refreshStatus(sending = Boolean(flushing)): void {
+  const queued = pendingEntries();
+  const pending = queued.length;
+  const conflict = queued.some((p) => p.rejection === "conflict");
+  const rejected = queued.some((p) => p.rejection === "rejected");
+  let phase: SyncPhase = "local";
+  if (userId) {
+    if (!navigator.onLine || pushIssue === "offline" || pullIssue === "offline") phase = "offline";
+    else if (conflict) phase = "conflict";
+    else if (rejected || pushIssue || pullIssue) phase = "error";
+    else if (sending) phase = "syncing";
+    else if (pending) phase = "pending";
+    else if (pulled) phase = "synced";
+  }
+  status = { phase, pending, canRetry: Boolean(userId && pending && !sending && (phase === "error" || phase === "conflict")) };
   for (const listener of statusListeners) listener();
 }
 
@@ -236,42 +294,71 @@ export function onSyncStatus(listener: () => void): () => void {
   return () => statusListeners.delete(listener);
 }
 
-// ─── Push ─────────────────────────────────────────────────────────────────────
+// ─── Push ──────────────────────────────────────────────────────────────────────
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let flushing: Promise<void> | null = null;
+let retryCount = 0;
 
-function scheduleFlush(): void {
-  if (timer || !userId) return;
+function readyEntries() {
+  const entries = pendingEntries();
+  const blockedCampaigns = new Set(entries.filter((p) => p.entry[0] === "campaign" && p.rejection).map((p) => p.entry[1]));
+  return entries.filter((p) => !p.rejection && !blockedCampaigns.has(p.entry[1]));
+}
+
+function cancelFlushTimer(): void {
+  clearTimeout(timer);
+  timer = undefined;
+}
+
+function scheduleFlush(delay = FLUSH_DELAY_MS): void {
+  if (timer || !userId || !navigator.onLine || readyEntries().length === 0) return;
   timer = setTimeout(() => {
     timer = undefined;
     void flush();
-  }, FLUSH_DELAY_MS);
+  }, delay);
 }
 
-/** Pushes everything queued. Stops at the first network failure; the rest waits for the next try. */
+export function retrySync(): Promise<void> {
+  if (!userId || flushing) return flushing ?? Promise.resolve();
+  requeueRejected();
+  retryCount = 0;
+  return flush();
+}
+
 export function flush(): Promise<void> {
   if (!userId) return Promise.resolve();
-  if (!flushing) setStatus({ sending: true });
-  flushing ??= push()
-    .then((done) => {
-      flushing = null;
-      setStatus({ sending: false, stalled: !done });
-      // Changes made while sending found the flush busy; send them now unless the cloud is unreachable.
-      if (done && pendingEntries().length > 0) scheduleFlush();
-    })
-    .catch((e) => {
-      flushing = null;
-      setStatus({ sending: false, stalled: true });
-      console.error("[Magnus Helper] cloud sync failed:", errorMessage(e));
-    });
+  if (flushing) return flushing;
+  cancelFlushTimer();
+  if (!navigator.onLine || readyEntries().length === 0) {
+    refreshStatus();
+    return Promise.resolve();
+  }
+  const owner = userId;
+  const send = () => userId === owner ? push() : Promise.resolve(null);
+  const task = navigator.locks?.request("magnus-cloud-sync", send) ?? send();
+  flushing = task.catch((error) => {
+    console.error("[Magnus Helper] cloud sync failed:", errorMessage(error));
+    return failureOf(error);
+  }).then((issue) => {
+    flushing = null;
+    pushIssue = issue;
+    refreshStatus();
+    if (!issue) {
+      retryCount = 0;
+      scheduleFlush();
+    } else if (retryCount < RETRY_DELAYS_MS.length) {
+      scheduleFlush(RETRY_DELAYS_MS[retryCount++]);
+    }
+  });
+  pushIssue = null;
+  refreshStatus();
   return flushing;
 }
 
-/** false when it stopped on a failure worth retrying. */
-async function push(): Promise<boolean> {
-  const entries = pendingEntries();
-  if (entries.length === 0) return true;
+async function push(): Promise<SyncFailure | null> {
+  const entries = readyEntries();
+  if (entries.length === 0) return null;
   const local = new Map(readCampaignsRegistry().campaigns.map((c) => [c.id, c]));
   const synced = readSynced();
 
@@ -280,7 +367,7 @@ async function push(): Promise<boolean> {
     if (entry[0] !== "campaign") continue;
     const id = entry[1];
     const campaign = local.get(id);
-    const ok = await attempt(entry, seq, async () => {
+    const issue = await attempt(entry, seq, async () => {
       if (campaign) {
         await must(
           supabase.from("campaigns").upsert({
@@ -300,11 +387,14 @@ async function push(): Promise<boolean> {
       }
     });
     writeSynced(synced);
-    if (!ok) return false;
+    if (issue) return issue;
   }
 
-  const data = entries.filter((e) => e.entry[0] === "data") as { entry: ["data", string, string]; seq: number }[];
+  const blockedCampaigns = new Set(pendingEntries().filter((p) => p.entry[0] === "campaign" && p.rejection).map((p) => p.entry[1]));
+  const data = entries.filter((e): e is typeof e & { entry: ["data", string, string] } => e.entry[0] === "data");
+
   for (const [campaignId, items] of groupBy(data, (e) => e.entry[1])) {
+    if (blockedCampaigns.has(campaignId)) continue;
     // A deleted campaign's data went with its row.
     if (!local.has(campaignId)) {
       for (const { entry, seq } of items) clearEntry(entry, seq);
@@ -313,38 +403,40 @@ async function push(): Promise<boolean> {
     const withValues = items.map((item) => ({ ...item, value: window.localStorage.getItem(getStorageKey(item.entry[2], campaignId)) }));
     const removedKeys = withValues.filter((i) => i.value === null);
     if (removedKeys.length > 0) {
-      const ok = await attemptAll(removedKeys, () =>
-        must(supabase.from("campaign_data").delete().eq("campaign_id", campaignId).in("key", removedKeys.map((i) => i.entry[2]))),
-      );
-      if (!ok) return false;
+      for (let i = 0; i < removedKeys.length; i += UPSERT_CHUNK) {
+        const issue = await attemptAll(removedKeys.slice(i, i + UPSERT_CHUNK), (batch) =>
+          must(supabase.from("campaign_data").delete().eq("campaign_id", campaignId).in("key", batch.map((item) => item.entry[2]))),
+        );
+        if (issue) return issue;
+      }
     }
     const written = withValues.filter((i) => i.value !== null);
     for (let i = 0; i < written.length; i += UPSERT_CHUNK) {
       const chunk = written.slice(i, i + UPSERT_CHUNK);
       const now = new Date().toISOString();
-      const ok = await attemptAll(chunk, () =>
-        must(supabase.from("campaign_data").upsert(chunk.map((c) => ({ campaign_id: campaignId, key: c.entry[2], value: c.value, updated_at: now })))),
+      const issue = await attemptAll(chunk, (batch) =>
+        must(supabase.from("campaign_data").upsert(batch.map((c) => ({ campaign_id: campaignId, key: c.entry[2], value: c.value, updated_at: now })))),
       );
-      if (!ok) return false;
+      if (issue) return issue;
     }
   }
 
   for (const { entry, seq } of entries) {
-    if (entry[0] !== "file") continue;
+    if (entry[0] !== "file" || blockedCampaigns.has(entry[1])) continue;
     const [, campaignId, kind, id] = entry;
     if (!local.has(campaignId)) {
       clearEntry(entry, seq);
       continue;
     }
-    const ok = await attempt(entry, seq, async () => {
+    const issue = await attempt(entry, seq, async () => {
       const blob = await localBlob(kind, id, campaignId);
       const path = filePath(campaignId, kind, id);
       if (blob) await must(supabase.storage.from(BUCKET).upload(path, blob, { upsert: true, contentType: blob.type || "application/octet-stream" }));
       else await must(supabase.storage.from(BUCKET).remove([path]));
     });
-    if (!ok) return false;
+    if (issue) return issue;
   }
-  return true;
+  return null;
 }
 
 async function removeCloudFiles(campaignId: string): Promise<void> {
@@ -366,8 +458,7 @@ async function localBlob(kind: FileKind, id: string, campaignId: string): Promis
 // ─── Files on demand ──────────────────────────────────────────────────────────
 
 /** A file of the active campaign that this device doesn't have yet; null when signed out, offline or missing. */
-export async function downloadFile(kind: FileKind, id: string): Promise<Blob | null> {
-  const campaignId = getActiveCampaignId();
+export async function downloadFile(kind: FileKind, id: string, campaignId = getActiveCampaignId()): Promise<Blob | null> {
   if (!userId || !campaignId) return null;
   const { data, error } = await supabase.storage.from(BUCKET).download(filePath(campaignId, kind, id));
   return error ? null : data;
@@ -385,7 +476,7 @@ export async function cloudFileExists(kind: FileKind, id: string): Promise<boole
 class CloudError extends Error {
   constructor(
     message: string,
-    readonly retry: boolean,
+    readonly status: number,
   ) {
     super(message);
   }
@@ -403,33 +494,45 @@ async function must<T>(query: PromiseLike<CloudResult<T>>): Promise<NonNullable<
   try {
     result = await query;
   } catch (e) {
-    throw new CloudError(errorMessage(e), true);
+    throw new CloudError(errorMessage(e), 0);
   }
   if (result.error) {
     const status = result.status ?? Number(result.error.status ?? 0);
-    throw new CloudError(result.error.message, isRetryable(status));
+    throw new CloudError(result.error.message, status);
   }
   return result.data as NonNullable<T>;
 }
 
-/** true when the entry is done with: sent, or dropped because it can never succeed. */
-async function attempt(entry: SyncEntry, seq: number, send: () => Promise<unknown>): Promise<boolean> {
+function failureOf(error: unknown): SyncFailure {
+  return !navigator.onLine || (error instanceof CloudError && error.status === 0) ? "offline" : "error";
+}
+
+async function attempt(entry: SyncEntry, seq: SyncRevision, send: () => Promise<unknown>) {
   return attemptAll([{ entry, seq }], send);
 }
 
-async function attemptAll(items: { entry: SyncEntry; seq: number }[], send: () => Promise<unknown>): Promise<boolean> {
+async function attemptAll<T extends { entry: SyncEntry; seq: SyncRevision }>(
+  items: T[],
+  send: (batch: T[]) => Promise<unknown>,
+): Promise<SyncFailure | null> {
   try {
-    await send();
+    await send(items);
   } catch (e) {
-    if (e instanceof CloudError && !e.retry) {
-      console.error("[Magnus Helper] cloud sync dropped a change the server refused:", e.message, items.map((i) => i.entry));
-    } else {
-      console.warn("[Magnus Helper] cloud sync will retry:", errorMessage(e));
-      return false;
+    if (e instanceof CloudError && !isRetryable(e.status)) {
+      if (items.length > 1 && [400, 409, 412, 422].includes(e.status)) {
+        const middle = Math.floor(items.length / 2);
+        return (await attemptAll(items.slice(0, middle), send)) ?? attemptAll(items.slice(middle), send);
+      }
+      const reason = e.status === 409 || e.status === 412 ? "conflict" : "rejected";
+      for (const { entry, seq } of items) rejectEntry(entry, seq, reason);
+      console.warn("[Magnus Helper] cloud sync retained changes refused by the server:", e.message);
+      return null;
     }
+    console.warn("[Magnus Helper] cloud sync will retry:", errorMessage(e));
+    return failureOf(e);
   }
   for (const { entry, seq } of items) clearEntry(entry, seq);
-  return true;
+  return null;
 }
 
 function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
@@ -443,5 +546,9 @@ function errorMessage(e: unknown): string {
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return Promise.race([promise, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
+  let timeout: ReturnType<typeof setTimeout>;
+  const deadline = new Promise<never>((_, reject) => {
+    timeout = setTimeout(() => reject(new CloudError("timeout", 0)), ms);
+  });
+  return Promise.race([promise, deadline]).finally(() => clearTimeout(timeout));
 }

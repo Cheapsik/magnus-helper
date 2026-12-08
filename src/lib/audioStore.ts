@@ -57,11 +57,12 @@ export async function putAudio(soundId: string, blob: Blob): Promise<void> {
 }
 
 /** This device's copy, or the cloud's (kept here for next time). */
-export async function getAudio(soundId: string): Promise<Blob | null> {
-  const local = await localAudio(soundId);
+export async function getAudio(soundId: string, campaignId = getActiveCampaignId()): Promise<Blob | null> {
+  const key = audioBlobKey(soundId, campaignId ?? undefined);
+  const local = await run("readonly", (s) => s.get(key)) as Blob | undefined;
   if (local) return local;
-  const remote = await (await import("@/lib/cloudSync")).downloadFile("audio", soundId);
-  if (remote) await run("readwrite", (s) => s.put(remote, audioBlobKey(soundId))).catch(() => {});
+  const remote = await (await import("@/lib/cloudSync")).downloadFile("audio", soundId, campaignId);
+  if (remote) await run("readwrite", (s) => s.put(remote, key)).catch(() => {});
   return remote;
 }
 

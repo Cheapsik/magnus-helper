@@ -15,7 +15,7 @@ Prowadzenie walki: kolejka inicjatywy, zasoby uczestników, stany, ataki. Kilka 
 - **Panel ataku**: rodzaj ataku z Systemu kampanii rozstrzyga trafienie (test atakującego vs obrona), liczy obrażenia, odejmuje redukcję i lokację trafienia; bez rodzajów ataku zasób zmienia się ręcznie.
 - **Stany całej walki** (teren, pogoda) z licznikiem rund.
 - Panel boczny: **Presety** walk (zapis bieżącej walki, edycja) i **Ekran** (sterowanie ekranem graczy: otwórz okno, przerwa, materiał na ekranie, widoczność sekcji).
-- Zakończenie walki zapisuje wpis w Kronice.
+- Zakończenie walki zapisuje wpis w Kronice. ID aktywnego uczestnika zachowuje turę po zmianie inicjatywy.
 
 ## Dane
 - **Zapisuje:** walki (`rpg_combat_sessions`); presety walk; stan ekranu graczy (z panelu Ekran); wpis w Kronice

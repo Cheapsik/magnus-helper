@@ -272,3 +272,18 @@ function resolvePool(
     summary: `${verdict(success)}: sukcesów ${successes}, wymagane ${settings.required}${summaryExtra}`,
   };
 }
+
+/** The number a test is read by: the roll, the total, or the successes. */
+export function mainNumber(outcome: TestOutcome): string {
+  switch (outcome.kind) {
+    case "rollUnder":
+      return String(outcome.roll);
+    case "rollOver":
+    case "bands":
+      return String(outcome.total);
+    case "pool":
+      return String(outcome.successes);
+    case "invalid":
+      return "—";
+  }
+}

@@ -11,6 +11,7 @@ import {
   type Membership,
   inviteStatus,
   imageUrls,
+  keepSignedUrls,
   joinCampaign,
   leaveCampaign,
   listMaterials,
@@ -252,7 +253,8 @@ function CampaignGallery({
     try {
       const list = await listMaterials(cid);
       setMaterials(list);
-      setUrls(await imageUrls(list.map((m) => m.image_path).filter((p): p is string => Boolean(p))));
+      const fresh = await imageUrls(list.map((m) => m.image_path).filter((p): p is string => Boolean(p)));
+      setUrls((previous) => keepSignedUrls(previous, fresh));
       for (const m of list) {
         if (known.current.size && !known.current.has(m.id)) toast(`Nowy materiał: ${m.title}`);
       }

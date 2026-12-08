@@ -112,6 +112,7 @@ export default {
         standard: "var(--dur)",
         medium: "var(--dur-medium)",
         slow: "var(--dur-slow)",
+        present: "var(--dur-present)",
       },
       transitionTimingFunction: {
         standard: "var(--ease-out)",
@@ -161,8 +162,8 @@ export default {
         "dice-bounce": "dice-bounce 0.4s ease-out",
         "dice-shake": "dice-shake 0.15s ease-in-out infinite",
         "dice-settle": "dice-settle 0.4s ease-out",
-        "fade-in": "fade-in 0.3s ease-out",
-        "slide-down": "slide-down 0.3s ease-out",
+        "fade-in": "fade-in var(--dur-medium) var(--ease-out)",
+        "slide-down": "slide-down var(--dur-medium) var(--ease-enter)",
       },
     },
   },

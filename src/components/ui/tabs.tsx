@@ -82,15 +82,17 @@ export const tabClass = (active: boolean) =>
 const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
->(({ className, ...props }, ref) => (
+>(({ className, children, ...props }, ref) => (
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "tab-trigger relative -mb-px inline-flex h-[--h-control] items-center justify-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3.5 text-[length:--fs-sm] font-medium transition-colors duration-standard hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 data-[state=active]:border-interactive-hover data-[state=active]:text-foreground [&_svg]:size-4 [&_svg]:text-primary",
+      "tab-trigger relative -mb-px inline-flex max-w-full h-[--h-control] items-center justify-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3.5 text-[length:--fs-sm] font-medium transition-colors duration-standard hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 data-[state=active]:border-interactive-hover data-[state=active]:text-foreground [&_svg]:size-4 [&_svg]:text-primary",
       className,
     )}
     {...props}
-  />
+  >
+    {typeof children === "string" ? <span className="truncate">{children}</span> : children}
+  </TabsPrimitive.Trigger>
 ));
 TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
 

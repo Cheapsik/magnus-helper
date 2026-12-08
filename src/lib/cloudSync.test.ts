@@ -4,7 +4,7 @@ vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 import { mergeCampaignData, reconcileCampaigns, type CloudCampaign } from "./cloudSync";
 import { createCampaign, deleteCampaign, getStorageKey, renameCampaign, type Campaign } from "./campaignStorage";
-import { clearEntry, pendingEntries } from "./syncQueue";
+import { clearEntry, pendingEntries, rejectEntry } from "./syncQueue";
 import { readJson, removeJson, writeJson } from "./storage";
 
 const local = (id: string, name = id): Campaign => ({ id, name, createdAt: "2026-01-01", archivedAt: null });
@@ -26,6 +26,12 @@ describe("reconcileCampaigns", () => {
     const { campaigns, removed } = reconcileCampaigns([local("a")], [], new Set(), new Set(["a"]));
     expect(campaigns).toEqual([]);
     expect(removed).toEqual(["a"]);
+  });
+
+  it("keeps a local campaign with conflicting pending data after a remote deletion", () => {
+    const campaign = local("a");
+    const result = reconcileCampaigns([campaign], [], new Set(), new Set(["a"]), new Set(["a"]));
+    expect(result).toEqual({ campaigns: [campaign], removed: [], upload: [] });
   });
 
   it("uploads a campaign the cloud has never had instead of deleting it", () => {
@@ -87,6 +93,8 @@ describe("change queue", () => {
     const sent = pendingEntries().find((p) => p.entry[0] === "data")!;
     writeJson("rpg_notes", "v2");
     clearEntry(sent.entry, sent.seq);
+    rejectEntry(sent.entry, sent.seq, "rejected");
+    expect(pendingEntries().find((p) => p.entry[0] === "data")?.rejection).toBeUndefined();
     expect(entries()).toContainEqual(sent.entry);
   });
 });

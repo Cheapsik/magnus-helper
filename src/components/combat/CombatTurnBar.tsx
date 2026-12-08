@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 
 interface CombatTurnBarProps {
   combatRound: number;
+  /** Bumped when the GM moves into another round or resets; 0 (load, fight switch) shows no flash. */
+  roundPulse?: number;
   combatTurn: number;
   participantCount: number;
   showDead: boolean;
@@ -18,6 +20,7 @@ interface CombatTurnBarProps {
 
 export function CombatTurnBar({
   combatRound,
+  roundPulse = 0,
   combatTurn,
   participantCount,
   showDead,
@@ -30,8 +33,8 @@ export function CombatTurnBar({
   nextDisabled,
 }: CombatTurnBarProps) {
   const turnLabel =
-    participantCount > 0
-      ? `${Math.min(combatTurn + 1, participantCount)}/${participantCount}`
+    combatTurn >= 0
+      ? `${combatTurn + 1}/${participantCount}`
       : "—";
 
   return (
@@ -51,7 +54,9 @@ export function CombatTurnBar({
       <div className="flex min-w-0 flex-1 items-center justify-center gap-2 border-x border-border/60 px-2">
         <div className="flex items-baseline gap-1.5 whitespace-nowrap">
           <span className="field-label">Runda</span>
-          <span className="tabular-nums text-lg font-bold leading-none text-primary">{combatRound}</span>
+          <span key={roundPulse} className={cn("tabular-nums text-lg font-bold leading-none text-primary", roundPulse > 0 && "motion-flash")}>
+            {combatRound}
+          </span>
           <span className="text-xs text-muted-foreground">· tura {turnLabel}</span>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">

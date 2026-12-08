@@ -17,10 +17,10 @@ export function unlockMobileAudio(): void {
       src.start(0);
       src.stop(0.001);
     } catch {
-
+      // Some browsers refuse a buffer this short; the context is resumed either way, which is the point.
     }
     void ctx.close();
   } catch {
-
+    // Best effort: without Web Audio the first real play() asks for the gesture itself.
   }
 }

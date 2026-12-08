@@ -1,4 +1,5 @@
-import { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { prefersReducedMotion } from "@/hooks/useReducedMotion";
+import { useState, useMemo, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Plus, Flag } from "lucide-react";
 import { useApp } from "@/context/AppContext";
@@ -15,7 +16,7 @@ import { CombatPresetsMobileTab } from "@/components/combat/CombatPresetsPanel";
 import { CombatRosterPanel } from "@/components/combat/CombatRosterPanel";
 import { CombatViewModeNav, type CombatViewMode } from "@/components/combat/CombatViewModeNav";
 import { CombatTurnBar } from "@/components/combat/CombatTurnBar";
-import { CombatantCard } from "@/components/combat/CombatantCard";
+import { CombatantCard, type ResourceDelta } from "@/components/combat/CombatantCard";
 import { CombatSidePanel } from "@/components/combat/CombatSidePanel";
 import { FightConditions } from "@/components/combat/FightConditions";
 import { CombatAttackPanel } from "@/components/combat/CombatAttackPanel";
@@ -26,11 +27,13 @@ import { cardToCombatant } from "@/lib/cardRoster";
 import { readNumberRef } from "@/lib/cardSchema";
 import { rollDie } from "@/lib/dice";
 import { useFinePointer } from "@/hooks/useFinePointer";
+import { useFlip } from "@/hooks/useFlip";
 import {
   MAX_COMBAT_FIGHTS,
   addPresetFromFight,
   createEmptyFight,
   removeFight,
+  replaceFightCombatants,
   updateFightById,
   renameFight,
   setActiveFightId,
@@ -47,15 +50,25 @@ function clampResource(c: Combatant, value: number): number {
   return c.resource.max > 0 ? Math.min(c.resource.max, floored) : floored;
 }
 
+/** How long the change readout stays beside a participant (its fade-out starts at 1400 ms in .motion-delta). */
+const DELTA_HOLD_MS = 1600;
+
+/** The participant list; each copy (desktop and phone layouts) slides its own rows when the order changes. */
+function CombatantList({ order, children }: { order: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useFlip(ref, order);
+  return <div ref={ref} className="space-y-2 min-h-[80px]">{children}</div>;
+}
+
 export default function CombatPage() {
   const location = useLocation();
   const {
     combatants,
     setCombatants,
-    combatRound,
-    setCombatRound,
-    combatTurn,
-    setCombatTurn,
+    activeFight,
+    combatTurn: { order: sorted, turn: combatTurn, participant },
+    moveTurn,
+    resetTurn,
     combatSessions,
     setCombatSessions,
   } = useApp();
@@ -69,6 +82,9 @@ export default function CombatPage() {
   const [actionAttackerId, setActionAttackerId] = useState<string | null>(null);
 
   const [newCombatant, setNewCombatant] = useState<Combatant>(() => emptyCombatant());
+  const [deltas, setDeltas] = useState<Record<string, ResourceDelta>>({});
+  const deltaTimers = useRef(new Map<string, number>());
+  const [roundPulse, setRoundPulse] = useState(0);
   const [showAddForm, setShowAddForm] = useState(false);
 
   const finePointer = useFinePointer();
@@ -92,15 +108,48 @@ export default function CombatPage() {
     if (tab === "potwory") setCombatTab("karty");
   }, [location.state]);
 
+  const clearDeltas = useCallback(() => {
+    deltaTimers.current.forEach((timer) => window.clearTimeout(timer));
+    deltaTimers.current.clear();
+    setDeltas({});
+  }, []);
+  useEffect(() => clearDeltas, [clearDeltas]);
+
+  /** Shows the net change the GM just made; quick successive changes add up in one readout. */
+  const showDelta = useCallback((id: string, delta: number) => {
+    if (delta === 0) return;
+    setDeltas((prev) => {
+      const value = (prev[id]?.value ?? 0) + delta;
+      const next = { ...prev };
+      if (value === 0) delete next[id];
+      else next[id] = { value, seq: (prev[id]?.seq ?? 0) + 1 };
+      return next;
+    });
+    window.clearTimeout(deltaTimers.current.get(id));
+    deltaTimers.current.set(
+      id,
+      window.setTimeout(() => {
+        deltaTimers.current.delete(id);
+        setDeltas((prev) => {
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+      }, DELTA_HOLD_MS),
+    );
+  }, []);
+
   useEffect(() => {
     setEditingId(null);
     setEditDraft(null);
     setExpandedId(null);
     setActionAttackerId(null);
     setShowAddForm(false);
-  }, [combatSessions.activeFightId]);
+    clearDeltas();
+  }, [combatSessions.activeFightId, clearDeltas]);
 
-  const sorted = useMemo(() => [...combatants].sort((a, b) => b.initiative - a.initiative), [combatants]);
+  const { combatRound } = activeFight;
+  const prevDisabled = !participant || (combatTurn === 0 && combatRound === 1);
   const displayed = showDead ? sorted : sorted.filter((c) => !isOut(c));
 
   const addCombatant = () => {
@@ -116,10 +165,9 @@ export default function CombatPage() {
     const fightId = combatSessions.activeFightId;
     setCombatants((prev) => prev.filter((c) => c.id !== id));
     if (actionAttackerId === id) setActionAttackerId(null);
-    if (combatTurn >= sorted.length - 1) setCombatTurn(0);
     if (removed)
       undoToast(`Usunięto: ${removed.name}`, () =>
-        setCombatSessions((prev) => updateFightById(prev, fightId, (f) => ({ ...f, combatants: restoreAt(f.combatants, removed, index) }))),
+        setCombatSessions((prev) => updateFightById(prev, fightId, (f) => replaceFightCombatants(f, restoreAt(f.combatants, removed, index)))),
       );
   };
 
@@ -155,6 +203,8 @@ export default function CombatPage() {
     if (c) {
       const left = clampResource(c, c.resource.current + delta);
       announce(`${c.name}: ${delta < 0 ? `−${-delta}` : `+${delta}`}, zostało ${left}${c.resource.max > 0 ? `/${c.resource.max}` : ""}`);
+      // What actually changed after the limits, not what was asked for: −5 from 2 shows −2.
+      showDelta(id, left - c.resource.current);
     }
     setCombatants((prev) =>
       prev.map((c) => (c.id === id ? { ...c, resource: { ...c.resource, current: clampResource(c, c.resource.current + delta) } } : c)),
@@ -163,31 +213,25 @@ export default function CombatPage() {
 
   // Set when the GM moves the turn, so the effect below speaks and scrolls only then (not on load or fight switch).
   const turnMoved = useRef(false);
+  const lastRound = useRef(combatRound);
   useEffect(() => {
+    const roundChanged = lastRound.current !== combatRound;
+    lastRound.current = combatRound;
     if (!turnMoved.current) return;
     turnMoved.current = false;
-    const active = sorted[combatTurn];
-    if (active) announce(`Runda ${combatRound}, tura: ${active.name}`);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // The desktop and mobile layouts each render the card; scroll to the one on screen.
+    if (roundChanged) setRoundPulse((n) => n + 1);
+    if (participant) announce(`Runda ${combatRound}, tura: ${participant.name}`);
+    // Never pull the page away from a field the GM is typing in.
+    if (document.activeElement?.matches("input, textarea, select, [contenteditable='true']")) return;
+    // The desktop and mobile layouts each render the card; scroll to the one on screen, and only if it is off it.
     const card = [...document.querySelectorAll("[data-active-combatant]")].find((el) => el.getClientRects().length > 0);
-    card?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
-  }, [combatTurn, combatRound, sorted]);
+    card?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, [participant, combatRound]);
 
-  const nextTurn = () => {
-    if (sorted.length === 0) return;
+  const stepTurn = (direction: 1 | -1) => {
+    if (!participant || (direction === -1 && prevDisabled)) return;
     turnMoved.current = true;
-    if (combatTurn >= sorted.length - 1) { setCombatTurn(0); setCombatRound((r) => r + 1); }
-    else setCombatTurn((t) => t + 1);
-    setActionAttackerId(null);
-  };
-
-  const prevTurn = () => {
-    if (sorted.length === 0 || (combatTurn <= 0 && combatRound <= 1)) return;
-    turnMoved.current = true;
-    if (combatTurn <= 0) {
-      if (combatRound > 1) { setCombatTurn(sorted.length - 1); setCombatRound((r) => r - 1); }
-    } else setCombatTurn((t) => t - 1);
+    moveTurn(direction);
     setActionAttackerId(null);
   };
 
@@ -198,13 +242,17 @@ export default function CombatPage() {
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       e.preventDefault();
-      (e.shiftKey ? prevTurn : nextTurn)();
+      stepTurn(e.shiftKey ? -1 : 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const resetCombat = () => { setCombatTurn(0); setCombatRound(1); setActionAttackerId(null); };
+  const resetCombat = () => {
+    turnMoved.current = true;
+    resetTurn();
+    setActionAttackerId(null);
+  };
 
   const rollAllInitiative = () => {
     setCombatants((prev) =>
@@ -221,7 +269,6 @@ export default function CombatPage() {
         return { ...c, initiative: rollDie(20) + base };
       }),
     );
-    setCombatTurn(0);
     toast.success("Wylosowano inicjatywę");
   };
 
@@ -238,7 +285,6 @@ export default function CombatPage() {
     setEditingId(null); setEditDraft(null);
   };
 
-  const activeFight = combatSessions.fights.find((f) => f.id === combatSessions.activeFightId);
   const canAddFight = combatSessions.fights.length < MAX_COMBAT_FIGHTS;
 
   const handleNewFight = (presetId?: string) => {
@@ -278,7 +324,7 @@ export default function CombatPage() {
   const renderFightBody = () => (
     <>
       {activeFight?.status === "finished" && (
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+        <div className="motion-reveal flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
           <Flag className="h-3.5 w-3.5 shrink-0" />
           <span>Ta walka jest zakończona. Wznów ją z menu zakładki (⋮).</span>
         </div>
@@ -292,16 +338,17 @@ export default function CombatPage() {
 
       <CombatTurnBar
         combatRound={combatRound}
+        roundPulse={roundPulse}
         combatTurn={combatTurn}
         participantCount={sorted.length}
         showDead={showDead}
         onToggleShowDead={() => setShowDead(!showDead)}
         onReset={resetCombat}
         onRollAllInitiative={sorted.length > 0 ? rollAllInitiative : undefined}
-        onPrevTurn={prevTurn}
-        onNextTurn={nextTurn}
-        prevDisabled={sorted.length === 0 || (combatRound === 1 && combatTurn === 0)}
-        nextDisabled={sorted.length === 0}
+        onPrevTurn={() => stepTurn(-1)}
+        onNextTurn={() => stepTurn(1)}
+        prevDisabled={prevDisabled}
+        nextDisabled={!participant}
       />
 
       {actionAttackerId && (
@@ -310,42 +357,44 @@ export default function CombatPage() {
           attackerId={actionAttackerId}
           combatants={combatants}
           setCombatants={setCombatants}
+          onResourceDelta={showDelta}
           onClose={() => setActionAttackerId(null)}
         />
       )}
 
-      <div className="space-y-2 min-h-[80px]">
+      <CombatantList order={displayed.map((c) => c.id).join(" ")}>
         {displayed.map((c) => {
-          const realIndex = sorted.findIndex((s) => s.id === c.id);
-          const isActive = realIndex === combatTurn;
+          const isActive = c.id === participant?.id;
           const isEditing = editingId === c.id;
           const isExpanded = expandedId === c.id;
           const isDead = isOut(c);
 
           return (
-            <CombatantCard
-              key={c.id}
-              combatant={c}
-              isActive={isActive}
-              isEditing={isEditing}
-              isExpanded={isExpanded}
-              isDead={isDead}
-              editDraft={editDraft}
-              onEditDraftChange={setEditDraft}
-              onSaveEdit={saveEdit}
-              onCancelEdit={() => {
-                setEditingId(null);
-                setEditDraft(null);
-              }}
-              onStartEdit={() => startEdit(c)}
-              onDuplicate={() => duplicateCombatant(c)}
-              onRemove={() => removeCombatant(c.id)}
-              onAction={() => setActionAttackerId(c.id)}
-              onToggleExpand={() => setExpandedId(isExpanded ? null : c.id)}
-              onAdjustHp={(delta) => adjustResource(c.id, delta)}
-              onToggleStatus={(status) => toggleStatus(c.id, status)}
-              conditionNames={conditionNames}
-            />
+            <div key={c.id} data-flip-id={c.id}>
+              <CombatantCard
+                combatant={c}
+                isActive={isActive}
+                isEditing={isEditing}
+                isExpanded={isExpanded}
+                isDead={isDead}
+                editDraft={editDraft}
+                onEditDraftChange={setEditDraft}
+                onSaveEdit={saveEdit}
+                onCancelEdit={() => {
+                  setEditingId(null);
+                  setEditDraft(null);
+                }}
+                onStartEdit={() => startEdit(c)}
+                onDuplicate={() => duplicateCombatant(c)}
+                onRemove={() => removeCombatant(c.id)}
+                onAction={() => setActionAttackerId(c.id)}
+                onToggleExpand={() => setExpandedId(isExpanded ? null : c.id)}
+                onAdjustHp={(delta) => adjustResource(c.id, delta)}
+                onToggleStatus={(status) => toggleStatus(c.id, status)}
+                conditionNames={conditionNames}
+                resourceDelta={deltas[c.id]}
+              />
+            </div>
           );
         })}
         {sorted.length === 0 && (
@@ -357,7 +406,7 @@ export default function CombatPage() {
             </CardContent>
           </Card>
         )}
-      </div>
+      </CombatantList>
 
       {!showAddForm ? (
         <button
@@ -410,6 +459,7 @@ export default function CombatPage() {
           const fight = combatSessions.fights.find((f) => f.id === id);
           if (!fight) return;
           if (fight.status !== "finished") logChronicleEvent({ kind: "combat", text: `Walka „${fight.name}” zakończona` });
+          announce(fight.status === "finished" ? `Walka „${fight.name}” wznowiona` : `Walka „${fight.name}” zakończona`);
           setCombatSessions((prev) =>
             setFightStatus(prev, id, fight.status === "finished" ? "active" : "finished"),
           );
@@ -420,7 +470,7 @@ export default function CombatPage() {
       <div className="hidden lg:flex lg:items-start lg:gap-4">
         <div
           className={cn(
-            "min-w-0 flex-1 space-y-3 rounded-lg border-2 border-transparent p-1 -m-1 transition-[border-color,background-color,box-shadow] duration-200",
+            "min-w-0 flex-1 space-y-3 rounded-lg border-2 border-transparent p-1 -m-1 transition-[border-color,background-color,box-shadow] duration-standard",
             fightDropActive && "border-primary/50 bg-primary/[0.06] shadow-md ring-1 ring-primary/20",
           )}
           {...fightDropHandlers}

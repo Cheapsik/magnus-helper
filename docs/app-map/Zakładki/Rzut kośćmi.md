@@ -9,7 +9,7 @@ Rzuty dowolną kością z opcjonalną animacją 3D.
 
 ## Funkcje
 - Typ kości (k4–k100), ilość, modyfikator, przycisk Rzuć (Enter lub R), szybkie presety (1k100, 2k10+3…).
-- Widok 3D na stole z ustawieniami (tekstura, materiał, dźwięki); bez 3D wynik pokazuje się od razu.
+- Widok 3D na stole z ustawieniami (tekstura, materiał, dźwięki); bez 3D wynik pokazuje się od razu. Ustawienia widoku zawierają przełącznik kości 3D w innych narzędziach.
 - Historia rzutów z tej sesji przeglądarki (ostatnie 50), czyszczenie.
 
 ## Dane
@@ -22,4 +22,4 @@ Rzuty dowolną kością z opcjonalną animacją 3D.
 - [[Ekran MG]]: rzuty z kafelka Kości w historii
 
 ## Uwagi
-- Rzuty z kafelka „Kości” na [[Ekran MG]] też trafiają do tej historii.
+- Rzuty z kafelka „Kości” na [[Ekran MG]] też trafiają do tej historii i, przy włączonym przełączniku, pokazują się na stole 3D.

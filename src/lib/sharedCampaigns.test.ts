@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Material, friendlyError, isFreshShow, nextViewing } from "./sharedCampaigns";
+import { type Material, friendlyError, isFreshShow, keepSignedUrls, nextViewing } from "./sharedCampaigns";
 
 const material = (patch: Partial<Material>): Material => ({
   id: "m",
@@ -50,5 +50,27 @@ describe("friendlyError", () => {
     expect(friendlyError("invalid invite")).toMatch(/nieważny/);
     expect(friendlyError("TypeError: Failed to fetch")).toMatch(/połączenia/);
     expect(friendlyError("new row violates row-level security policy")).toMatch(/uprawnień/);
+  });
+});
+
+describe("keepSignedUrls", () => {
+  const signed = (path: string, exp: number, salt = "") =>
+    `https://x.supabase.co/storage/v1/object/sign/campaign-files/${path}?token=h.${btoa(JSON.stringify({ exp, salt })).replace(/=+$/, "")}.s`;
+  const now = 1_700_000_000_000;
+  const hour = now / 1000 + 3600;
+
+  it("keeps a still valid URL, so a refetch neither downloads nor remounts the same image", () => {
+    const old = signed("a.png", hour);
+    expect(keepSignedUrls({ "a.png": old }, { "a.png": signed("a.png", hour + 5, "new") }, now)).toEqual({ "a.png": old });
+  });
+
+  it("takes the new URL when the old one is about to expire or cannot be read", () => {
+    const fresh = signed("a.png", hour, "new");
+    expect(keepSignedUrls({ "a.png": signed("a.png", now / 1000 + 60) }, { "a.png": fresh }, now)).toEqual({ "a.png": fresh });
+    expect(keepSignedUrls({ "a.png": "https://x/a.png?token=broken" }, { "a.png": fresh }, now)).toEqual({ "a.png": fresh });
+  });
+
+  it("drops a path the refetch no longer returns, such as a material just hidden", () => {
+    expect(keepSignedUrls({ "a.png": signed("a.png", hour), "b.png": signed("b.png", hour) }, {}, now)).toEqual({});
   });
 });

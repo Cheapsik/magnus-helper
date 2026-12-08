@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import type { LootDbItem } from "@/lib/lootDb";
-import { readStorageValue, updateStorageCollectionItem } from "@/components/global-drawer/drawerStorage";
+import { readStorageValue, updateStorageCollectionItem, useSaveSoon } from "@/components/global-drawer/drawerStorage";
 import { MoneyInput } from "@/components/money/MoneyInput";
 import { useCampaignSystem } from "@/lib/cardStore";
 
@@ -16,7 +16,7 @@ interface ItemDrawerViewProps {
 export function ItemDrawerView({ id }: ItemDrawerViewProps) {
   const [system] = useCampaignSystem();
   const [item, setItem] = useState<LootDbItem | null>(null);
-  const saveTimer = useRef<number | null>(null);
+  const saveSoon = useSaveSoon(id);
 
   useEffect(() => {
     const all = readStorageValue<LootDbItem[]>(ITEMS_STORAGE_KEY, []);
@@ -25,11 +25,9 @@ export function ItemDrawerView({ id }: ItemDrawerViewProps) {
 
   const updateItem = (patch: Partial<LootDbItem>) => {
     if (!item) return;
-    setItem({ ...item, ...patch });
-    if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => {
-      updateStorageCollectionItem<LootDbItem>(ITEMS_STORAGE_KEY, id, (entry) => ({ ...entry, ...patch }));
-    }, 500);
+    const next = { ...item, ...patch };
+    setItem(next);
+    saveSoon(() => updateStorageCollectionItem<LootDbItem>(ITEMS_STORAGE_KEY, id, (entry) => ({ ...entry, ...next })));
   };
 
   if (!item) {

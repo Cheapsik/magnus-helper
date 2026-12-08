@@ -123,12 +123,6 @@ export function applyTileOrder(list: GmTile[], order: BoardOrder): GmTile[] {
   return [...placed, ...byId.values()];
 }
 
-/** Turn advance as in the combat tracker: last participant wraps to the next round. */
-export function advanceTurn(turn: number, round: number, count: number): { turn: number; round: number } {
-  if (count === 0) return { turn, round };
-  return turn >= count - 1 ? { turn: 0, round: round + 1 } : { turn: turn + 1, round };
-}
-
 export function useGmScreenLayout() {
   return useLocalStorage<GmTile[]>(GM_SCREEN_STORAGE_KEY, defaultLayout(), { revive: reviveLayout });
 }

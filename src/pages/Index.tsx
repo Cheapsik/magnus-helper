@@ -12,31 +12,20 @@ import { CLOTH_BANNERS, useCampaignArtChoice } from "@/components/campaign-dashb
 
 /** Whose turn it is, when a fight is on: the one thing worth shouting. */
 function CombatCue() {
-  const { combatants, combatRound, setCombatRound, combatTurn, setCombatTurn } = useApp();
-  const enemyCount = combatants.filter((c) => c.isEnemy && c.resource.current > 0).length;
-  if (enemyCount === 0 || combatants.length < 2) return null;
-  const sorted = [...combatants].sort((a, b) => b.initiative - a.initiative);
-  const current = combatants[combatTurn % combatants.length]?.name;
-
-  const nextTurn = () => {
-    if (combatTurn >= sorted.length - 1) {
-      setCombatTurn(0);
-      setCombatRound((r) => r + 1);
-    } else {
-      setCombatTurn((t) => t + 1);
-    }
-  };
+  const { combatants, activeFight: { combatRound }, combatTurn: { participant }, moveTurn } = useApp();
+  if (!participant) return null;
+  const enemyCount = combatants.filter((c) => c.isEnemy && (c.resource.max <= 0 || c.resource.current > 0)).length;
 
   return (
     <section className="live-marker panel mt-5 flex items-center gap-4 py-2.5 pl-4 pr-2">
       <Link to="/combat" className="group min-w-0 flex-1">
-        <span className="readout truncate text-[length:--fs-section] transition-colors group-hover:text-primary">{current}</span>
+        <span className="readout truncate text-[length:--fs-section] transition-colors group-hover:text-primary">{participant.name}</span>
         <span className="field-label ml-2">na turze</span>
         <span className="field-label block text-[length:--fs-meta]">
           Runda {combatRound} · {enemyCount} przeciwników na polu
         </span>
       </Link>
-      <Button size="sm" variant="secondary" onClick={nextTurn}>
+      <Button size="sm" variant="secondary" onClick={() => moveTurn(1)}>
         Następna tura <ChevronRight />
       </Button>
     </section>

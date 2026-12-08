@@ -9,7 +9,7 @@ Stopery i minutniki na czas przy stole.
 
 ## Funkcje
 - Dodaj timer albo gotowy: Pochodnia 1 h, Odpoczynek 10 min, Narada graczy 5 min, Na decyzję 1 min.
-- Każdy timer: nazwa, tryb Stoper/Minutnik, start/pauza/stop/reset, usuwanie; po skończeniu minutnika komunikat.
+- Każdy timer: nazwa, tryb Stoper/Minutnik, start, pauza, stop, reset i usuwanie. Komunikat końca minutnika działa na stronach MG, a dźwięk wymaga odblokowania audio przez przeglądarkę.
 
 ## Dane
 - **Zapisuje:** timery (`rpg_timers`)

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { hasOpenModal } from "@/lib/modalFocus";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useNavigate } from "react-router-dom";
 import { Gem, Network, Skull, Users, type LucideIcon } from "lucide-react";
 import { useCommandPalette } from "@/context/CommandPaletteContext";
 import { CARD_KIND_ROUTES } from "@/lib/cardSchema";
-import { plural } from "@/lib/utils";
+import { cn, plural } from "@/lib/utils";
 import type { DrawerEntityType } from "@/context/DrawerContext";
 import { buildSearchIndex, searchIndex, type SearchResultItem } from "@/components/command-palette/searchUtils";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
@@ -62,19 +63,24 @@ function ResultRow({
 }
 
 export function CommandPalette() {
-  const { isOpen, close, recentItems, addToRecent } = useCommandPalette();
+  const { isOpen, close, restoreFocus, recentItems, addToRecent } = useCommandPalette();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState<SearchResultItem[]>([]);
   const [selectedResult, setSelectedResult] = useState<{ type: EntityPreviewType; id: string; title: string } | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) {
-      setQuery("");
-      return;
-    }
+  const previewCloseButton = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    setSelectedResult(null);
+    setQuery("");
     setIndex(buildSearchIndex());
   }, [isOpen]);
+
+  useLayoutEffect(() => {
+    if (isOpen && selectedResult) previewCloseButton.current?.focus({ preventScroll: true });
+  }, [isOpen, selectedResult]);
 
   const groups = useMemo(() => searchIndex(index, query), [index, query]);
   const hasQuery = query.trim().length > 0;
@@ -112,7 +118,6 @@ export function CommandPalette() {
       return;
     }
     setSelectedResult({ type: item.type, id: item.id, title: item.title });
-    close();
   };
 
   if (typeof document === "undefined") {
@@ -120,97 +125,108 @@ export function CommandPalette() {
   }
 
   return (
-    <>
-      <Dialog open={isOpen} onOpenChange={(nextOpen) => !nextOpen && close()}>
-        <DialogPortal>
-          <DialogOverlay className="z-[9998] bg-black/60" />
-          <DialogPrimitive.Content
-            className="fixed left-1/2 top-[15%] z-[9999] w-[min(640px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border bg-background shadow-2xl outline-none duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-4 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-4 data-[state=closed]:zoom-out-95 motion-reduce:transition-none"
-          >
-            <DialogPrimitive.Title className="sr-only">Wyszukiwarka</DialogPrimitive.Title>
-            <Command loop shouldFilter={false} className="w-full">
-              <CommandInput autoFocus value={query} onValueChange={setQuery} placeholder="Szukaj NPC, przedmiotów, wątków, potworów…" />
-              <CommandList className="max-h-[65vh] overflow-y-auto p-2">
-                <CommandEmpty className="hidden" />
-                {!hasQuery ? (
-                  <>
-                    <CommandGroup heading="Ostatnio otwierane">
-                      {recentItems.slice(0, 5).map((item) => (
-                        <CommandItem
-                          key={`${item.type}-${item.id}`}
-                          value={`recent-${item.type}-${item.id}`}
-                          onSelect={() => handleSelectResult({ type: item.type, id: item.id, title: item.name })}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm"
-                        >
-                          <span className="text-muted-foreground">↺</span>
-                          <span className="truncate">{item.name}</span>
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                    <CommandSeparator />
-                    <CommandGroup heading="Szybkie akcje">
-                      {QUICK_ACTIONS.map((action) => (
-                        <CommandItem
-                          key={action.id}
-                          value={`quick-${action.id}`}
-                          onSelect={() => {
-                            navigate(action.route, action.create ? { state: { create: true } } : undefined);
-                            close();
-                          }}
-                          className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm"
-                        >
-                          <action.icon className="h-4 w-4 text-muted-foreground" aria-hidden />
-                          <span>{action.label}</span>
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </>
-                ) : (
-                  groups.map((group) => (
-                    <CommandGroup key={group.key} heading={`${group.label} · ${group.total} ${plural(group.total, "wynik", "wyniki", "wyników")}`}>
-                      {group.items.map((item) => (
-                        <ResultRow
-                          key={`${item.type}-${item.id}`}
-                          item={item}
-                          query={query}
-                          onSelect={() => {
-                            addToRecent({ id: item.id, type: item.type, name: item.title });
-                            handleSelectResult({ type: item.type, id: item.id, title: item.title });
-                          }}
-                        />
-                      ))}
-                      {group.total > 5 ? <div className="px-3 py-1 text-xs text-muted-foreground">i więcej…</div> : null}
-                    </CommandGroup>
-                  ))
-                )}
-                {showEmptyState ? (
-                  <div className="py-10 text-center text-sm text-muted-foreground">
-                    <div className="mb-2 text-2xl">🔍</div>
-                    Nic nie znaleziono dla "{query}".
-                  </div>
-                ) : null}
-              </CommandList>
-            </Command>
-          </DialogPrimitive.Content>
-        </DialogPortal>
-      </Dialog>
-      <CommandResultPreviewModal
-        isOpen={selectedResult !== null}
-        type={selectedResult?.type ?? null}
-        id={selectedResult?.id ?? ""}
-        title={selectedResult?.title ?? ""}
-        onClose={() => setSelectedResult(null)}
-        onOpenFullPage={() => {
-          if (!selectedResult) {
-            return;
-          }
-          const route = getTargetRoute(selectedResult.type, selectedResult.id);
-          if (route) {
-            navigate(route);
-          }
-          setSelectedResult(null);
-        }}
-      />
-    </>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
+      <DialogPortal>
+        <DialogOverlay className="bg-black/60" />
+        <DialogPrimitive.Content
+          className={cn(
+            "motion-dialog fixed left-1/2 z-[110] -translate-x-1/2 overflow-hidden rounded-xl border bg-background shadow-2xl outline-none",
+            selectedResult
+              ? "top-[8%] flex h-[84vh] w-[min(860px,calc(100vw-2rem))] flex-col"
+              : "top-[15%] w-[min(640px,calc(100vw-2rem))]",
+          )}
+          aria-modal="true"
+          {...(!selectedResult && { "aria-describedby": undefined })}
+          ref={(element) => { if (element) element.inert = !isOpen; }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (!hasOpenModal()) restoreFocus();
+            setSelectedResult(null);
+          }}
+        >
+          {selectedResult ? (
+            <CommandResultPreviewModal
+              type={selectedResult.type}
+              id={selectedResult.id}
+              title={selectedResult.title}
+              closeButtonRef={previewCloseButton}
+              onClose={close}
+              onOpenFullPage={() => {
+                const route = getTargetRoute(selectedResult.type, selectedResult.id);
+                if (route) navigate(route);
+                close();
+              }}
+            />
+          ) : (
+            <>
+                <DialogPrimitive.Title className="sr-only">Wyszukiwarka</DialogPrimitive.Title>
+                <Command loop shouldFilter={false} className="w-full">
+                  <CommandInput value={query} onValueChange={setQuery} placeholder="Szukaj NPC, przedmiotów, wątków, potworów…" />
+                  <CommandList className="max-h-[65vh] overflow-y-auto p-2">
+                    <CommandEmpty className="hidden" />
+                    {!hasQuery ? (
+                      <>
+                        <CommandGroup heading="Ostatnio otwierane">
+                          {recentItems.slice(0, 5).map((item) => (
+                            <CommandItem
+                              key={`${item.type}-${item.id}`}
+                              value={`recent-${item.type}-${item.id}`}
+                              onSelect={() => handleSelectResult({ type: item.type, id: item.id, title: item.name })}
+                              className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm"
+                            >
+                              <span className="text-muted-foreground">↺</span>
+                              <span className="truncate">{item.name}</span>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                        <CommandSeparator />
+                        <CommandGroup heading="Szybkie akcje">
+                          {QUICK_ACTIONS.map((action) => (
+                            <CommandItem
+                              key={action.id}
+                              value={`quick-${action.id}`}
+                              onSelect={() => {
+                                navigate(action.route, action.create ? { state: { create: true } } : undefined);
+                                close();
+                              }}
+                              className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm"
+                            >
+                              <action.icon className="h-4 w-4 text-muted-foreground" aria-hidden />
+                              <span>{action.label}</span>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </>
+                    ) : (
+                      groups.map((group) => (
+                        <CommandGroup key={group.key} heading={`${group.label} · ${group.total} ${plural(group.total, "wynik", "wyniki", "wyników")}`}>
+                          {group.items.map((item) => (
+                            <ResultRow
+                              key={`${item.type}-${item.id}`}
+                              item={item}
+                              query={query}
+                              onSelect={() => {
+                                addToRecent({ id: item.id, type: item.type, name: item.title });
+                                handleSelectResult({ type: item.type, id: item.id, title: item.title });
+                              }}
+                            />
+                          ))}
+                          {group.total > 5 ? <div className="px-3 py-1 text-xs text-muted-foreground">i więcej…</div> : null}
+                        </CommandGroup>
+                      ))
+                    )}
+                    {showEmptyState ? (
+                      <div className="py-10 text-center text-sm text-muted-foreground">
+                        <div className="mb-2 text-2xl">🔍</div>
+                        Nic nie znaleziono dla "{query}".
+                      </div>
+                    ) : null}
+                  </CommandList>
+                </Command>
+            </>
+          )}
+        </DialogPrimitive.Content>
+      </DialogPortal>
+    </Dialog>
   );
 }

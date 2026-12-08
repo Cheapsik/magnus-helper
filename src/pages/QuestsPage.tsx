@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "@/hooks/useReducedMotion";
 import { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, type CSSProperties } from "react";
 import {
   Plus,
@@ -9,6 +10,7 @@ import {
   ChevronDown,
   ChevronUp,
   Settings2,
+  ScrollText,
 } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,7 +31,7 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { EmojiPickerButton } from "@/components/emoji/EmojiPickerButton";
+import { Mark, MarkPicker } from "@/components/marks/Mark";
 import { toast } from "sonner";
 import { CardQuickPreview } from "@/components/card/CardQuickPreview";
 import { CARD_KIND_ROUTES, cardSubtitle, cardTitle } from "@/lib/cardSchema";
@@ -82,19 +84,19 @@ interface QuestsLayoutConfig {
 
 const DEFAULT_QUEST_LAYOUT: QuestsLayoutConfig = {
   types: [
-    { id: "walka", emoji: "🗡️", label: "Walka", accent: "#e5484d" },
-    { id: "intryga", emoji: "🕵️", label: "Intryga", accent: "#a855c7" },
-    { id: "eksploracja", emoji: "🌍", label: "Eksploracja", accent: "#22c55e" },
-    { id: "spoleczny", emoji: "👥", label: "Społeczny", accent: "#eab308" },
-    { id: "zagrozenie", emoji: "💀", label: "Zagrożenie", accent: "#ea580c" },
-    { id: "ekonomiczny", emoji: "💰", label: "Ekonomiczny", accent: "#f59e0b" },
-    { id: "tajemnica", emoji: "❓", label: "Tajemnica", accent: "#3b82f6" },
-    { id: "inne", emoji: "📜", label: "Inne", accent: "#9ca3af" },
+    { id: "walka", emoji: "sword", label: "Walka", accent: "#e5484d" },
+    { id: "intryga", emoji: "mask", label: "Intryga", accent: "#a855c7" },
+    { id: "eksploracja", emoji: "compass", label: "Eksploracja", accent: "#22c55e" },
+    { id: "spoleczny", emoji: "users", label: "Społeczny", accent: "#eab308" },
+    { id: "zagrozenie", emoji: "skull", label: "Zagrożenie", accent: "#ea580c" },
+    { id: "ekonomiczny", emoji: "coins", label: "Ekonomiczny", accent: "#f59e0b" },
+    { id: "tajemnica", emoji: "question", label: "Tajemnica", accent: "#3b82f6" },
+    { id: "inne", emoji: "scroll", label: "Inne", accent: "#9ca3af" },
   ],
   columns: [
-    { id: "aktywne", label: "Aktywne", emoji: "⚡", color: "#ca8a04" },
-    { id: "uspione", label: "Uśpione", emoji: "💤", color: "#2563eb" },
-    { id: "zamkniete", label: "Zamknięte", emoji: "📁", color: "#6b7280" },
+    { id: "aktywne", label: "Aktywne", emoji: "flame", color: "#ca8a04" },
+    { id: "uspione", label: "Uśpione", emoji: "moon", color: "#2563eb" },
+    { id: "zamkniete", label: "Zamknięte", emoji: "archive", color: "#6b7280" },
   ],
 };
 
@@ -198,7 +200,7 @@ const defaultColById = Object.fromEntries(DEFAULT_QUEST_LAYOUT.columns.map((c) =
 >;
 
 const LEGACY_COL_FALLBACK: Record<string, Pick<QuestColumnConfig, "label" | "color" | "emoji">> = {
-  gorace: { label: "Gorące", emoji: "🔥", color: "#ef4444" },
+  gorace: { label: "Gorące", emoji: "flame", color: "#ef4444" },
 };
 
 function isLikelyHexColor(s: string): boolean {
@@ -223,7 +225,7 @@ function normalizeQuestsLayout(raw: QuestsLayoutConfig): QuestsLayoutConfig {
     return {
       id: String(t.id || "typ").slice(0, 64),
       label,
-      emoji: t.emoji || def?.emoji || "📌",
+      emoji: t.emoji || def?.emoji || "pin",
       accent,
     };
   });
@@ -240,7 +242,7 @@ function normalizeQuestsLayout(raw: QuestsLayoutConfig): QuestsLayoutConfig {
     const rawEmoji = typeof (c as QuestColumnConfig).emoji === "string" ? (c as QuestColumnConfig).emoji : "";
     const defEmoji = def && "emoji" in def ? (def as QuestColumnConfig).emoji : undefined;
     const emoji =
-      rawEmoji.trim() !== "" ? rawEmoji.trim().slice(0, 8) : (defEmoji && String(defEmoji).trim()) || "📌";
+      rawEmoji.trim() !== "" ? rawEmoji.trim().slice(0, 8) : (defEmoji && String(defEmoji).trim()) || "pin";
     return {
       id: String(c.id || "kol").slice(0, 64),
       label,
@@ -439,8 +441,8 @@ function QuestCard({
           ) : (
             <>
               <div className="flex items-center gap-2 pr-10">
-                <span className="flex size-8 shrink-0 items-center justify-center text-lg leading-none" aria-hidden>
-                  {type?.emoji ?? "❔"}
+                <span className="flex size-8 shrink-0 items-center justify-center text-lg text-highlight" aria-hidden>
+                  <Mark value={type?.emoji ?? "question"} />
                 </span>
                 <div className="min-w-0 flex-1">
                   {editTitle ? (
@@ -658,7 +660,7 @@ function QuestCard({
                         setShowQuestPicker(false);
                       }}
                     >
-                      {(typeMap[q.type]?.emoji ?? "📌") + " "}
+                      <Mark value={typeMap[q.type]?.emoji ?? "pin"} className="text-muted-foreground" />
                       {q.title}
                     </DropdownMenuItem>
                   ))}
@@ -921,7 +923,7 @@ export default function QuestsPage() {
   const jumpTo = useCallback((id: string) => {
     const el = document.getElementById(`quest-${id}`);
     if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
       setHighlightId(id);
       if (highlightTimeout.current) window.clearTimeout(highlightTimeout.current);
       highlightTimeout.current = window.setTimeout(() => setHighlightId(null), 2000);
@@ -1012,7 +1014,7 @@ export default function QuestsPage() {
     const id = uniqueSlug("nowy-typ", existing);
     setConfigDraft({
       ...configDraft,
-      types: [...configDraft.types, { id, label: "Nowy typ", emoji: "📌", accent: "#64748b" }],
+      types: [...configDraft.types, { id, label: "Nowy typ", emoji: "pin", accent: "#64748b" }],
     });
   };
 
@@ -1022,7 +1024,7 @@ export default function QuestsPage() {
     const id = uniqueSlug("kolumna", existing);
     setConfigDraft({
       ...configDraft,
-      columns: [...configDraft.columns, { id, label: "Nowa kolumna", emoji: "📌", color: "#6366f1" }],
+      columns: [...configDraft.columns, { id, label: "Nowa kolumna", emoji: "pin", color: "#6366f1" }],
     });
   };
 
@@ -1084,7 +1086,7 @@ export default function QuestsPage() {
           onClick={() => setCollapsedCols((p) => ({ ...p, [col.id]: !p[col.id] }))}
         >
           <span className="flex items-center gap-2 text-sm font-semibold">
-            <span className="text-lg leading-none" aria-hidden>{col.emoji || "📌"}</span>
+            <Mark value={col.emoji || "pin"} className="text-lg" />
             <span>{col.label}</span>
             <span className="font-normal opacity-80">· {quests.length}</span>
           </span>
@@ -1187,7 +1189,7 @@ export default function QuestsPage() {
       {totalQuests === 0 && (
         <Card>
           <CardContent className="p-8 text-center">
-            <div className="mb-2 text-3xl">📋</div>
+            <ScrollText className="mx-auto mb-2 h-8 w-8 text-muted-foreground" strokeWidth={1.5} aria-hidden />
             <p className="text-sm text-muted-foreground">
               Tablica wątków jest pusta.
               <br />
@@ -1234,7 +1236,7 @@ export default function QuestsPage() {
           <DragOverlay dropAnimation={dropAnimation()}>
             {activeQuest && (
               <div className="surface-elevated flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold shadow-lg">
-                <span aria-hidden>{typeMap[activeQuest.type]?.emoji ?? "❔"}</span>
+                <Mark value={typeMap[activeQuest.type]?.emoji ?? "question"} className="text-highlight" />
                 <span className="truncate">{activeQuest.title}</span>
               </div>
             )}
@@ -1266,8 +1268,9 @@ export default function QuestsPage() {
                 <div className="space-y-2">
                   {configDraft.types.map((t) => (
                     <div key={t.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border/60 bg-card/50 p-2.5">
-                      <EmojiPickerButton
-                        emoji={t.emoji}
+                      <MarkPicker
+                        label={`Znak typu ${t.label}`}
+                        value={t.emoji}
                         onPick={(e) =>
                           setConfigDraft((d) =>
                             d
@@ -1337,8 +1340,9 @@ export default function QuestsPage() {
                 <div className="space-y-2">
                   {configDraft.columns.map((c) => (
                     <div key={c.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border/60 bg-card/50 p-2.5">
-                      <EmojiPickerButton
-                        emoji={c.emoji}
+                      <MarkPicker
+                        label={`Znak kolumny ${c.label}`}
+                        value={c.emoji}
                         onPick={(e) =>
                           setConfigDraft((d) =>
                             d
@@ -1435,7 +1439,7 @@ export default function QuestsPage() {
                       draftType === t.id ? "control-chosen" : "control-outline text-muted-foreground",
                     )}
                   >
-                    <span className="text-lg leading-none">{t.emoji}</span>
+                    <Mark value={t.emoji} className="text-xl" />
                     <span>{t.label}</span>
                   </button>
                 ))}
@@ -1465,10 +1469,7 @@ export default function QuestsPage() {
                       draftCol === c.id ? "control-chosen" : "control-outline text-muted-foreground",
                     )}
                   >
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/30"
-                      style={{ backgroundColor: c.color }}
-                    />
+                    <Mark value={c.emoji} className="text-sm" />
                     {c.label}
                   </button>
                 ))}

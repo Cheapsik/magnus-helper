@@ -113,7 +113,7 @@ function SegmentEditor({
 
       <div
         className={cn(
-          "overflow-hidden transition-all duration-200",
+          "overflow-hidden transition-all duration-standard",
           open ? "max-h-[2000px] opacity-100" : "max-h-0 opacity-0"
         )}
       >
@@ -281,7 +281,7 @@ function TemplateEditor({
               Ostatnie wyniki ({template.history.length})
             </button>
             <div className={cn(
-              "overflow-hidden transition-all duration-200",
+              "overflow-hidden transition-all duration-standard",
               showHistory ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
             )}>
               <div className="space-y-1 pt-1">

@@ -19,6 +19,7 @@ export interface Dice3DVisualConfig {
   themeMaterial: Dice3DThemeMaterial;
   sounds: boolean;
   shadows: boolean;
+  presentOutsideDicePage?: boolean;
 }
 
 export const DEFAULT_DICE_3D_VISUAL: Dice3DVisualConfig = {
@@ -64,6 +65,7 @@ export function normalizeDice3DVisual(raw: unknown): Dice3DVisualConfig {
   }
   if (isMaterial(o.themeMaterial)) base.themeMaterial = o.themeMaterial;
   if (typeof o.sounds === "boolean") base.sounds = o.sounds;
+  if (o.presentOutsideDicePage === true) base.presentOutsideDicePage = true;
   if (typeof o.shadows === "boolean") base.shadows = o.shadows;
   return base;
 }

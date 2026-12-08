@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { DrawerEntityType } from "@/context/DrawerContext";
+import { focusedElement, restoreFocus as returnFocus } from "@/lib/modalFocus";
 import { readJson, writeJson } from "@/lib/storage";
 
 const RECENT_ITEMS_KEY = "rpg_recent_items";
@@ -14,7 +15,8 @@ export interface RecentItem {
 
 interface CommandPaletteContextValue {
   isOpen: boolean;
-  open: () => void;
+  open: (trigger?: HTMLElement) => void;
+  restoreFocus: () => void;
   close: () => void;
   recentItems: RecentItem[];
   addToRecent: (item: Omit<RecentItem, "updatedAt">) => void;
@@ -44,7 +46,15 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
     setRecentItems(readRecentItems());
   }, []);
 
-  const open = useCallback(() => setIsOpen(true), []);
+  const opener = useRef<HTMLElement | null>(null);
+  const open = useCallback((trigger?: HTMLElement) => {
+    opener.current = trigger ?? focusedElement();
+    setIsOpen(true);
+  }, []);
+  const restoreFocus = useCallback(() => {
+    returnFocus(opener.current);
+    opener.current = null;
+  }, []);
   const close = useCallback(() => setIsOpen(false), []);
 
   const addToRecent = useCallback((item: Omit<RecentItem, "updatedAt">) => {
@@ -64,10 +74,11 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
       isOpen,
       open,
       close,
+      restoreFocus,
       recentItems,
       addToRecent,
     }),
-    [addToRecent, close, isOpen, open, recentItems],
+    [addToRecent, close, isOpen, open, recentItems, restoreFocus],
   );
 
   return <CommandPaletteContext.Provider value={value}>{children}</CommandPaletteContext.Provider>;

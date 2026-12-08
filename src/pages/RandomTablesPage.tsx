@@ -7,6 +7,7 @@ import { AlertTriangle, Dices, Pencil, Plus, Trash2, Upload } from "lucide-react
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useArrivals } from "@/hooks/useArrivals";
 import { isDiceNotation } from "@/lib/diceNotation";
 import { entryLabel, parseTableText, randomTablesFileSchema, rollTable, tableDice, type EntryMeta, type RandomTable, type TableRoll } from "@/lib/randomTables";
 import { mergeById, readJsonFile } from "@/lib/jsonImport";
@@ -29,6 +30,8 @@ export default function RandomTablesPage() {
   const selected = tables.find((t) => t.id === selectedId) ?? tables[0] ?? null;
   const parsed = selected ? parseTableText(selected.text) : null;
   const lastRoll = selected ? history.find((h) => h.tableName === selected.name) : undefined;
+  // Only a roll made here comes in; the stored history and switching tables do not.
+  const arrivals = useArrivals(history.map((h) => h.id));
 
   const folders = [...new Set(tables.map((t) => t.folder.trim()))].sort((a, b) => a.localeCompare(b, "pl"));
 
@@ -142,7 +145,7 @@ export default function RandomTablesPage() {
                   <Pencil /> Edytuj
                 </Button>
               </div>
-              {lastRoll && <RollView roll={lastRoll} highlight />}
+              {lastRoll && <RollView key={lastRoll.id} roll={lastRoll} highlight arrived={arrivals.has(lastRoll.id)} />}
               {editing && (
                 <div className="space-y-3 border-t border-border pt-3">
                   <div className="grid gap-2 sm:grid-cols-[1fr_160px_120px]">
@@ -235,9 +238,11 @@ export default function RandomTablesPage() {
   );
 }
 
-function RollView({ roll, highlight }: { roll: TableRoll; highlight?: boolean }) {
+function RollView({ roll, highlight, arrived = false }: { roll: TableRoll; highlight?: boolean; arrived?: boolean }) {
+  // Held from the first render: the storage echo re-renders at once and would cut the entrance short.
+  const [entered] = useState(arrived);
   return (
-    <div className={cn("rounded-md border border-border px-3 py-2", highlight && "bg-muted/50")}>
+    <div className={cn("rounded-md border border-border px-3 py-2", highlight && "bg-muted/50", entered && "motion-reveal")}>
       <div className="flex items-baseline gap-2">
         <span className={cn("font-bold tabular-nums", highlight ? "text-2xl text-primary" : "text-sm")}>{roll.roll}</span>
         <span className={cn(highlight ? "text-base" : "text-sm")}>{roll.text}</span>

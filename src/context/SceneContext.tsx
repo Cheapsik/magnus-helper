@@ -39,7 +39,7 @@ const now = () => new Date().toISOString();
 
 export function SceneProvider({ children }: { children: ReactNode }) {
   const [scenes, setScenes] = useLocalStorage<Scene[]>("magnus_scenes", []);
-  const ambient = useAmbient();
+  const { setSceneAmbient } = useAmbient();
 
   const activeScene = useMemo(() => scenes.find((s) => s.isActive) ?? null, [scenes]);
 
@@ -56,45 +56,43 @@ export function SceneProvider({ children }: { children: ReactNode }) {
   }, [setScenes]);
 
   const updateScene = useCallback((id: string, patch: Partial<Scene>) => {
-    setScenes((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch, updatedAt: now() } : s)));
-  }, [setScenes]);
+    let updated: Scene | undefined;
+    setScenes((prev) => prev.map((scene) => {
+      if (scene.id !== id) return scene;
+      updated = { ...scene, ...patch, updatedAt: now() };
+      return updated;
+    }));
+    if (updated?.isActive && (patch.ambientLayers || patch.ambientVolumes || patch.autoStartAmbient !== undefined)) {
+      setSceneAmbient(updated.autoStartAmbient === false ? [] : updated.ambientLayers, updated.ambientVolumes);
+    }
+  }, [setSceneAmbient, setScenes]);
 
   const deleteScene = useCallback((id: string) => {
-    setScenes((prev) => prev.filter((s) => s.id !== id));
-  }, [setScenes]);
+    let wasActive = false;
+    setScenes((prev) => prev.filter((scene) => {
+      if (scene.id !== id) return true;
+      wasActive = scene.isActive;
+      return false;
+    }));
+    if (wasActive) setSceneAmbient([]);
+  }, [setSceneAmbient, setScenes]);
 
   const activateScene = useCallback((id: string) => {
-    const scene = scenes.find((s) => s.id === id);
-    if (!scene) return;
-    setScenes((prev) => prev.map((s) => ({ ...s, isActive: s.id === id })));
-    if (scene.autoStartAmbient !== false && scene.ambientLayers.length > 0) {
-      ambient.stopAll();
-      setTimeout(() => {
-        scene.ambientLayers.forEach((trackId) => {
-          const sound = ambient.config.sounds.find((s) => s.id === trackId);
-          if (!sound) return;
-          const vol = scene.ambientVolumes?.[trackId];
-          if (typeof vol === "number") ambient.changeVolume(trackId, vol);
-          if (!ambient.playing[trackId]) ambient.toggleSound(sound);
-        });
-      }, 900);
-    }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scenes, setScenes, ambient.config.sounds, ambient.playing]);
+    // The setter reads the current storage snapshot even for multiple commands in one render.
+    let activated: Scene | undefined;
+    setScenes((prev) => {
+      const next = prev.find((scene) => scene.id === id);
+      if (!next || next.isActive) return prev;
+      activated = next;
+      return prev.map((scene) => ({ ...scene, isActive: scene.id === id }));
+    });
+    if (activated) setSceneAmbient(activated.autoStartAmbient === false ? [] : activated.ambientLayers, activated.ambientVolumes);
+  }, [setSceneAmbient, setScenes]);
 
   const deactivateScene = useCallback(() => {
-    const active = scenes.find((s) => s.isActive);
-    if (!active) return;
-    setScenes((prev) => prev.map((s) => ({ ...s, isActive: false })));
-    if (active.ambientLayers.length > 0) {
-      active.ambientLayers.forEach((trackId) => {
-        if (ambient.playing[trackId] || ambient.paused[trackId]) {
-          ambient.stopSoundWithFade(trackId);
-        }
-      });
-    }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scenes, setScenes]);
+    setScenes((prev) => prev.map((s) => s.isActive ? { ...s, isActive: false } : s));
+    setSceneAmbient([]);
+  }, [setSceneAmbient, setScenes]);
 
   return (
     <SceneContext.Provider value={{ scenes, activeScene, createScene, updateScene, deleteScene, activateScene, deactivateScene }}>

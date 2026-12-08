@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Copy, Crop, Eye, EyeOff, ImagePlus, Loader2, Pencil, Plus, Presentation, RefreshCw, Share2, Trash2, UserMinus } from "lucide-react";
+import { Entrance } from "@/components/motion/Entrance";
 import { toast } from "sonner";
 import { useCampaigns } from "@/context/CampaignContext";
 import { useAuth } from "@/context/AuthContext";
@@ -14,6 +15,7 @@ import {
   getSharedCampaign,
   hideMaterial,
   imageUrls,
+  keepSignedUrls,
   inviteUrl,
   listMaterials,
   listMembers,
@@ -108,13 +110,19 @@ function SharedCampaignView({ campaignId }: { campaignId: string }) {
   const [editing, setEditing] = useState<Partial<Material> | null>(null);
   const [sharing, setSharing] = useState<Material | null>(null);
   const [viewing, setViewing] = useState<Material | null>(null);
+  // False until the first list has rendered, so only statuses changed later (after the server confirmed) flash.
+  const [listed, setListed] = useState(false);
+  useEffect(() => {
+    if (materials.length > 0) setListed(true);
+  }, [materials]);
 
   const reload = useCallback(async () => {
     try {
       const [m, list] = await Promise.all([listMembers(campaignId), listMaterials(campaignId)]);
       setMembers(m);
       setMaterials(list);
-      setUrls(await imageUrls(list.map((x) => x.image_path).filter((p): p is string => Boolean(p))));
+      const fresh = await imageUrls(list.map((x) => x.image_path).filter((p): p is string => Boolean(p)));
+      setUrls((previous) => keepSignedUrls(previous, fresh));
     } catch (e) {
       fail(e);
     }
@@ -177,7 +185,9 @@ function SharedCampaignView({ campaignId }: { campaignId: string }) {
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
-                  <p className="text-xs text-muted-foreground">{audienceText(m)}</p>
+                  <Entrance as="p" key={audienceText(m)} enabled={listed} motion="motion-flash" className="text-xs text-muted-foreground">
+                    {audienceText(m)}
+                  </Entrance>
                   <div className="flex gap-1.5">
                     <Button size="sm" variant="outline" className="flex-1 gap-1.5" onClick={() => setSharing(m)}>
                       <Share2 className="h-3.5 w-3.5" /> Udostępnij…

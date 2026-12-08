@@ -9,7 +9,7 @@ Biblioteka dźwięków tła i efektów.
 
 ## Funkcje
 - Dźwięki w kategoriach; dodawanie własnego pliku (mp3, ogg, wav, m4a) albo linku YouTube / URL.
-- Odtwarzanie dotknięciem, pętla, głośność każdego dźwięku i główna.
+- Odtwarzanie dotknięciem, pętla, głośność każdego dźwięku i główna. Ręczne odtwarzanie pozostaje aktywne przy zmianie sceny.
 - Kategorie: dodawanie, usuwanie (dźwięki trafiają do „Bez kategorii”).
 
 ## Dane
@@ -23,4 +23,4 @@ Biblioteka dźwięków tła i efektów.
 - [[Scena]]: aktywacja sceny włącza jej warstwy i wycisza resztę
 
 ## Uwagi
-- Pliki dźwiękowe są tylko w tej przeglądarce; na innym urządzeniu widać „Plik niedostępny na tym urządzeniu”.
+- Pliki dźwiękowe są przechowywane lokalnie i mogą się synchronizować z kampanią. Bez dostępnej kopii pojawia się informacja o niedostępnym pliku.

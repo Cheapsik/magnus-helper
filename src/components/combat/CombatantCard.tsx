@@ -23,8 +23,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { CombatantFormFields } from "@/components/combat/CombatantFormFields";
+import { useArrivals } from "@/hooks/useArrivals";
 import { cn } from "@/lib/utils";
+
+/** The net change the GM just made to the main resource; `seq` restarts the readout on every change. */
+export type ResourceDelta = { value: number; seq: number };
 
 interface CombatantCardProps {
   combatant: Combatant;
@@ -45,6 +50,7 @@ interface CombatantCardProps {
   onToggleStatus: (status: string) => void;
   /** The campaign's conditions (CONTEXT.md: "Stan"). */
   conditionNames: string[];
+  resourceDelta?: ResourceDelta;
 }
 
 export function CombatantCard({
@@ -65,8 +71,10 @@ export function CombatantCard({
   onAdjustHp,
   onToggleStatus,
   conditionNames,
+  resourceDelta,
 }: CombatantCardProps) {
   const d = isEditing && editDraft ? editDraft : c;
+  const arrivedStatuses = useArrivals(c.statuses);
   const hpPercent = c.resource.max > 0 ? (c.resource.current / c.resource.max) * 100 : 0;
 
   return (
@@ -74,7 +82,7 @@ export function CombatantCard({
       aria-current={isActive ? "step" : undefined}
       data-active-combatant={isActive || undefined}
       className={cn(
-        "overflow-hidden transition-colors",
+        "overflow-hidden transition-colors duration-medium ease-standard",
         isActive && "live-marker border-destructive/40 bg-destructive/[0.04]",
         isDead && "opacity-40",
       )}
@@ -94,16 +102,28 @@ export function CombatantCard({
             </div>
           </div>
         ) : (
-          <>
-            <button type="button" onClick={onToggleExpand} className="w-full text-left px-3 pb-1.5 pt-2">
+          <Collapsible open={isExpanded} onOpenChange={onToggleExpand}>
+            <CollapsibleTrigger className="w-full text-left px-3 pb-1.5 pt-2">
               <div className="flex items-center gap-2">
-                <span
-                  className={cn(
-                    "min-w-0 flex-1 truncate text-[length:--fs-section] font-semibold leading-tight",
-                    c.isEnemy ? "text-destructive" : "text-foreground",
+                <span className="relative min-w-0 flex-1">
+                  <span
+                    className={cn(
+                      "block truncate text-[length:--fs-section] font-semibold leading-tight",
+                      c.isEnemy ? "text-destructive" : "text-foreground",
+                    )}
+                  >
+                    {c.name}
+                  </span>
+                  {/* Over the right end of the name cell, so the readout never pushes the numbers. Spoken by announce(). */}
+                  {resourceDelta && (
+                    <span
+                      key={resourceDelta.seq}
+                      aria-hidden
+                      className="motion-delta pointer-events-none absolute inset-y-0 right-0 flex items-center pl-2 text-[length:--fs-meta] font-semibold tabular-nums text-highlight"
+                    >
+                      {resourceDelta.value > 0 ? `+${resourceDelta.value}` : `−${-resourceDelta.value}`}
+                    </span>
                   )}
-                >
-                  {c.name}
                 </span>
 
                 <span className="text-[length:--fs-meta] text-muted-foreground tabular-nums">
@@ -125,9 +145,9 @@ export function CombatantCard({
 
                 {isExpanded ? <ChevronUp className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
               </div>
-            </button>
+            </CollapsibleTrigger>
 
-            {isExpanded && (
+            <CollapsibleContent>
               <div className="space-y-2 border-t border-border/50 px-3 pb-3 pt-2">
                 <div className="flex items-center justify-end gap-1.5">
                   <Button size="sm" variant="default" className="shrink-0" onClick={onAction}>
@@ -170,14 +190,14 @@ export function CombatantCard({
                 </div>
 
                 <div className="flex max-w-lg items-center gap-2">
-                  <Button type="button" size="icon" variant="secondary" className="shrink-0" onClick={() => onAdjustHp(-1)}>
+                  <Button type="button" size="icon" variant="secondary" className="shrink-0" onClick={() => onAdjustHp(-1)} aria-label={`${c.name}: odejmij 1`}>
                     <Minus className="h-4 w-4" />
                   </Button>
                   <div className="min-w-0 flex-1">
                     <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                       <div
                         className={cn(
-                          "h-full rounded-full transition-all duration-300",
+                          "h-full rounded-full transition-[width,background-color] duration-slow ease-standard",
                           hpPercent > 50 ? "bg-success" : hpPercent > 25 ? "bg-primary" : "bg-destructive",
                         )}
                         style={{ width: `${hpPercent}%` }}
@@ -188,7 +208,7 @@ export function CombatantCard({
                     {c.resourceLabel && <span className="text-2xs font-normal text-muted-foreground">{c.resourceLabel}</span>}
                     {c.resource.current}/{c.resource.max}
                   </span>
-                  <Button type="button" size="icon" variant="secondary" className="shrink-0" onClick={() => onAdjustHp(1)}>
+                  <Button type="button" size="icon" variant="secondary" className="shrink-0" onClick={() => onAdjustHp(1)} aria-label={`${c.name}: dodaj 1`}>
                     <Plus className="h-4 w-4" />
                   </Button>
                 </div>
@@ -201,7 +221,7 @@ export function CombatantCard({
                       <Badge
                         key={s}
                         variant="destructive"
-                        className="h-5 cursor-pointer gap-0.5 px-1.5 py-0 text-2xs"
+                        className={cn("h-5 cursor-pointer gap-0.5 px-1.5 py-0 text-2xs", arrivedStatuses.has(s) && "motion-reveal")}
                         onClick={() => onToggleStatus(s)}
                       >
                         {s} ×
@@ -241,8 +261,8 @@ export function CombatantCard({
                   </div>
                 )}
               </div>
-            )}
-          </>
+            </CollapsibleContent>
+          </Collapsible>
         )}
       </CardContent>
     </Card>

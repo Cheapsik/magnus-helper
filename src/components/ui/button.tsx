@@ -38,12 +38,44 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean;
+  loading?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
-    return <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
+  ({ className, variant, size, asChild = false, loading = false, disabled, ...props }, ref) => {
+    const classes = cn(buttonVariants({ variant, size, className }), loading && "button-loading");
+    if (asChild) {
+      return (
+        <Slot
+          {...{ ...props, disabled }}
+          className={classes}
+          ref={ref}
+          {...(loading && {
+            "aria-busy": true,
+            "aria-disabled": true,
+            tabIndex: -1,
+            onClickCapture: (event: React.MouseEvent) => {
+              event.preventDefault();
+              event.stopPropagation();
+            },
+            onKeyDownCapture: (event: React.KeyboardEvent) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              event.stopPropagation();
+            },
+          })}
+        />
+      );
+    }
+    return (
+      <button
+        {...props}
+        className={classes}
+        ref={ref}
+        disabled={disabled || loading}
+        aria-busy={loading || props["aria-busy"]}
+      />
+    );
   },
 );
 Button.displayName = "Button";

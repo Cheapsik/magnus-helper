@@ -11,7 +11,7 @@ export interface CombatFight {
   name: string;
   combatants: Combatant[];
   combatRound: number;
-  combatTurn: number;
+  activeCombatantId: string | null;
   conditions: ActiveCondition[];
   status: CombatFightStatus;
 }
@@ -86,13 +86,16 @@ function normalizeFight(raw: unknown, index: number): CombatFight | null {
   const f = raw as Record<string, unknown>;
   const id = typeof f.id === "string" ? f.id : crypto.randomUUID();
   const combatants = normalizeCombatantList(f.combatants);
+  const initiativeOrder = sortCombatants(combatants);
+  const legacyTurn = Math.max(0, Math.trunc(Number(f.combatTurn) || 0));
+  const savedId = combatants.find((c) => c.id === f.activeCombatantId)?.id;
   const status: CombatFightStatus = f.status === "finished" ? "finished" : "active";
   return {
     id,
     name: typeof f.name === "string" && f.name.trim() ? f.name.trim() : `Walka ${index + 1}`,
     combatants,
     combatRound: Math.max(1, Number(f.combatRound) || 1),
-    combatTurn: Math.max(0, Number(f.combatTurn) || 0),
+    activeCombatantId: savedId ?? initiativeOrder[legacyTurn]?.id ?? initiativeOrder[0]?.id ?? null,
     conditions: normalizeConditions(f.conditions),
     status,
   };
@@ -155,7 +158,7 @@ export function createDefaultSessions(
         name,
         combatants,
         combatRound: 1,
-        combatTurn: 0,
+        activeCombatantId: sortCombatants(combatants)[0]?.id ?? null,
         conditions: [],
         status: "active",
       },
@@ -222,7 +225,7 @@ export function createEmptyFight(state: CombatSessionsState, preset?: CombatPres
     name: nextDefaultFightName(state.fights),
     combatants,
     combatRound: 1,
-    combatTurn: 0,
+    activeCombatantId: sortCombatants(combatants)[0]?.id ?? null,
     conditions: [],
     status: "active",
   };
@@ -293,4 +296,63 @@ export function upsertPreset(
 
 export function deletePreset(state: CombatSessionsState, presetId: string): CombatSessionsState {
   return { ...state, presets: state.presets.filter((p) => p.id !== presetId) };
+}
+
+export function sortCombatants(combatants: Combatant[]): Combatant[] {
+  return [...combatants].sort((a, b) => b.initiative - a.initiative);
+}
+
+export function getCombatTurn(fight: CombatFight) {
+  const order = sortCombatants(fight.combatants);
+  const turn = fight.status === "finished" ? -1 : order.findIndex((c) => c.id === fight.activeCombatantId);
+  return { order, turn, participant: order[turn] ?? null };
+}
+
+export function replaceFightCombatants(fight: CombatFight, combatants: Combatant[]): CombatFight {
+  if (combatants.some((c) => c.id === fight.activeCombatantId)) {
+    return { ...fight, combatants };
+  }
+
+  const remainingIds = new Set(combatants.map((c) => c.id));
+  const previousOrder = sortCombatants(fight.combatants);
+  const previousTurn = previousOrder.findIndex((c) => c.id === fight.activeCombatantId);
+  const successor = previousTurn < 0 ? undefined
+    : [...previousOrder.slice(previousTurn + 1), ...previousOrder.slice(0, previousTurn)]
+      .find((c) => remainingIds.has(c.id));
+
+  return { ...fight, combatants, activeCombatantId: successor?.id ?? sortCombatants(combatants)[0]?.id ?? null };
+}
+
+/** Turn advance as in the combat tracker: last participant wraps to the next round. */
+export function advanceTurn(turn: number, round: number, count: number): { turn: number; round: number } {
+  if (count === 0) return { turn, round };
+  return turn >= count - 1 ? { turn: 0, round: round + 1 } : { turn: turn + 1, round };
+}
+
+export function moveCombatTurn(fight: CombatFight, direction: 1 | -1): CombatFight {
+  const { order, turn } = getCombatTurn(fight);
+  if (turn < 0 || (direction === -1 && turn === 0 && fight.combatRound === 1)) return fight;
+
+  const next = direction === 1
+    ? advanceTurn(turn, fight.combatRound, order.length)
+    : turn > 0
+      ? { turn: turn - 1, round: fight.combatRound }
+      : { turn: order.length - 1, round: fight.combatRound - 1 };
+  return { ...fight, activeCombatantId: order[next.turn].id, combatRound: next.round };
+}
+
+export function resetCombatTurn(fight: CombatFight): CombatFight {
+  return { ...fight, activeCombatantId: sortCombatants(fight.combatants)[0]?.id ?? null, combatRound: 1 };
+}
+
+
+/** Older clients still read the displayed queue index. The ID remains authoritative. */
+export function withLegacyCombatTurns(state: CombatSessionsState) {
+  return {
+    ...state,
+    fights: state.fights.map((fight) => ({
+      ...fight,
+      combatTurn: Math.max(0, sortCombatants(fight.combatants).findIndex((c) => c.id === fight.activeCombatantId)),
+    })),
+  };
 }

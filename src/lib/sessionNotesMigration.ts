@@ -30,7 +30,8 @@ function readRawNotesFromStorage(): unknown[] {
       if (Array.isArray(n)) return n;
     }
   } catch {
-      }
+    // Unreadable notes count as none here; the stored value itself is left untouched.
+  }
   return [];
 }
 
@@ -170,7 +171,8 @@ export function reviveNoteSessionCatalog(parsed: unknown): NoteSessionCatalog {
           );
           markKeyDirty(getStorageKey("rpg_notes_session_catalog"));
         } catch {
-                  }
+          // The catalog is derived from the notes on every read, so an unsaved one is rebuilt next time.
+        }
       }
       return { sessions, activeSessionId };
     }
@@ -196,7 +198,8 @@ export function reviveNoteSessionCatalog(parsed: unknown): NoteSessionCatalog {
       if (typeof n === "number" && Number.isFinite(n) && n >= 1) oldActiveNum = Math.floor(n);
     }
   } catch {
-      }
+    // An unreadable legacy number falls back to session 1.
+  }
 
   const maxFromNotes = nums.size ? Math.max(...nums) : 0;
   const maxN = Math.max(maxFromNotes, oldActiveNum, 1);
@@ -214,7 +217,8 @@ export function reviveNoteSessionCatalog(parsed: unknown): NoteSessionCatalog {
     window.localStorage.removeItem(getStorageKey("rpg_notes_active_session"));
     markKeyDirty(getStorageKey("rpg_notes_active_session"));
   } catch {
-      }
+    // Left behind, the legacy key is read again by this same migration and does no harm.
+  }
 
   const notes = migrateSessionNotesFromUnknown(JSON.parse(window.localStorage.getItem(getStorageKey("rpg_session_notes")) || "null"));
   const mergedSessions = mergeSessionsWithNotes(sessions, notes);
@@ -228,7 +232,8 @@ export function reviveNoteSessionCatalog(parsed: unknown): NoteSessionCatalog {
     );
     markKeyDirty(getStorageKey("rpg_notes_session_catalog"));
   } catch {
-      }
+    // Derived from the notes, so it is rebuilt on the next read.
+  }
 
   return { sessions: finalSessions, activeSessionId: finalActive };
 }

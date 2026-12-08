@@ -14,20 +14,23 @@ import { useMapImage } from "@/components/maps/useMapImage";
 import { FogOverlay } from "@/components/maps/FogOverlay";
 import { useMapFog } from "@/lib/mapFog";
 import Logo from "@/components/Logo";
+import { CrossfadeImage } from "@/components/media/CrossfadeImage";
+import { Entrance, useBooted } from "@/components/motion/Entrance";
 import { cn } from "@/lib/utils";
 
 /** The shared map with every unrevealed cell blacked out. */
-function PlayerMap({ mapId, compact }: { mapId: string; compact: boolean }) {
+function PlayerMap({ mapId, compact, booted }: { mapId: string; compact: boolean; booted: boolean }) {
   const url = useMapImage(mapId);
   const [fog] = useMapFog(mapId);
   if (!url) return null;
+  // The map and its fog come in together; fog changes after that are immediate, never faded.
   return (
-    <section className="flex-1 min-w-0 flex items-center justify-center">
+    <Entrance as="section" enabled={booted} motion="motion-present" className="flex-1 min-w-0 flex items-center justify-center">
       <div className="relative inline-block">
         <img src={url} alt="" className={cn("block rounded-lg", compact ? "max-h-40" : "max-h-[85vh] max-w-full")} />
         <FogOverlay cells={fog.cells} opaque />
       </div>
-    </section>
+    </Entrance>
   );
 }
 
@@ -73,6 +76,7 @@ export function PlayerScreenView({ compact = false }: { compact?: boolean }) {
   const [clocks] = useClocks();
   const [safety] = useSafety();
   const [vis] = usePlayerVisibility();
+  const booted = useBooted();
 
   const initiative = useMemo(
     () => toPlayerInitiative(getActiveFight(combatSessions), screen.hideEnemyResources),
@@ -93,37 +97,39 @@ export function PlayerScreenView({ compact = false }: { compact?: boolean }) {
         compact ? "text-xs p-3" : "text-2xl md:text-3xl p-8 md:p-12",
       )}
     >
+      {/* Every view switch below is a mount: what was shown is gone at once, only the new view fades in. */}
       {screen.paused ? (
-        <div className="h-full flex flex-col items-center justify-center text-center gap-4" role="status">
+        <Entrance enabled={booted} motion="motion-present" className="h-full flex flex-col items-center justify-center text-center gap-4" role="status">
           <p className={cn("font-semibold text-neutral-200", compact ? "text-base" : "text-5xl md:text-6xl")}>Przerwa</p>
           <p className="text-neutral-400">Wracamy za chwilę</p>
-        </div>
+        </Entrance>
       ) : empty ? (
-        <div className="h-full flex items-center justify-center">
+        <Entrance enabled={booted} motion="motion-present" className="h-full flex items-center justify-center">
           <Logo className={cn("opacity-60", compact ? "h-12 w-12" : "h-40 w-40")} />
-        </div>
+        </Entrance>
       ) : (
         <div className={cn("flex flex-col lg:flex-row h-full", compact ? "gap-3" : "gap-10")}>
           {handout && (
-            <section className="flex-1 min-w-0 flex flex-col items-center justify-center text-center gap-4">
+            // Stays mounted while handouts change, so the picture crossfades; a new title rises in, edited text updates in place.
+            <Entrance as="section" enabled={booted} motion="motion-present" className="flex-1 min-w-0 flex flex-col items-center justify-center text-center gap-4">
               {handout.title && (
-                <h1 className={cn("font-bold", compact ? "text-base" : "text-5xl md:text-6xl")}>{handout.title}</h1>
+                <Entrance as="h1" key={handout.title} enabled={booted} motion="motion-present-rise" className={cn("font-bold", compact ? "text-base" : "text-5xl md:text-6xl")}>
+                  {handout.title}
+                </Entrance>
               )}
-              {handout.image && (
-                <img
-                  src={handout.image}
-                  alt={handout.title}
-                  className={cn("object-contain rounded-lg", compact ? "max-h-32" : "max-h-[65vh] max-w-full")}
-                />
-              )}
+              <CrossfadeImage
+                src={handout.image}
+                alt={handout.title}
+                className={cn("object-contain rounded-lg", compact ? "max-h-32" : "max-h-[65vh] max-w-full")}
+              />
               {handout.text && <p className="whitespace-pre-wrap leading-relaxed max-w-4xl">{handout.text}</p>}
-            </section>
+            </Entrance>
           )}
 
-          {screen.mapId && <PlayerMap mapId={screen.mapId} compact={compact} />}
+          {screen.mapId && <PlayerMap key={screen.mapId} mapId={screen.mapId} compact={compact} booted={booted} />}
 
           {showSafety && (
-            <section className={cn("flex-1 min-w-0 flex flex-col", compact ? "gap-2" : "gap-8")}>
+            <Entrance as="section" enabled={booted} motion="motion-present" className={cn("flex-1 min-w-0 flex flex-col", compact ? "gap-2" : "gap-8")}>
               <h1 className={cn("font-bold", compact ? "text-base" : "text-5xl")}>Nasze ustalenia</h1>
               {[
                 { title: "Granice — nie pojawia się w grze", items: safety.lines },
@@ -143,11 +149,11 @@ export function PlayerScreenView({ compact = false }: { compact?: boolean }) {
                     </div>
                   ),
               )}
-            </section>
+            </Entrance>
           )}
 
           {(showInitiative || showClocks) && (
-            <aside className={cn("flex flex-col", compact ? "gap-3" : "gap-10", handout ? "lg:w-[34%]" : "flex-1")}>
+            <Entrance as="aside" enabled={booted} motion="motion-present" className={cn("flex flex-col", compact ? "gap-3" : "gap-10", handout ? "lg:w-[34%]" : "flex-1")}>
               {showInitiative && (
                 <section>
                   <h2 className={cn("uppercase tracking-widest text-neutral-400", compact ? "mb-1" : "text-xl mb-4")}>
@@ -205,7 +211,7 @@ export function PlayerScreenView({ compact = false }: { compact?: boolean }) {
                   ))}
                 </section>
               )}
-            </aside>
+            </Entrance>
           )}
         </div>
       )}

@@ -40,7 +40,7 @@ export function CombatRosterPill({
       }}
       onDragEnd={onDragEnd}
       className={cn(
-        "rounded-lg border bg-card px-2.5 py-2 transition-[opacity,box-shadow,border-color] duration-200",
+        "rounded-lg border bg-card px-2.5 py-2 transition-[opacity,box-shadow,border-color] duration-standard",
         enemy ? "border-destructive/25" : "border-primary/25",
         finePointer && "cursor-grab active:cursor-grabbing",
         isDragging && "opacity-45 shadow-md ring-2 ring-primary/30",

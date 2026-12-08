@@ -1,5 +1,3 @@
-import { readJson, writeJson } from "@/lib/storage";
-
 export interface TimerData {
   id: string;
   label: string;
@@ -31,116 +29,84 @@ export function formatTimerMs(ms: number): string {
   return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
 }
 
-export function loadTimersFromStorage(): TimerData[] {
-  const parsed = readJson<TimerData[]>(RPG_TIMERS_STORAGE_KEY, []);
-  return Array.isArray(parsed) ? parsed : [];
+export function reviveTimers(raw: unknown): TimerData[] {
+  return Array.isArray(raw) ? raw.filter((timer): timer is TimerData => timer != null && typeof timer.id === "string") : [];
 }
 
-export function saveTimersToStorage(timers: TimerRuntime[]): void {
-  writeJson(
-    RPG_TIMERS_STORAGE_KEY,
-    timers.map((t) => ({
-      id: t.id,
-      label: t.label,
-      mode: t.mode,
-      countdownSet: t.countdownSet,
-      running: t.running,
-      displayMs: t.displayMs,
-      startedAt: t.startedAt,
-      accumulatedMs: t.accumulatedMs,
-      finished: t.finished,
-    })),
-  );
+export function timerElapsed(timer: TimerData, now: number): number {
+  const accumulated = timer.accumulatedMs ?? (timer.mode === "countdown"
+    ? Math.max(0, timer.countdownSet * 1000 - (timer.displayMs ?? timer.countdownSet * 1000))
+    : timer.displayMs ?? 0);
+  const elapsed = timer.running && !timer.finished && timer.startedAt != null
+    ? Math.max(0, now - timer.startedAt)
+    : 0;
+  return accumulated + elapsed;
 }
 
-export function dataToRuntime(d: TimerData): TimerRuntime {
-  const accumulatedMs = typeof d.accumulatedMs === "number" ? d.accumulatedMs : 0;
-  const startedAt = d.startedAt ?? null;
-  const finished = !!d.finished;
-  const running = !!d.running && !finished;
+export function timerDeadline(timer: TimerData): number | null {
+  if (timer.mode !== "countdown" || !timer.running || timer.finished || timer.startedAt == null) return null;
+  return timer.startedAt + timer.countdownSet * 1000 - timerElapsed(timer, timer.startedAt);
+}
 
-  if (running && startedAt !== null) {
-    const now = Date.now();
-    const foldedAcc = accumulatedMs + (now - startedAt);
-    if (d.mode === "countdown") {
-      const totalMs = d.countdownSet * 1000;
-      if (foldedAcc >= totalMs) {
-        return {
-          ...d,
-          running: false,
-          finished: true,
-          displayMs: 0,
-          startedAt: null,
-          accumulatedMs: totalMs,
-        };
-      }
-      return {
-        ...d,
-        running: true,
-        finished: false,
-        startedAt: now,
-        accumulatedMs: foldedAcc,
-        displayMs: totalMs - foldedAcc,
-      };
-    }
-    return {
-      ...d,
-      running: true,
-      finished: false,
-      startedAt: now,
-      accumulatedMs: foldedAcc,
-      displayMs: foldedAcc,
-    };
-  }
-
-  const displayMs =
-    typeof d.displayMs === "number"
-      ? d.displayMs
-      : d.mode === "countdown"
-        ? d.countdownSet * 1000
-        : 0;
-
+export function dataToRuntime(timer: TimerData, now = Date.now()): TimerRuntime {
+  const running = Boolean(timer.running && !timer.finished && timer.startedAt != null);
+  const accumulatedMs = timerElapsed(timer, timer.startedAt ?? now);
+  const elapsed = timerElapsed(timer, now);
   return {
-    ...d,
-    running: false,
-    finished,
-    startedAt: null,
-    displayMs,
+    ...timer,
+    running,
+    startedAt: running ? timer.startedAt! : null,
     accumulatedMs,
+    displayMs: timer.mode === "countdown" ? Math.max(0, timer.countdownSet * 1000 - elapsed) : elapsed,
+    finished: Boolean(timer.finished),
   };
 }
 
-export function applyTimerGmTick(t: TimerRuntime, deltaMs = 10_000): TimerRuntime {
-  if (t.finished) return t;
+export function pauseTimer(timer: TimerData, now: number): TimerData {
+  if (!timer.running || timer.startedAt == null || timer.finished) return timer;
+  const deadline = timerDeadline(timer);
+  if (deadline !== null && deadline <= now) return timer;
+  const display = dataToRuntime(timer, now);
+  return { ...display, running: false, startedAt: null, accumulatedMs: timerElapsed(timer, now) };
+}
 
-  if (t.mode === "countdown") {
-    const totalMs = t.countdownSet * 1000;
-    let acc = t.accumulatedMs;
-    if (t.running && t.startedAt) {
-      acc += Date.now() - t.startedAt;
-    }
-    const newAcc = Math.min(totalMs, acc + deltaMs);
-    const remaining = totalMs - newAcc;
-    const stillRunning = t.running && remaining > 0;
-    return {
-      ...t,
-      accumulatedMs: newAcc,
-      startedAt: stillRunning ? Date.now() : null,
-      running: stillRunning,
-      displayMs: remaining,
-      finished: remaining <= 0,
-    };
-  }
-
-  let acc = t.accumulatedMs;
-  if (t.running && t.startedAt) {
-    acc += Date.now() - t.startedAt;
-  }
-  const newAcc = acc + deltaMs;
+export function resetTimer(timer: TimerData): TimerRuntime {
   return {
-    ...t,
-    accumulatedMs: newAcc,
-    startedAt: t.running ? Date.now() : null,
-    displayMs: newAcc,
+    ...timer,
+    running: false,
+    startedAt: null,
+    accumulatedMs: 0,
+    finished: false,
+    displayMs: timer.mode === "countdown" ? timer.countdownSet * 1000 : 0,
   };
+}
+
+export function finishDueTimers(timers: TimerData[], now: number) {
+  const finished: TimerData[] = [];
+  const updated = timers.map((timer) => {
+    const deadline = timerDeadline(timer);
+    if (deadline === null || deadline > now) return timer;
+    finished.push(timer);
+    return {
+      ...timer,
+      running: false,
+      finished: true,
+      displayMs: 0,
+      startedAt: null,
+      accumulatedMs: timer.countdownSet * 1000,
+    };
+  });
+  return { finished, updated };
+}
+
+export function applyTimerGmTick(timer: TimerRuntime, deltaMs = 10_000): TimerRuntime {
+  if (timer.finished) return timer;
+  const now = Date.now();
+  const elapsed = timerElapsed(timer, now) + deltaMs;
+  const limit = timer.mode === "countdown" ? timer.countdownSet * 1000 : Infinity;
+  const finished = elapsed >= limit;
+  const running = timer.running && !finished;
+  return dataToRuntime({
+    ...timer, accumulatedMs: Math.min(elapsed, limit), finished, running, startedAt: running ? now : null,
+  }, now);
 }

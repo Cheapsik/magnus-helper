@@ -141,6 +141,12 @@ export function Dice3DSettingsPopover({ value, onChange, disabled, triggerClassN
           />
         </div>
 
+        <div className="flex items-center justify-between gap-3">
+          <Label htmlFor="dice-3d-global" className="text-xs cursor-pointer">Kości 3D w innych narzędziach</Label>
+          <Switch id="dice-3d-global" checked={value.presentOutsideDicePage === true}
+            onCheckedChange={(presentOutsideDicePage) => patch({ presentOutsideDicePage })} disabled={disabled} />
+        </div>
+
         <Button
           type="button"
           variant="secondary"

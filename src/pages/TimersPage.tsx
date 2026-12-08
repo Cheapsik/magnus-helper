@@ -1,47 +1,15 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Plus, Play, Pause, RotateCcw, Trash2, Square } from "lucide-react";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import {
-  type TimerRuntime,
-  loadTimersFromStorage,
-  saveTimersToStorage,
-  formatTimerMs,
-  dataToRuntime,
-} from "@/lib/rpgTimersStorage";
+import { type TimerData, type TimerRuntime, formatTimerMs, pauseTimer, resetTimer } from "@/lib/rpgTimersStorage";
+import { useTimers } from "@/hooks/useTimers";
+import { prepareTimerAlarmAudio } from "@/lib/timerAlarmAudio";
 
-let beepCtx: AudioContext | null = null;
-
-async function playBeep() {
-  try {
-    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return;
-    if (!beepCtx) beepCtx = new AC();
-    if (beepCtx.state === "suspended") await beepCtx.resume();
-
-    const ctx = beepCtx;
-    const beep = (delay: number) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = 880;
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      gain.gain.setValueAtTime(0.3, ctx.currentTime + delay);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.2);
-      osc.start(ctx.currentTime + delay);
-      osc.stop(ctx.currentTime + delay + 0.2);
-    };
-    beep(0);
-    beep(0.3);
-    beep(0.6);
-  } catch {
-
-  }
-}
+type UpdateTimer = (timer: TimerData, now: number) => TimerData;
 
 const TIMER_MODES = [
   { value: "stopwatch", label: "Stoper" },
@@ -54,7 +22,7 @@ function TimerCard({
   onRemove,
 }: {
   timer: TimerRuntime;
-  onUpdate: (t: TimerRuntime) => void;
+  onUpdate: (id: string, update: UpdateTimer) => void;
   onRemove: (id: string) => void;
 }) {
   const [editingLabel, setEditingLabel] = useState(false);
@@ -62,9 +30,8 @@ function TimerCard({
   const [hhDraft, setHhDraft] = useState(Math.floor(timer.countdownSet / 3600));
   const [mmDraft, setMmDraft] = useState(Math.floor((timer.countdownSet % 3600) / 60));
   const [ssDraft, setSsDraft] = useState(timer.countdownSet % 60);
-  const alertedRef = useRef(false);
 
-    useEffect(() => {
+  useEffect(() => {
     setLabelDraft(timer.label);
   }, [timer.label]);
 
@@ -74,23 +41,10 @@ function TimerCard({
     setSsDraft(timer.countdownSet % 60);
   }, [timer.countdownSet]);
 
-    useEffect(() => {
-    if (!timer.finished) alertedRef.current = false;
-  }, [timer.finished]);
-
-    useEffect(() => {
-    if (timer.finished && !alertedRef.current) {
-      alertedRef.current = true;
-      const name = timer.label || "Timer";
-      toast(`⏰ Timer zakończony: ${name}`);
-      void playBeep();
-    }
-  }, [timer.finished, timer.label]);
-
   const commitLabel = () => {
     setEditingLabel(false);
     if (labelDraft !== timer.label) {
-      onUpdate({ ...timer, label: labelDraft });
+      onUpdate(timer.id, (current) => ({ ...current, label: labelDraft }));
     }
   };
 
@@ -104,56 +58,23 @@ function TimerCard({
     setMmDraft(clamped.mm);
     setSsDraft(clamped.ss);
     const total = clamped.hh * 3600 + clamped.mm * 60 + clamped.ss;
-    onUpdate({
-      ...timer,
-      countdownSet: total,
-      displayMs: total * 1000,
-      accumulatedMs: 0,
-      startedAt: null,
-    });
+    onUpdate(timer.id, (current) => current.running ? current : resetTimer({ ...current, countdownSet: total }));
   };
 
   const toggleMode = (mode: "stopwatch" | "countdown") => {
-    if (timer.running) return;
-    const newTimer: TimerRuntime = {
-      ...timer,
-      mode,
-      running: false,
-      startedAt: null,
-      accumulatedMs: 0,
-      finished: false,
-      displayMs: mode === "countdown" ? timer.countdownSet * 1000 : 0,
-    };
-    onUpdate(newTimer);
+    onUpdate(timer.id, (current) => current.running ? current : resetTimer({ ...current, mode }));
   };
 
   const start = () => {
-    if (timer.mode === "countdown" && timer.countdownSet === 0) return;
-    if (timer.finished) return;
-    onUpdate({ ...timer, running: true, startedAt: Date.now() });
-  };
-
-  const pause = () => {
-    const now = Date.now();
-    const elapsed = timer.startedAt ? now - timer.startedAt : 0;
-    onUpdate({
-      ...timer,
-      running: false,
-      startedAt: null,
-      accumulatedMs: timer.accumulatedMs + elapsed,
+    if (timer.mode === "countdown") prepareTimerAlarmAudio();
+    onUpdate(timer.id, (current, now) => {
+      if (current.running || current.finished || (current.mode === "countdown" && !current.countdownSet)) return current;
+      return { ...current, running: true, startedAt: now };
     });
   };
 
-  const reset = () => {
-    onUpdate({
-      ...timer,
-      running: false,
-      startedAt: null,
-      accumulatedMs: 0,
-      finished: false,
-      displayMs: timer.mode === "countdown" ? timer.countdownSet * 1000 : 0,
-    });
-  };
+  const pause = () => onUpdate(timer.id, pauseTimer);
+  const reset = () => onUpdate(timer.id, resetTimer);
 
   const remainingSec = timer.displayMs / 1000;
   const isLow = timer.mode === "countdown" && timer.running && remainingSec <= 10 && remainingSec > 0;
@@ -284,55 +205,7 @@ const TIMER_PRESETS = [
 ];
 
 export default function TimersPage() {
-  const [timers, setTimers] = useState<TimerRuntime[]>(() =>
-    loadTimersFromStorage().map(dataToRuntime)
-  );
-  const timersRef = useRef(timers);
-  timersRef.current = timers;
-
-    useEffect(() => {
-    saveTimersToStorage(timers);
-  }, [timers]);
-
-    useEffect(() => {
-    let raf: number;
-    const tick = () => {
-      const now = Date.now();
-      setTimers((prev) => {
-        let changed = false;
-        const next = prev.map((t) => {
-          if (!t.running || !t.startedAt) return t;
-          const elapsed = t.accumulatedMs + (now - t.startedAt);
-
-          if (t.mode === "stopwatch") {
-            const updated = { ...t, displayMs: elapsed };
-            changed = true;
-            return updated;
-          }
-
-                    const totalMs = t.countdownSet * 1000;
-          const remaining = totalMs - elapsed;
-          if (remaining <= 0) {
-            changed = true;
-            return {
-              ...t,
-              displayMs: 0,
-              running: false,
-              finished: true,
-              startedAt: null,
-              accumulatedMs: totalMs,
-            };
-          }
-          changed = true;
-          return { ...t, displayMs: remaining };
-        });
-        return changed ? next : prev;
-      });
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+  const [timers, setTimers] = useTimers();
 
   const addTimer = (label = "", seconds?: number) => {
     const t: TimerRuntime = {
@@ -349,28 +222,18 @@ export default function TimersPage() {
     setTimers((prev) => [...prev, t]);
   };
 
-  const updateTimer = useCallback((updated: TimerRuntime) => {
-    setTimers((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
-  }, []);
+  const updateTimer = useCallback((id: string, update: UpdateTimer) => {
+    const now = Date.now();
+    setTimers((prev) => prev.map((timer) => timer.id === id ? update(timer, now) : timer));
+  }, [setTimers]);
 
   const removeTimer = useCallback((id: string) => {
     setTimers((prev) => prev.filter((t) => t.id !== id));
-  }, []);
+  }, [setTimers]);
 
   const stopAll = () => {
     const now = Date.now();
-    setTimers((prev) =>
-      prev.map((t) => {
-        if (!t.running) return t;
-        const elapsed = t.startedAt ? now - t.startedAt : 0;
-        return {
-          ...t,
-          running: false,
-          startedAt: null,
-          accumulatedMs: t.accumulatedMs + elapsed,
-        };
-      })
-    );
+    setTimers((prev) => prev.map((timer) => pauseTimer(timer, now)));
   };
 
   const anyRunning = timers.some((t) => t.running);

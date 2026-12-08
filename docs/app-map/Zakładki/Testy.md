@@ -12,6 +12,7 @@ Rozstrzyganie testów według zasad zdefiniowanych w Systemie kampanii.
 - Wartość: z karty (Bohater/NPC/Potwór → karta → pole) albo wpisana ręcznie.
 - Poziom trudności z drabiny trudności rodzaju testu, dodatkowy modyfikator, tryb rzutu (normalny, przewaga, utrudnienie).
 - Podgląd stawki („1k20 + 0 ≥ 12”), rzut, wynik z marginesem, stopniami, krytykami lub pulą kości (zależnie od rodzaju testu).
+- Po włączeniu kości 3D w innych narzędziach zgodny rzut może pojawić się na przenośnym stole obok wyniku testu.
 - Historia ostatnich testów; każdy test zapisuje się też w Kronice.
 
 ## Dane

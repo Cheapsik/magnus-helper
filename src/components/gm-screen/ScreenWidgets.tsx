@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, ExternalLink, Moon, ScrollText } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,7 +7,9 @@ import { Progress } from "@/components/ui/progress";
 import { PlacesPanel, QuickToolsPanel, RelatedNpcsPanel } from "@/components/campaign-dashboard/ChronicleWidgets";
 import { useCampaignArtChoice } from "@/components/campaign-dashboard/campaignArtChoice";
 import { useApp } from "@/context/AppContext";
+import { useDrawer } from "@/context/DrawerContext";
 import { useScene } from "@/context/SceneContext";
+import { Entrance, useBooted } from "@/components/motion/Entrance";
 import { useCampaignOverview } from "@/hooks/useCampaignOverview";
 import { cardTitle, findField, getCardCombatStats } from "@/lib/cardSchema";
 import { useCards, useCardType } from "@/lib/cardStore";
@@ -24,6 +27,13 @@ const empty = (text: string, link?: { to: string; label: string }) => (
     )}
   </p>
 );
+
+/** A plain click previews the card in the drawer, so the GM stays on this screen; a modified click still opens its page. */
+function previewInDrawer(event: MouseEvent, open: () => void) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  open();
+}
 
 /** The current scene, every prepared scene, and stepping between them. */
 export function SceneListTile() {
@@ -74,6 +84,7 @@ export function SceneListTile() {
  */
 export function NarrativeTile({ surface, onSurface }: { surface: "narrative" | "dark"; onSurface: (s: "narrative" | "dark") => void }) {
   const { activeScene } = useScene();
+  const booted = useBooted();
   const { overview, setRevealed } = useCampaignOverview();
   const { secrets } = overview.plan;
   const dark = surface === "dark";
@@ -81,9 +92,9 @@ export function NarrativeTile({ surface, onSurface }: { surface: "narrative" | "
     <div className="space-y-4">
       <div className={cn("rounded-[--radius] px-5 py-4", dark ? "surface-recessed" : "surface-narrative")}>
         <div className="flex items-start justify-between gap-3">
-          <h3 className="font-display text-[length:--fs-section] font-semibold leading-snug [overflow-wrap:anywhere]">
+          <Entrance as="h3" key={activeScene?.id} enabled={booted} className="font-display text-[length:--fs-section] font-semibold leading-snug [overflow-wrap:anywhere]">
             {activeScene?.name || "Brak aktywnej sceny"}
-          </h3>
+          </Entrance>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -97,7 +108,9 @@ export function NarrativeTile({ surface, onSurface }: { surface: "narrative" | "
           </Button>
         </div>
         {activeScene?.description ? (
-          <p className="mt-2 whitespace-pre-wrap font-narrative text-[length:--fs-base] leading-relaxed">{activeScene.description}</p>
+          <Entrance as="p" key={activeScene.id} enabled={booted} className="mt-2 whitespace-pre-wrap font-narrative text-[length:--fs-base] leading-relaxed">
+            {activeScene.description}
+          </Entrance>
         ) : (
           <p className={cn("mt-2 text-[length:--fs-sm]", dark ? "text-muted-foreground" : "opacity-75")}>
             {activeScene ? "Scena nie ma opisu." : "Włącz scenę z listy, a jej opis pojawi się tutaj."}
@@ -124,7 +137,7 @@ export function NarrativeTile({ surface, onSurface }: { surface: "narrative" | "
                     checked={Boolean(secret.revealedInSessionId)}
                     onCheckedChange={(checked) => setRevealed(secret, checked === true)}
                   />
-                  <span className={cn("text-[length:--fs-sm] [overflow-wrap:anywhere]", secret.revealedInSessionId && "text-muted-foreground line-through")}>
+                  <span className={cn("text-[length:--fs-sm] transition-colors duration-standard ease-standard [overflow-wrap:anywhere]", secret.revealedInSessionId && "text-muted-foreground line-through")}>
                     {secret.name?.trim() || secret.text}
                   </span>
                 </label>
@@ -144,6 +157,7 @@ export function NarrativeTile({ surface, onSurface }: { surface: "narrative" | "
 export function PartyTile() {
   const [heroes] = useCards("hero");
   const heroType = useCardType("hero");
+  const { openDrawer } = useDrawer();
   if (heroes.length === 0) return empty("Brak bohaterów.", { to: "/heroes", label: "Dodaj kartę" });
   const main = heroType.roles.mainResource;
   const mainLabel = main ? findField(heroType, main.current.fieldId)?.name ?? "Zasób" : null;
@@ -155,7 +169,10 @@ export function PartyTile() {
           const res = stats.resource;
           return (
             <li key={hero.id}>
-              <Link to={`/heroes?id=${encodeURIComponent(hero.id)}`} className="-mx-2 block rounded-[--radius] px-2 py-1 transition-colors hover:bg-secondary/50">
+              <Link
+                to={`/heroes?id=${encodeURIComponent(hero.id)}`}
+                onClick={(event) => previewInDrawer(event, () => openDrawer("hero", hero.id, cardTitle(hero)))}
+                className="-mx-2 block rounded-[--radius] px-2 py-1 transition-colors hover:bg-secondary/50">
                 <span className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{cardTitle(hero)}</span>
                   {res && (
@@ -239,7 +256,15 @@ export function ThreadsTile() {
 export function NpcsTile() {
   const { overview } = useCampaignOverview();
   const [art] = useCampaignArtChoice();
-  return <RelatedNpcsPanel bare overview={overview} libraryArt={art.npcEngravings} />;
+  const { openDrawer } = useDrawer();
+  return (
+    <RelatedNpcsPanel
+      bare
+      overview={overview}
+      libraryArt={art.npcEngravings}
+      onOpen={(npc, event) => previewInDrawer(event, () => openDrawer("npc", npc.id, npc.name))}
+    />
+  );
 }
 
 export function PlacesTile() {

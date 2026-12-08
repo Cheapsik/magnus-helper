@@ -38,3 +38,11 @@ graphify-out/
 # Playwright
 test-results/
 playwright-report/
+
+# Work notes, plans and audits stay on the owner's machine
+CONTINUE.md
+IP_CLEANUP_PLAN.md
+docs/audits/
+docs/ux-audyt-*.md
+docs/konkurencja-funkcje.md
+docs/ui-komponenty.md

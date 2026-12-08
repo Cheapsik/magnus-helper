@@ -57,12 +57,12 @@ export default function InventoryPage() {
                 <span className={`text-sm font-medium truncate ${item.quantity === 0 ? "text-muted-foreground line-through" : ""}`}>{item.name}</span>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <Button size="icon-sm" variant="ghost" onClick={() => updateQuantity(item.id, -1)}><Minus className="h-3 w-3" /></Button>
+                <Button size="icon-sm" variant="ghost" onClick={() => updateQuantity(item.id, -1)} aria-label={`Zmniejsz: ${item.name}`}><Minus className="h-3 w-3" /></Button>
                 <span className={`text-sm font-bold min-w-[2ch] text-center ${isLow ? "text-destructive" : ""}`}>
                   {item.quantity}{item.maxQuantity && <span className="text-muted-foreground font-normal">/{item.maxQuantity}</span>}
                 </span>
-                <Button size="icon-sm" variant="ghost" onClick={() => updateQuantity(item.id, 1)}><Plus className="h-3 w-3" /></Button>
-                <Button size="icon-sm" variant="ghost" className="text-muted-foreground" onClick={() => removeItem(item.id)}><X className="h-3 w-3" /></Button>
+                <Button size="icon-sm" variant="ghost" onClick={() => updateQuantity(item.id, 1)} aria-label={`Zwiększ: ${item.name}`}><Plus className="h-3 w-3" /></Button>
+                <Button size="icon-sm" variant="ghost" className="text-muted-foreground" onClick={() => removeItem(item.id)} aria-label={`Usuń: ${item.name}`}><X className="h-3 w-3" /></Button>
               </div>
             </div>
           );
@@ -86,11 +86,12 @@ export default function InventoryPage() {
           <select
             value={newItemCategory}
             onChange={(e) => setNewItemCategory(e.target.value)}
+            aria-label="Kategoria"
             className="field"
           >
             {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
-          <Button size="sm" onClick={addItem} className="gap-1"><Plus className="h-3.5 w-3.5" /></Button>
+          <Button size="sm" onClick={addItem} className="gap-1" aria-label="Dodaj przedmiot"><Plus className="h-3.5 w-3.5" /></Button>
         </div>
       </section>
     </div>

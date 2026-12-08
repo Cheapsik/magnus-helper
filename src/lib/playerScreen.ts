@@ -1,5 +1,4 @@
-import type { Combatant } from "@/context/AppContext";
-import type { CombatFight } from "@/lib/combatSessions";
+import { getCombatTurn, type CombatFight } from "@/lib/combatSessions";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { readJson, writeJson } from "@/lib/storage";
 import { getAppUrl } from "@/lib/authUrls";
@@ -88,20 +87,20 @@ export interface PlayerInitiative {
 /**
  * Projects a fight onto what players may see: order, names, whose turn and
  * (optionally) resources. Notes, stats, statuses and card links never leave.
- * Order and turn index match CombatPage (sorted by initiative, descending).
+ * Order and active participant match the combat tracker.
  */
 export function toPlayerInitiative(fight: CombatFight, hideEnemyResources: boolean): PlayerInitiative {
-  const sorted = [...fight.combatants].sort((a, b) => b.initiative - a.initiative);
+  const { order, participant } = getCombatTurn(fight);
   return {
     fightName: fight.name,
     round: fight.combatRound,
-    rows: sorted.map((c: Combatant, i) => {
+    rows: order.map((c) => {
       const hasResource = c.resource.max > 0;
       const row: PlayerInitiativeRow = {
         id: c.id,
         name: c.name,
         isEnemy: c.isEnemy,
-        active: i === fight.combatTurn,
+        active: c.id === participant?.id,
         out: hasResource && c.resource.current <= 0,
       };
       if (hasResource && !(c.isEnemy && hideEnemyResources)) {

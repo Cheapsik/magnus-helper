@@ -10,13 +10,14 @@ Elementy widoczne na każdej stronie: menu boczne, górny pasek, pasek na żywo,
 ## Funkcje
 - **Menu boczne**: grupy Przy stole, Przygotowanie, Świat, Zapiski, Kampania; można przypinać pozycje (grupa „Przypięte”) i zmieniać szerokość.
 - **Górny pasek**: wyszukiwarka ⌘K, stan synchronizacji z chmurą, data w świecie (z Kalendarza), przełącznik kampanii, ustawienia, wylogowanie.
-- **Pasek na żywo** (na dole): runda i czyja tura w trwającej walce, aktywna scena, grający ambient.
+- **Pasek na żywo** (na dole): runda i czyja tura w trwającej walce, aktywna scena, grający ambient i działające timery.
+- Wskaźnik zapisu rozróżnia kopię lokalną, kolejkę, wysyłanie, potwierdzony zapis w chmurze oraz brak połączenia, błąd lub konflikt.
 - **Paleta poleceń ⌘K**: szuka w kartach (bohaterowie, NPC, potwory), wątkach, przedmiotach, szablonach plotek i zapisanych sklepach; szybkie akcje: nowy NPC, nowy potwór, nowy wątek, generator łupu.
 - **Panel boczny (szuflada)**: podgląd karty, przedmiotu lub wątku po kliknięciu wzmianki @ albo wyniku wyszukiwania, z przejściem do pełnego widoku.
 
 ## Dane
 - **Zapisuje:** szerokość i przypięcia menu (globalne); ostatnio otwierane w palecie
-- **Czyta:** kalendarz; walki; sceny; ambient; karty, wątki, przedmioty, plotki, sklepy
+- **Czyta:** kalendarz; walki; sceny; ambient; timery; karty, wątki, przedmioty, plotki, sklepy
 
 ## Wpływa na
 - Na nic. Zmiany tutaj nie zmieniają innych zakładek.

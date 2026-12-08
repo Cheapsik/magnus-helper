@@ -21,7 +21,7 @@ const fight: CombatFight = {
   id: "f",
   name: "Zasadzka",
   combatRound: 3,
-  combatTurn: 1,
+  activeCombatantId: "Ork",
   conditions: [],
   status: "active",
   combatants: [

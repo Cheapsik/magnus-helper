@@ -9,12 +9,12 @@ Pulpit prowadzenia sesji z kafelków. Każdy kafelek to okienko na inną zakład
 
 ## Funkcje
 - Cztery strefy (lewa, środek, prawa, dół); kafelki przeciąga się za nagłówek między strefami, menu „⋯” kafelka: zmiana źródła, szerokość (dolna strefa), przeniesienie, usunięcie (z cofnięciem).
-- **Dodaj kafelek** (18 rodzajów) i **Przywróć układ domyślny**.
-- Kafelki: **Narracja** (aktywna scena, mocny początek, sekrety tej sesji), **Sceny** (lista scen z przełączaniem), **Drużyna** (zasób główny i obrony bohaterów), **Powiązane NPC**, **Losowy NPC**, **Efekty** (stany z walki), **Miejsca**, **Wątki**, **Szybkie narzędzia**, **Inicjatywa** (kolejka walki i Następna tura), **Koła postępu** (pełna obsługa kół), **Tabela losowa** (losowanie z wybranej tabeli), **Kości** (szybki rzut, zapisuje się w historii Rzutu kośćmi), **Wpis kodeksu**, **Notatka MG**, **Scena**, **Data świata** (+1 dzień), **Ekran graczy** (sterowanie drugim oknem), **Timery**.
+- **Dodaj kafelek** (19 rodzajów; nowy kafelek wchodzi, ekran przewija się do niego i dostaje fokus) i **Przywróć układ domyślny**.
+- Kafelki: **Narracja** (aktywna scena, mocny początek, sekrety tej sesji), **Sceny** (lista scen z przełączaniem), **Drużyna** (zasób główny i obrony bohaterów), **Powiązane NPC** (w obu kliknięcie otwiera podgląd karty w panelu bocznym, bez wychodzenia z ekranu), **Losowy NPC**, **Efekty** (stany z walki), **Miejsca**, **Wątki**, **Szybkie narzędzia**, **Inicjatywa** (kolejka walki i Następna tura), **Koła postępu** (pełna obsługa kół), **Tabela losowa** (losowanie z wybranej tabeli), **Kości** (szybki rzut, zapisuje się w historii Rzutu kośćmi; z włączonymi kośćmi 3D w innych narzędziach pokazuje się na stole 3D), **Wpis kodeksu**, **Notatka MG**, **Scena**, **Data świata** (+1 dzień), **Ekran graczy** (sterowanie drugim oknem), **Timery**.
 
 ## Dane
 - **Zapisuje:** układ kafelków (`rpg_gm_screen_layout`); koła postępu (`rpg_clocks`) + wpis w Kronice; data świata (+1 dzień); tura walki (Następna tura); stan ekranu graczy
-- **Czyta:** praktycznie wszystko: karty, walki, sceny, przygotowanie, sekrety, wątki, mapy, tabele, timery, kodeks, kalendarz
+- **Czyta:** praktycznie wszystko: karty, walki, sceny, przygotowanie, sekrety, wątki, mapy, tabele, timery, kodeks, kalendarz; ustawienie kości 3D w innych narzędziach
 
 ## Wpływa na
 - [[Kalendarz]]: +1 dzień z kafelka Data świata

@@ -111,7 +111,7 @@ export function MentionTextarea({ value, onChange, placeholder, className }: Men
           key={`token-${token.id}-${indexToken}`}
           type="button"
           className={cn(
-            "mx-0.5 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium transition-transform duration-100 hover:scale-105",
+            "mx-0.5 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium transition-transform duration-fast hover:scale-105",
             "bg-primary/15 text-primary",
           )}
           onClick={() => openDrawer(mapTypeToDrawerType(token.type), token.id, token.label)}

@@ -13,51 +13,84 @@ export type SyncEntry =
   | ["file", string, FileKind, string];
 
 export const SYNC_PENDING_KEY = "magnus_sync_pending";
+export const SYNC_REJECTED_KEY = "magnus_sync_rejected";
 /** Campaigns known to be in the cloud: one missing there now was deleted on another device. */
 export const SYNCED_CAMPAIGNS_KEY = "magnus_synced_campaigns";
 /** The account whose campaigns this device holds. */
 export const CACHE_OWNER_KEY = "magnus_cache_owner";
-export const SYNC_BOOKKEEPING_KEYS = [SYNC_PENDING_KEY, SYNCED_CAMPAIGNS_KEY, CACHE_OWNER_KEY];
+export const SYNC_BOOKKEEPING_KEYS = [SYNC_PENDING_KEY, SYNC_REJECTED_KEY, SYNCED_CAMPAIGNS_KEY, CACHE_OWNER_KEY];
 
-// Bumped on every change, so a flush only clears an entry nobody touched while it was sending.
-let seq = Date.now();
+export type SyncRevision = number | string;
+export type SyncRejection = "rejected" | "conflict";
+type RejectedEntry = { seq: SyncRevision; reason: SyncRejection };
+const unsavedRejections = new Map<string, RejectedEntry>();
 const listeners = new Set<() => void>();
 
-function read(): Record<string, number> {
+function read<T>(key: string): Record<string, T> {
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(SYNC_PENDING_KEY) ?? "{}");
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(key) ?? "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, T> : {};
   } catch {
     return {};
   }
 }
 
-function write(map: Record<string, number>): void {
+function write<T>(key: string, map: Record<string, T>): boolean {
   try {
-    window.localStorage.setItem(SYNC_PENDING_KEY, JSON.stringify(map));
+    window.localStorage.setItem(key, JSON.stringify(map));
+    return true;
   } catch {
-    // storage full: the change stays local until the next write of the same thing
+    return false;
   }
 }
 
+function clearRejection(key: string) {
+  unsavedRejections.delete(key);
+  const rejected = read<RejectedEntry>(SYNC_REJECTED_KEY);
+  if (!(key in rejected)) return;
+  delete rejected[key];
+  write(SYNC_REJECTED_KEY, rejected);
+}
+
 export function markDirty(entry: SyncEntry): void {
-  const map = read();
-  map[JSON.stringify(entry)] = ++seq;
-  write(map);
+  const map = read<SyncRevision>(SYNC_PENDING_KEY);
+  const key = JSON.stringify(entry);
+  map[key] = crypto.randomUUID();
+  write(SYNC_PENDING_KEY, map);
+  clearRejection(key);
   for (const listener of listeners) listener();
 }
 
-export function pendingEntries(): { entry: SyncEntry; seq: number }[] {
-  return Object.entries(read()).map(([key, seq]) => ({ entry: JSON.parse(key) as SyncEntry, seq }));
+export function pendingEntries(): { entry: SyncEntry; seq: SyncRevision; rejection?: SyncRejection }[] {
+  const rejected = read<RejectedEntry>(SYNC_REJECTED_KEY);
+  return Object.entries(read<SyncRevision>(SYNC_PENDING_KEY)).map(([key, seq]) => {
+    const rejection = unsavedRejections.get(key) ?? rejected[key];
+    return { entry: JSON.parse(key) as SyncEntry, seq, rejection: rejection?.seq === seq ? rejection.reason : undefined };
+  });
 }
 
 /** Drops an entry once it reached the cloud, unless it changed again in the meantime. */
-export function clearEntry(entry: SyncEntry, sentSeq: number): void {
-  const map = read();
+export function clearEntry(entry: SyncEntry, sentSeq: SyncRevision): void {
+  const map = read<SyncRevision>(SYNC_PENDING_KEY);
   const key = JSON.stringify(entry);
   if (map[key] !== sentSeq) return;
   delete map[key];
-  write(map);
+  write(SYNC_PENDING_KEY, map);
+  clearRejection(key);
+}
+
+export function rejectEntry(entry: SyncEntry, sentSeq: SyncRevision, reason: SyncRejection): void {
+  const key = JSON.stringify(entry);
+  if (read<SyncRevision>(SYNC_PENDING_KEY)[key] !== sentSeq) return;
+  const rejected = read<RejectedEntry>(SYNC_REJECTED_KEY);
+  rejected[key] = { seq: sentSeq, reason };
+  if (write(SYNC_REJECTED_KEY, rejected)) unsavedRejections.delete(key);
+  else unsavedRejections.set(key, rejected[key]);
+}
+
+export function requeueRejected(): void {
+  unsavedRejections.clear();
+  write<RejectedEntry>(SYNC_REJECTED_KEY, {});
 }
 
 export function onDirty(listener: () => void): () => void {

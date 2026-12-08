@@ -8,6 +8,9 @@ import type { AttackType, CampaignSystem } from "@/lib/campaignSystem";
 import { useCampaignSystem, useCards } from "@/lib/cardStore";
 import { type DamageResult, type HitResult, type Party, resolveDamage, resolveHit, weaponDiceOptions } from "@/lib/combatEngine";
 import { refKey } from "@/lib/structureOps";
+import { mainNumber } from "@/lib/testEngine";
+import { recordDice } from "@/lib/dicePresentation";
+import { useDicePresentation } from "@/context/DicePresentationContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,11 +29,14 @@ export function CombatAttackPanel({
   attackerId,
   combatants,
   setCombatants,
+  onResourceDelta,
   onClose,
 }: {
   attackerId: string;
   combatants: Combatant[];
   setCombatants: SetCombatants;
+  /** The net change applied damage made to a participant's main resource. */
+  onResourceDelta?: (id: string, delta: number) => void;
   onClose: () => void;
 }) {
   const [system] = useCampaignSystem();
@@ -75,6 +81,7 @@ export function CombatAttackPanel({
       others={combatants.filter((c) => c.id !== attackerId)}
       partyOf={partyOf}
       setCombatants={setCombatants}
+      onResourceDelta={onResourceDelta}
       onClose={onClose}
     />
   );
@@ -135,6 +142,7 @@ function AttackForm({
   others,
   partyOf,
   setCombatants,
+  onResourceDelta,
   onClose,
 }: {
   system: CampaignSystem;
@@ -142,8 +150,10 @@ function AttackForm({
   others: Combatant[];
   partyOf: (combatant?: Combatant) => Party | undefined;
   setCombatants: SetCombatants;
+  onResourceDelta?: (id: string, delta: number) => void;
   onClose: () => void;
 }) {
+  const presentDice = useDicePresentation();
   const [attackTypeId, setAttackTypeId] = useState<string>();
   const [targetId, setTargetId] = useState<string>();
   const [difficultyId, setDifficultyId] = useState<string>();
@@ -178,31 +188,63 @@ function AttackForm({
   const hit = hitResult ? (hitResult.hit ?? called) : null;
 
   const rollAttack = () => {
-    setHitResult(
-      resolveHit(system, attackType, {
+    // An opposed roll throws the defender's dice through the same roller; one tray would merge both sides.
+    const recorded = presentDice && !opposed ? recordDice() : null;
+    const result = resolveHit(
+      system,
+      attackType,
+      {
         attackValue: attackSource.value,
         difficultyId,
         modifier,
         target: targetParty,
         defenderValue: opposed ? defenderSource.value : undefined,
-      }),
+      },
+      recorded?.roll,
     );
+    setHitResult(result);
     setCalled(null);
     setDamage(null);
     setApplied(false);
+    if (recorded && result.attack && result.attack.kind !== "invalid") presentDice?.({
+      id: crypto.randomUUID(),
+      source: "combat-attack",
+      label: `${attackType.name}: ${attacker.name}`,
+      formula: testType?.dice,
+      dice: recorded.dice,
+      result: mainNumber(result.attack),
+      summary: result.summary,
+      context: target ? `Cel: ${target.name}` : undefined,
+    });
   };
 
   const rollDamage = () => {
-    setDamage(
-      resolveDamage(system, attackType, {
+    // A hit-location roll shares the roller, so its die would sit in the tray as if it were damage.
+    const recorded = presentDice && attackType.damage.source === "weapon" && !attackType.useHitLocations ? recordDice() : null;
+    const result = resolveDamage(
+      system,
+      attackType,
+      {
         attacker: attackerParty,
         target: targetParty,
         attack: hitResult?.attack ?? null,
         weaponDice: notation,
         manualDamage,
-      }),
+      },
+      recorded?.roll,
     );
+    setDamage(result);
     setApplied(false);
+    if (recorded && result.final !== null && recorded.dice.length > 0) presentDice?.({
+      id: crypto.randomUUID(),
+      source: "combat-damage",
+      label: `Obrażenia: ${attacker.name}`,
+      formula: notation,
+      dice: recorded.dice,
+      result: String(result.final),
+      summary: result.summary,
+      context: target ? `Cel: ${target.name}` : undefined,
+    });
   };
 
   const applyDamage = () => {
@@ -213,6 +255,7 @@ function AttackForm({
     setCombatants((prev) =>
       prev.map((c) => (c.id === target.id ? { ...c, resource: { ...c.resource, current: Math.max(0, c.resource.current - final) } } : c)),
     );
+    onResourceDelta?.(target.id, Math.max(0, target.resource.current - final) - target.resource.current);
     setApplied(true);
     undoToast(`${target.name}: −${final}${target.resourceLabel ? ` ${target.resourceLabel}` : ""}`, () => {
       setCombatants((prev) =>

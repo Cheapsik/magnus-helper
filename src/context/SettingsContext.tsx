@@ -78,7 +78,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const importData = useCallback(async (file: File) => {
-    const text = await file.text();
+    const text = await file.text().catch((): never => {
+      toast.error("Nie udało się odczytać pliku backupu");
+      throw new Error("unreadable");
+    });
     let parsed: unknown;
     try {
       parsed = JSON.parse(text);
@@ -108,13 +111,19 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
     const previousKeys = collectAppDataKeys();
     const previousCampaigns = campaignIds();
-    for (const k of previousKeys) {
-      try { window.localStorage.removeItem(k); } catch {}
-    }
-    for (const k of appKeys) {
-      const raw = dataObj[k];
-      const value = typeof raw === "string" ? raw : JSON.stringify(raw);
-      try { window.localStorage.setItem(k, value); } catch {}
+    // Held until every imported value is stored: a full storage puts the old data back instead of keeping half of each.
+    const backup = previousKeys.map((k) => [k, window.localStorage.getItem(k)] as const);
+    for (const k of previousKeys) window.localStorage.removeItem(k);
+    try {
+      for (const k of appKeys) {
+        const raw = dataObj[k];
+        window.localStorage.setItem(k, typeof raw === "string" ? raw : JSON.stringify(raw));
+      }
+    } catch {
+      for (const k of appKeys) window.localStorage.removeItem(k);
+      for (const [k, v] of backup) if (v !== null) window.localStorage.setItem(k, v);
+      toast.error("Backup nie zmieścił się w pamięci przeglądarki. Dane zostały bez zmian.");
+      throw new Error("storage_full");
     }
     queueForCloud(new Set([...previousKeys, ...appKeys]), new Set([...previousCampaigns, ...campaignIds()]));
     toast.success("Dane zaimportowane — przeładowuję…");
@@ -124,9 +133,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const resetData = useCallback(() => {
     const keys = collectAppDataKeys();
     const campaigns = campaignIds();
-    for (const k of keys) {
-      try { window.localStorage.removeItem(k); } catch {}
-    }
+    for (const k of keys) window.localStorage.removeItem(k);
     queueForCloud(keys, campaigns);
     window.setTimeout(() => window.location.reload(), 150);
   }, []);

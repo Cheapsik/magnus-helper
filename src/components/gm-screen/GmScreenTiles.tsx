@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarPlus, ChevronRight, ExternalLink, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,16 +8,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { ClocksPanel } from "@/components/clocks/ClocksPanel";
 import { PlayerScreenControls } from "@/components/player-screen/PlayerScreenControls";
 import { MarkdownView } from "@/components/editor/MarkdownView";
+import { Entrance, useBooted } from "@/components/motion/Entrance";
 import { useCalendarState, useCampaignDate } from "@/components/calendar/useCampaignDate";
 import { useApp } from "@/context/AppContext";
+import { useDicePresentation } from "@/context/DicePresentationContext";
 import { useScene } from "@/context/SceneContext";
 import { rollDiceNotation, type DiceRollResult } from "@/lib/diceNotation";
-import { advanceTurn, type GmTile, type TileType } from "@/lib/gmScreen";
+import type { GmTile, TileType } from "@/lib/gmScreen";
 import { randomNpcLine } from "@/lib/npcGenerator";
-import { RPG_TIMERS_STORAGE_KEY, dataToRuntime, formatTimerMs, type TimerData } from "@/lib/rpgTimersStorage";
-import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useTimers } from "@/hooks/useTimers";
+import { formatTimerMs } from "@/lib/rpgTimersStorage";
 import { cn } from "@/lib/utils";
 import { RefPicker } from "./RefPicker";
+import { useTileMemory } from "./tileMemory";
 import { TableRollTile } from "./TableRollTile";
 import { EffectsTile, NarrativeTile, NpcsTile, PartyTile, PlacesTile, SceneListTile, ThreadsTile, ToolsTile } from "./ScreenWidgets";
 
@@ -46,14 +49,7 @@ export const TILE_LABELS: Record<TileType, string> = {
 const empty = (text: string) => <p className="text-sm text-muted-foreground">{text}</p>;
 
 function InitiativeTile() {
-  const { combatants, combatRound, setCombatRound, combatTurn, setCombatTurn } = useApp();
-  // Same order and turn index as the combat tracker.
-  const sorted = useMemo(() => [...combatants].sort((a, b) => b.initiative - a.initiative), [combatants]);
-  const next = () => {
-    const n = advanceTurn(combatTurn, combatRound, sorted.length);
-    setCombatTurn(n.turn);
-    setCombatRound(n.round);
-  };
+  const { activeFight: { combatRound }, combatTurn: { order: sorted, participant }, moveTurn } = useApp();
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -68,12 +64,13 @@ function InitiativeTile() {
         empty("Brak uczestników w bieżącej walce.")
       ) : (
         <ul className="space-y-1.5">
-          {sorted.map((c, i) => (
+          {sorted.map((c) => (
             <li
               key={c.id}
+              aria-current={c.id === participant?.id ? "step" : undefined}
               className={cn(
                 "rounded-md border border-border px-3 py-2",
-                i === combatTurn && "border-primary bg-primary/10",
+                c.id === participant?.id && "border-primary bg-primary/10",
                 c.resource.max > 0 && c.resource.current <= 0 && "opacity-50",
               )}
             >
@@ -88,7 +85,7 @@ function InitiativeTile() {
           ))}
         </ul>
       )}
-      <Button size="lg" className="w-full" onClick={next} disabled={sorted.length === 0}>
+      <Button size="lg" className="w-full" onClick={() => moveTurn(1)} disabled={!participant}>
         Następna tura <ChevronRight className="ml-1 h-5 w-5" />
       </Button>
     </div>
@@ -97,17 +94,22 @@ function InitiativeTile() {
 
 const QUICK_DICE = [4, 6, 8, 10, 12, 20, 100];
 
-function DiceTile() {
+function DiceTile({ id }: { id: string }) {
   const [notation, setNotation] = useState("");
-  const [last, setLast] = useState<{ label: string; result: DiceRollResult | null } | null>(null);
+  const [last, setLast] = useTileMemory<{ label: string; result: DiceRollResult | null } | null>(id, () => null);
   const { addRoll } = useApp();
+  const presentDice = useDicePresentation();
   const roll = (n: string) => {
     const result = rollDiceNotation(n);
     setLast({ label: n, result });
     if (!result) return;
     // Same history as the Rzut kośćmi page.
     const results = result.dice.flatMap((d) => d.results);
-    addRoll({ id: crypto.randomUUID(), label: n, count: results.length, sides: result.dice[0]?.sides ?? 0, modifier: result.modifier, results, total: result.total, timestamp: Date.now() });
+    const id = crypto.randomUUID();
+    addRoll({ id, label: n, count: results.length, sides: result.dice[0]?.sides ?? 0, modifier: result.modifier, results, total: result.total, timestamp: Date.now() });
+    // A subtracted die would sit in the tray as if it were added, so only all-added throws are shown.
+    const added = results.reduce((sum, face) => sum + face, result.modifier) === result.total;
+    if (added && results.length > 0) presentDice?.({ id, source: "gm-dice", label: n, formula: n, dice: result.dice, result: String(result.total) });
   };
   return (
     <div className="space-y-3">
@@ -175,32 +177,25 @@ function CodexTile({ refId, choosing, onPick }: { refId?: string; choosing: bool
 
 function SceneTile() {
   const { activeScene } = useScene();
+  const booted = useBooted();
   if (!activeScene) return empty("Brak aktywnej sceny.");
   return (
-    <div className="space-y-1">
+    <Entrance key={activeScene.id} enabled={booted} className="space-y-1">
       <h3 className="font-semibold">{activeScene.name}</h3>
       <p className="whitespace-pre-wrap text-sm text-muted-foreground">{activeScene.description}</p>
-    </div>
+    </Entrance>
   );
 }
 
 function TimersTile() {
-  const [timers] = useLocalStorage<TimerData[]>(RPG_TIMERS_STORAGE_KEY, []);
-  const list = timers.map(dataToRuntime);
-  const anyRunning = list.some((t) => t.running);
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    if (!anyRunning) return;
-    const i = setInterval(() => setTick((t) => t + 1), 1000);
-    return () => clearInterval(i);
-  }, [anyRunning]);
+  const [timers] = useTimers();
   return (
     <div className="space-y-2">
-      {list.length === 0 ? (
+      {timers.length === 0 ? (
         empty("Brak timerów.")
       ) : (
         <ul className="divide-y divide-border">
-          {list.map((t) => (
+          {timers.map((t) => (
             <li key={t.id} className="flex items-center justify-between gap-2 py-1.5">
               <span className={cn("truncate", !t.running && "text-muted-foreground")}>{t.label || "Timer"}</span>
               <span className={cn("readout", t.finished && "text-destructive")}>{t.finished ? "koniec" : formatTimerMs(t.displayMs)}</span>
@@ -217,8 +212,8 @@ function TimersTile() {
   );
 }
 
-function NpcTile() {
-  const [line, setLine] = useState(randomNpcLine);
+function NpcTile({ id }: { id: string }) {
+  const [line, setLine] = useTileMemory(id, randomNpcLine);
   return (
     <div className="flex items-start justify-between gap-2">
       <p className="font-display text-[length:--fs-section]">{line}</p>
@@ -275,9 +270,9 @@ export function TileBody({
     case "clocks":
       return <ClocksPanel />;
     case "table":
-      return <TableRollTile refId={tile.config.refId} choosing={choosing} onPick={pick} />;
+      return <TableRollTile id={tile.id} refId={tile.config.refId} choosing={choosing} onPick={pick} />;
     case "dice":
-      return <DiceTile />;
+      return <DiceTile id={tile.id} />;
     case "codex":
       return <CodexTile refId={tile.config.refId} choosing={choosing} onPick={pick} />;
     case "note":
@@ -298,6 +293,6 @@ export function TileBody({
     case "timers":
       return <TimersTile />;
     case "npc":
-      return <NpcTile />;
+      return <NpcTile id={tile.id} />;
   }
 }

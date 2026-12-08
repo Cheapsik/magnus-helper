@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, MapPin } from "lucide-react";
 import { PIN_ICON_COMPONENTS } from "@/components/maps/MapCanvas";
@@ -57,7 +57,12 @@ function NpcFace({ npc, libraryArt }: { npc: NpcPreview; libraryArt: boolean }) 
   );
 }
 
-export function RelatedNpcsPanel({ overview, libraryArt = true, bare }: { overview: CampaignOverview; libraryArt?: boolean } & WidgetHost) {
+export function RelatedNpcsPanel({ overview, libraryArt = true, bare, onOpen }: {
+  overview: CampaignOverview;
+  libraryArt?: boolean;
+  /** Takes the click on an NPC instead of the link, e.g. to preview it without leaving the page. */
+  onOpen?: (npc: NpcPreview, event: MouseEvent) => void;
+} & WidgetHost) {
   const { npcs, npcScope } = overview;
   return (
     <Widget
@@ -77,6 +82,7 @@ export function RelatedNpcsPanel({ overview, libraryArt = true, bare }: { overvi
             <li key={npc.id}>
               <Link
                 to={`/npcs?id=${encodeURIComponent(npc.id)}`}
+                onClick={onOpen && ((event) => onOpen(npc, event))}
                 className="flex items-center gap-3 rounded-[--radius] px-2 py-1.5 transition-colors hover:bg-secondary/50"
               >
                 <NpcFace npc={npc} libraryArt={libraryArt} />

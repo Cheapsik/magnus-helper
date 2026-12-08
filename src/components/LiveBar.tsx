@@ -1,12 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Swords, Timer as TimerIcon, Music, MapPin, type LucideIcon } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useAmbient } from "@/context/AmbientContext";
 import { useScene } from "@/context/SceneContext";
-import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { RPG_TIMERS_STORAGE_KEY, dataToRuntime, formatTimerMs, type TimerData } from "@/lib/rpgTimersStorage";
+import { useTimers } from "@/hooks/useTimers";
+import { formatTimerMs } from "@/lib/rpgTimersStorage";
 import { cn, plural } from "@/lib/utils";
+import { Entrance, useBooted } from "@/components/motion/Entrance";
 
 /**
  * What is happening at the table right now: the fight and whose turn it is, running timers,
@@ -14,23 +15,13 @@ import { cn, plural } from "@/lib/utils";
  */
 export default function LiveBar() {
   const navigate = useNavigate();
-  const { combatants, combatRound, combatTurn } = useApp();
+  const { activeFight: { combatRound }, combatTurn: { participant: current } } = useApp();
   const { playingLayers } = useAmbient();
   const { activeScene } = useScene();
-  const [timers] = useLocalStorage<TimerData[]>(RPG_TIMERS_STORAGE_KEY, []);
-  const running = timers.map(dataToRuntime).filter((t) => t.running);
-  const [, setTick] = useState(0);
+  const [timers] = useTimers();
+  const running = timers.filter((timer) => timer.running);
+  const booted = useBooted();
 
-  // Running timers count down here too; nothing to redraw otherwise.
-  useEffect(() => {
-    if (running.length === 0) return;
-    const i = setInterval(() => setTick((t) => t + 1), 1000);
-    return () => clearInterval(i);
-  }, [running.length]);
-
-  const enemyAlive = combatants.filter((c) => c.isEnemy && c.resource.current > 0).length;
-  const combatActive = enemyAlive > 0 && combatants.length > 1;
-  const current = combatActive ? combatants[combatTurn % combatants.length] : null;
   const ambient =
     playingLayers.length === 0 ? null : playingLayers.length === 1 ? playingLayers[0].name : `${playingLayers.length} ${plural(playingLayers.length, "warstwa", "warstwy", "warstw")} dźwięku`;
 
@@ -57,7 +48,7 @@ export default function LiveBar() {
         ))}
         {activeScene && (
           <LiveItem icon={MapPin} onClick={() => navigate("/scena")} title="Otwórz scenę">
-            <span className="max-w-[14rem] truncate">{activeScene.name}</span>
+            <Entrance as="span" key={activeScene.id} enabled={booted} className="max-w-[14rem] truncate">{activeScene.name}</Entrance>
           </LiveItem>
         )}
         {ambient && (

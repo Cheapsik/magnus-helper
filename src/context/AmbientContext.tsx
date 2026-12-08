@@ -2,6 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { readJson, writeJson } from "@/lib/storage";
 import { getAudio, hasAudio } from "@/lib/audioStore";
+import { getActiveCampaignId } from "@/lib/campaignStorage";
+import { useCampaigns } from "./CampaignContext";
+import type { Scene } from "./SceneContext";
 
 export interface SoundItem {
   id: string;
@@ -29,9 +32,9 @@ export interface SoundboardConfig {
 
 const DEFAULT_CONFIG: SoundboardConfig = {
   categories: [
-    { id: "env", name: "Środowisko", collapsed: false, emoji: "🌍" },
-    { id: "music", name: "Muzyka", collapsed: false, emoji: "🎵" },
-    { id: "fx", name: "Efekty", collapsed: false, emoji: "✨" },
+    { id: "env", name: "Środowisko", collapsed: false, emoji: "trees" },
+    { id: "music", name: "Muzyka", collapsed: false, emoji: "music" },
+    { id: "fx", name: "Efekty", collapsed: false, emoji: "sparkles" },
   ],
   // No bundled tracks: every link is the GM's own, and so is the right to play it.
   sounds: [],
@@ -41,7 +44,7 @@ function reviveSoundboardConfig(parsed: unknown): SoundboardConfig {
   if (!parsed || typeof parsed !== "object") return DEFAULT_CONFIG;
   const raw = parsed as Partial<SoundboardConfig>;
   const defaultEmojiById = Object.fromEntries(
-    DEFAULT_CONFIG.categories.map((c) => [c.id, c.emoji ?? "📌"]),
+    DEFAULT_CONFIG.categories.map((c) => [c.id, c.emoji ?? "pin"]),
   );
   const catsIn = Array.isArray(raw.categories) ? raw.categories : [];
   const categories: Category[] =
@@ -56,7 +59,7 @@ function reviveSoundboardConfig(parsed: unknown): SoundboardConfig {
             emoji:
               typeof c.emoji === "string" && c.emoji.trim()
                 ? c.emoji.trim().slice(0, 8)
-                : defaultEmojiById[id] ?? "📌",
+                : defaultEmojiById[id] ?? "pin",
           };
         })
       : DEFAULT_CONFIG.categories;
@@ -74,46 +77,106 @@ function extractYouTubeId(url: string): string | null {
   return m ? m[2] : null;
 }
 
-let ytApiLoading = false;
-let ytApiReady = false;
-const ytReadyCallbacks: (() => void)[] = [];
-function ensureYTApi(cb: () => void) {
-  if (ytApiReady) { cb(); return; }
-  ytReadyCallbacks.push(cb);
-  if (ytApiLoading) return;
-  ytApiLoading = true;
-  (window as Window & { onYouTubeIframeAPIReady?: () => void }).onYouTubeIframeAPIReady = () => {
-    ytApiReady = true;
-    ytReadyCallbacks.forEach((fn) => fn());
-    ytReadyCallbacks.length = 0;
-  };
-  const tag = document.createElement("script");
-  tag.src = "https://www.youtube.com/iframe_api";
-  document.head.appendChild(tag);
+interface YouTubePlayer {
+  getVolume(): number;
+  setVolume(volume: number): void;
+  playVideo(): void;
+  pauseVideo(): void;
+  destroy(): void;
 }
 
-function fadeTo(
-  getSet: { get: () => number; set: (v: number) => void },
-  target: number,
-  duration: number,
-  onComplete?: () => void,
-) {
-  const start = getSet.get();
-  const startTime = performance.now();
-  function tick(now: number) {
-    const elapsed = now - startTime;
-    const progress = Math.min(elapsed / duration, 1);
-    getSet.set(start + (target - start) * progress);
-    if (progress < 1) requestAnimationFrame(tick);
-    else onComplete?.();
+type YouTubeWindow = Window & {
+  YT?: {
+    Player: new (element: HTMLElement, options: {
+      videoId: string;
+      playerVars: Record<string, number | string>;
+      events: {
+        onReady: (event: { target: YouTubePlayer }) => void;
+        onError: () => void;
+        onStateChange: (event: { data: number }) => void;
+      };
+    }) => YouTubePlayer;
+  };
+  onYouTubeIframeAPIReady?: () => void;
+};
+
+let ytApiLoading = false;
+const ytReadyCallbacks = new Map<() => void, () => void>();
+
+function ensureYTApi(ready: () => void, error: () => void) {
+  const host = window as YouTubeWindow;
+  if (host.YT?.Player) {
+    ready();
+    return () => {};
   }
-  requestAnimationFrame(tick);
+  ytReadyCallbacks.set(ready, error);
+  if (!ytApiLoading) {
+    ytApiLoading = true;
+    const tag = document.createElement("script");
+    host.onYouTubeIframeAPIReady = () => {
+      ytApiLoading = false;
+      const callbacks = [...ytReadyCallbacks.keys()];
+      ytReadyCallbacks.clear();
+      callbacks.forEach((callback) => callback());
+    };
+    tag.onerror = () => {
+      ytApiLoading = false;
+      tag.remove();
+      const callbacks = [...ytReadyCallbacks.values()];
+      ytReadyCallbacks.clear();
+      callbacks.forEach((callback) => callback());
+    };
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+  }
+  return () => { ytReadyCallbacks.delete(ready); };
+}
+
+type PlaybackPhase = "starting" | "playing" | "pausing" | "paused" | "stopping";
+interface AudioOutput {
+  getVolume: () => number;
+  setVolume: (volume: number) => void;
+  play: () => void | Promise<void>;
+  pause: () => void;
+}
+interface Playback {
+  manual: boolean;
+  phase: PlaybackPhase;
+  output?: AudioOutput;
+  dispose?: () => void;
+  cancelFade?: () => void;
+}
+
+const FADE_OUT_MS = 1200;
+const FADE_IN_MS = 600;
+const clampVolume = (volume: number) => Math.min(100, Math.max(0, volume));
+
+function fadeTo(track: Playback, target: () => number, duration: number, done?: () => void) {
+  track.cancelFade?.();
+  const output = track.output;
+  if (!output) return;
+  const from = output.getVolume();
+  const start = performance.now();
+  let frame: number;
+  const tick = (now: number) => {
+    const progress = Math.min(1, (now - start) / duration);
+    output.setVolume(from + (target() - from) * progress);
+    if (progress < 1) frame = requestAnimationFrame(tick);
+    else {
+      track.cancelFade = undefined;
+      done?.();
+    }
+  };
+  frame = requestAnimationFrame(tick);
+  track.cancelFade = () => cancelAnimationFrame(frame);
 }
 
 interface AmbientContextValue {
   config: SoundboardConfig;
   setConfig: React.Dispatch<React.SetStateAction<SoundboardConfig>>;
   playing: Record<string, boolean>;
+  /** Asked to play, but the browser has not started it yet (loading, or waiting for play() to resolve). */
+  starting: Record<string, boolean>;
   paused: Record<string, boolean>;
   fading: Record<string, boolean>;
   errors: Record<string, boolean>;
@@ -125,6 +188,8 @@ interface AmbientContextValue {
   toggleSound: (sound: SoundItem) => void;
   stopSoundWithFade: (id: string) => void;
   stopAll: () => void;
+  hasActivePlayback: boolean;
+  setSceneAmbient: (ids: string[], volumes?: Record<string, number>) => void;
   changeVolume: (id: string, v: number) => void;
   killSound: (id: string) => void;
   activeLayers: SoundItem[];
@@ -133,306 +198,339 @@ interface AmbientContextValue {
 
 const AmbientContext = createContext<AmbientContextValue | null>(null);
 
-const FADE_OUT_MS = 1200;
-const FADE_IN_MS = 600;
-
 export function AmbientProvider({ children }: { children: ReactNode }) {
+  const { activeCampaignId } = useCampaigns();
+  return <CampaignAmbient key={activeCampaignId ?? ""} campaignId={activeCampaignId}>{children}</CampaignAmbient>;
+}
+
+function CampaignAmbient({ children, campaignId }: { children: ReactNode; campaignId: string | null }) {
   const [config, setConfig] = useLocalStorage<SoundboardConfig>("rpg_soundboard_config", DEFAULT_CONFIG, {
     revive: reviveSoundboardConfig,
   });
   const [masterVolume, setMasterVolumeState] = useLocalStorage<number>("rpg_ambient_master", 80);
-
-  const [playing, setPlaying] = useState<Record<string, boolean>>({});
-  const [paused, setPaused] = useState<Record<string, boolean>>({});
-  const [fading, setFading] = useState<Record<string, boolean>>({});
+  const [activity, setActivity] = useState<Record<string, { phase: PlaybackPhase; manual: boolean }>>({});
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [missing, setMissing] = useState<Record<string, boolean>>({});
-  const audioRefs = useRef<Record<string, HTMLAudioElement>>({});
-  const objectUrls = useRef<Record<string, string>>({});
-  const ytPlayerRefs = useRef<Record<string, { stopVideo?: () => void; destroy?: () => void; pauseVideo?: () => void; playVideo?: () => void; setVolume?: (v: number) => void; getVolume?: () => number }>>({});
-  const ytContainerRef = useRef<HTMLDivElement | null>(null);
-  const initialized = useRef(false);
+  const tracks = useRef(new Map<string, Playback>()).current;
+  const sceneLayers = useRef(new Set<string>());
+  const [sceneVolumes, setSceneVolumes] = useState<Record<string, number>>({});
   const masterRef = useRef(masterVolume);
-  useEffect(() => { masterRef.current = masterVolume; }, [masterVolume]);
+  masterRef.current = masterVolume;
+  const ytContainer = useRef<HTMLDivElement>(null);
 
-  const [volumes, setVolumes] = useState<Record<string, number>>(() => {
-    const v: Record<string, number> = {};
-    config.sounds.forEach((s) => { v[s.id] = s.volume; });
-    return v;
-  });
+  const volumes = useMemo(() => Object.fromEntries(config.sounds.map((s) => [s.id, sceneVolumes[s.id] ?? s.volume])), [config.sounds, sceneVolumes]);
   const volumesRef = useRef(volumes);
-  useEffect(() => { volumesRef.current = volumes; }, [volumes]);
+  volumesRef.current = volumes;
 
-    useEffect(() => {
-    if (initialized.current) return;
-    initialized.current = true;
-    const div = document.createElement("div");
-    div.id = "global-ambient-yt-container";
-    div.style.cssText = "position:fixed;top:0;left:0;width:0;height:0;overflow:hidden;pointer-events:none;";
-    div.setAttribute("aria-hidden", "true");
-    document.body.appendChild(div);
-    ytContainerRef.current = div;
-  }, []);
+  const publish = useCallback(() => {
+    setActivity(Object.fromEntries([...tracks].map(([id, { phase, manual }]) => [id, { phase, manual }])));
+  }, [tracks]);
 
-  useEffect(() => {
-    setVolumes((prev) => {
-      const next = { ...prev };
-      config.sounds.forEach((s) => { if (!(s.id in next)) next[s.id] = s.volume; });
-      return next;
+  useEffect(() => () => {
+    restored.current = false;
+    const active = [...tracks.values()];
+    tracks.clear();
+    active.forEach((track) => {
+      track.cancelFade?.();
+      track.dispose?.();
     });
-  }, [config.sounds]);
+  }, [tracks]);
 
   useEffect(() => {
     let cancelled = false;
     const files = config.sounds.filter((s) => s.file);
     Promise.all(files.map((s) => hasAudio(s.id).catch(() => false))).then((has) => {
-      if (cancelled) return;
-      setMissing(Object.fromEntries(files.map((s, i) => [s.id, !has[i]])));
+      if (!cancelled) setMissing(Object.fromEntries(files.map((s, i) => [s.id, !has[i]])));
     });
     return () => { cancelled = true; };
   }, [config.sounds]);
 
-  const releaseObjectUrl = (id: string) => {
-    const url = objectUrls.current[id];
-    if (url) { URL.revokeObjectURL(url); delete objectUrls.current[id]; }
-  };
-
-  const setActualVolume = (id: string, actual0to100: number) => {
-    const a = audioRefs.current[id];
-    if (a) a.volume = Math.max(0, Math.min(1, actual0to100 / 100));
-    const yt = ytPlayerRefs.current[id];
-    if (yt) try { yt.setVolume?.(Math.max(0, Math.min(100, actual0to100))); } catch {}
-  };
-  const getActualVolume = (id: string): number => {
-    const a = audioRefs.current[id];
-    if (a) return a.volume * 100;
-    const yt = ytPlayerRefs.current[id];
-    if (yt) try { return yt.getVolume?.() ?? 0; } catch {}
-    return 0;
-  };
-  const logicalToActual = (logical: number) => logical * (masterRef.current / 100);
-  const applyLogicalVolume = (id: string, logical: number) => setActualVolume(id, logicalToActual(logical));
+  const targetVolume = useCallback((id: string) => clampVolume(volumesRef.current[id] ?? 70) * clampVolume(masterRef.current) / 100, []);
 
   const killSound = useCallback((id: string) => {
-    const audio = audioRefs.current[id];
-    if (audio) { audio.pause(); audio.currentTime = 0; delete audioRefs.current[id]; }
-    releaseObjectUrl(id);
-    const yt = ytPlayerRefs.current[id];
-    if (yt) {
-      try { yt.stopVideo?.(); yt.destroy?.(); } catch {}
-      delete ytPlayerRefs.current[id];
-      document.getElementById(`yt-player-${id}`)?.remove();
-    }
-    setPlaying((p) => ({ ...p, [id]: false }));
-    setPaused((p) => ({ ...p, [id]: false }));
-    setFading((f) => ({ ...f, [id]: false }));
-    setErrors((e) => ({ ...e, [id]: false }));
-  }, []);
+    const track = tracks.get(id);
+    tracks.delete(id);
+    track?.cancelFade?.();
+    track?.dispose?.();
+    setErrors((previous) => previous[id] ? { ...previous, [id]: false } : previous);
+    publish();
+  }, [publish, tracks]);
 
-  const playSound = useCallback((sound: SoundItem) => {
-    const targetLogical = volumesRef.current[sound.id] ?? sound.volume;
-    const targetActual = logicalToActual(targetLogical);
-    const ytId = extractYouTubeId(sound.url);
-
-    if (ytId) {
-      ensureYTApi(() => {
-        if (!ytContainerRef.current) return;
-        const div = document.createElement("div");
-        div.id = `yt-player-${sound.id}`;
-        ytContainerRef.current.appendChild(div);
-        const playerVars: Record<string, number | string> = { autoplay: 1, controls: 0, mute: 0, playsinline: 1 };
-        if (sound.type === "loop") { playerVars.loop = 1; playerVars.playlist = ytId; }
-        const YT = (window as unknown as { YT?: { Player: new (el: string, opts: object) => object } }).YT;
-        if (!YT?.Player) return;
-        const player = new YT.Player(div.id, {
-          videoId: ytId,
-          playerVars,
-          events: {
-            onReady: (e: { target: { setVolume: (v: number) => void; playVideo: () => void; getVolume: () => number } }) => {
-              try { e.target.setVolume(0); } catch {}
-              setPlaying((p) => ({ ...p, [sound.id]: true }));
-              fadeTo(
-                { get: () => { try { return e.target.getVolume(); } catch { return 0; } }, set: (v) => { try { e.target.setVolume(v); } catch {} } },
-                targetActual, FADE_IN_MS,
-              );
-            },
-            onError: () => {
-              setErrors((er) => ({ ...er, [sound.id]: true }));
-              setPlaying((p) => ({ ...p, [sound.id]: false }));
-            },
-            onStateChange: (e: { data: number }) => {
-              if (e.data === 0 && sound.type === "effect") killSound(sound.id);
-            },
-          },
+  const startSound = useCallback((sound: SoundItem, track: Playback) => {
+    const id = sound.id;
+    const current = () => tracks.get(id) === track && getActiveCampaignId() === campaignId;
+    const fail = () => {
+      if (!current()) return;
+      killSound(id);
+      setErrors((previous) => ({ ...previous, [id]: true }));
+    };
+    const startOutput = async (output: AudioOutput) => {
+      if (!current()) return;
+      track.output = output;
+      try {
+        output.setVolume(0);
+        await output.play();
+        if (!current() || track.phase !== "starting") return;
+        track.phase = "playing";
+        fadeTo(track, () => targetVolume(id), FADE_IN_MS);
+        publish();
+      } catch {
+        fail();
+      }
+    };
+    const attachAudio = (src: string, objectUrl?: string) => {
+      if (!current()) return;
+      try {
+        const audio = new Audio(src);
+        audio.loop = sound.type === "loop";
+        const ended = () => {
+          if (current() && sound.type === "effect") killSound(id);
+        };
+        audio.addEventListener("error", fail);
+        audio.addEventListener("ended", ended);
+        track.dispose = () => {
+          audio.removeEventListener("error", fail);
+          audio.removeEventListener("ended", ended);
+          audio.pause();
+          audio.removeAttribute("src");
+          audio.load();
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+        };
+        void startOutput({
+          getVolume: () => audio.volume * 100,
+          setVolume: (volume) => { audio.volume = clampVolume(volume) / 100; },
+          play: () => audio.play(),
+          pause: () => audio.pause(),
         });
-        ytPlayerRefs.current[sound.id] = player as typeof ytPlayerRefs.current[string];
-      });
+      } catch {
+        if (objectUrl && !track.dispose) URL.revokeObjectURL(objectUrl);
+        fail();
+      }
+    };
+
+    const ytId = extractYouTubeId(sound.url);
+    if (ytId) {
+      const unsubscribe = ensureYTApi(() => {
+        if (!current() || !ytContainer.current) return;
+        const YT = (window as YouTubeWindow).YT;
+        if (!YT) return fail();
+        const element = document.createElement("div");
+        ytContainer.current.appendChild(element);
+        const playerVars = { autoplay: 0, controls: 0, mute: 0, playsinline: 1, ...(sound.type === "loop" && { loop: 1, playlist: ytId }) };
+        try {
+          const player = new YT.Player(element, {
+            videoId: ytId,
+            playerVars,
+            events: {
+              onReady: ({ target }) => {
+                if (!current()) return;
+                void startOutput({
+                  getVolume: () => target.getVolume(),
+                  setVolume: (volume) => target.setVolume(clampVolume(volume)),
+                  play: () => target.playVideo(),
+                  pause: () => target.pauseVideo(),
+                });
+              },
+              onError: fail,
+              onStateChange: ({ data }) => {
+                if (current() && data === 0 && sound.type === "effect") killSound(id);
+              },
+            },
+          });
+          track.dispose = () => {
+            try {
+              player.destroy();
+            } finally {
+              element.remove();
+            }
+          };
+        } catch {
+          element.remove();
+          fail();
+        }
+      }, fail);
+      track.dispose ??= unsubscribe;
     } else if (sound.file) {
-      getAudio(sound.id).then((blob) => {
+      void getAudio(id, campaignId).then((blob) => {
+        if (!current()) return;
         if (!blob) {
-          setMissing((m) => ({ ...m, [sound.id]: true }));
-          setErrors((er) => ({ ...er, [sound.id]: true }));
+          setMissing((previous) => ({ ...previous, [id]: true }));
+          fail();
           return;
         }
-        if (audioRefs.current[sound.id]) return; // a second click started it while the blob was loading
-        objectUrls.current[sound.id] = URL.createObjectURL(blob);
-        startAudio(objectUrls.current[sound.id]);
-      }).catch(() => setErrors((er) => ({ ...er, [sound.id]: true })));
+        const url = URL.createObjectURL(blob);
+        attachAudio(url, url);
+      }).catch(fail);
     } else {
-      startAudio(sound.url);
+      attachAudio(sound.url);
     }
+  }, [campaignId, killSound, publish, targetVolume, tracks]);
 
-    function startAudio(src: string) {
-      const audio = new Audio(src);
-      audio.loop = sound.type === "loop";
-      audio.volume = 0;
-      audioRefs.current[sound.id] = audio;
-      audio.addEventListener("error", () => {
-        setErrors((er) => ({ ...er, [sound.id]: true }));
-        setPlaying((p) => ({ ...p, [sound.id]: false }));
-      });
-      audio.addEventListener("ended", () => {
-        if (sound.type === "effect") {
-          setPlaying((p) => ({ ...p, [sound.id]: false }));
-          delete audioRefs.current[sound.id];
-          releaseObjectUrl(sound.id);
-        }
-      });
-      audio.play().then(() => {
-        setPlaying((p) => ({ ...p, [sound.id]: true }));
-        fadeTo(
-          { get: () => audio.volume * 100, set: (v) => { audio.volume = Math.max(0, Math.min(1, v / 100)); } },
-          targetActual, FADE_IN_MS,
-        );
-      }).catch(() => {
-        setErrors((er) => ({ ...er, [sound.id]: true }));
-      });
+  const ensurePlaying = useCallback((sound: SoundItem, manual: boolean) => {
+    const id = sound.id;
+    const track = tracks.get(id);
+    if (!track) {
+      const next: Playback = { phase: "starting", manual };
+      tracks.set(id, next);
+      setErrors((previous) => previous[id] ? { ...previous, [id]: false } : previous);
+      publish();
+      startSound(sound, next);
+      return;
     }
-  }, [killSound]);
+    track.manual ||= manual;
+    if (track.phase === "playing" || track.phase === "starting" || !track.output) return;
 
-  const pauseSoundWithFade = useCallback((id: string) => {
-    setFading((f) => ({ ...f, [id]: true }));
-    fadeTo(
-      { get: () => getActualVolume(id), set: (v) => setActualVolume(id, v) },
-      0, FADE_OUT_MS,
-      () => {
-        const audio = audioRefs.current[id];
-        if (audio) audio.pause();
-        const yt = ytPlayerRefs.current[id];
-        if (yt) try { yt.pauseVideo?.(); } catch {}
-        setPlaying((p) => ({ ...p, [id]: false }));
-        setPaused((p) => ({ ...p, [id]: true }));
-        setFading((f) => ({ ...f, [id]: false }));
-      },
-    );
-  }, []);
+    const resume = track.phase === "paused";
+    const output = track.output;
+    track.cancelFade?.();
+    track.phase = resume ? "starting" : "playing";
+    if (!resume) {
+      fadeTo(track, () => targetVolume(id), FADE_IN_MS);
+      publish();
+      return;
+    }
+    publish();
+    void (async () => {
+      try {
+        await output.play();
+        if (tracks.get(id) !== track || track.phase !== "starting") return;
+        track.phase = "playing";
+        fadeTo(track, () => targetVolume(id), FADE_IN_MS);
+        publish();
+      } catch {
+        if (tracks.get(id) !== track || track.phase !== "starting") return;
+        killSound(id);
+        setErrors((previous) => ({ ...previous, [id]: true }));
+      }
+    })();
+  }, [killSound, publish, startSound, targetVolume, tracks]);
 
-  const resumeSound = useCallback((id: string) => {
-    const targetLogical = volumesRef.current[id] ?? 70;
-    const targetActual = logicalToActual(targetLogical);
-    const audio = audioRefs.current[id];
-    if (audio) {
-      audio.volume = 0;
-      audio.play();
-      fadeTo({ get: () => audio.volume * 100, set: (v) => { audio.volume = Math.max(0, Math.min(1, v / 100)); } }, targetActual, FADE_IN_MS);
+  const fadeOut = useCallback((id: string, pause: boolean) => {
+    const track = tracks.get(id);
+    if (!track || track.phase === "stopping") return;
+    if (track.phase === "starting" || track.phase === "paused" || !track.output) {
+      killSound(id);
+      return;
     }
-    const yt = ytPlayerRefs.current[id];
-    if (yt) {
-      try { yt.setVolume?.(0); yt.playVideo?.(); } catch {}
-      fadeTo(
-        { get: () => { try { return yt.getVolume?.() ?? 0; } catch { return 0; } }, set: (v) => { try { yt.setVolume?.(v); } catch {} } },
-        targetActual, FADE_IN_MS,
-      );
-    }
-    setPlaying((p) => ({ ...p, [id]: true }));
-    setPaused((p) => ({ ...p, [id]: false }));
-  }, []);
+    const output = track.output;
+    track.phase = pause ? "pausing" : "stopping";
+    publish();
+    fadeTo(track, () => 0, FADE_OUT_MS, () => {
+      if (tracks.get(id) !== track) return;
+      if (!pause) {
+        killSound(id);
+        return;
+      }
+      output.pause();
+      track.phase = "paused";
+      publish();
+    });
+  }, [killSound, publish, tracks]);
 
   const toggleSound = useCallback((sound: SoundItem) => {
-    if (fading[sound.id]) return;
-    if (playing[sound.id]) pauseSoundWithFade(sound.id);
-    else if (paused[sound.id]) resumeSound(sound.id);
-    else { setErrors((e) => ({ ...e, [sound.id]: false })); playSound(sound); }
-  }, [playing, paused, fading, pauseSoundWithFade, resumeSound, playSound]);
+    const track = tracks.get(sound.id);
+    if (track?.phase === "pausing" || track?.phase === "stopping") return;
+    if (track && track.phase !== "paused") fadeOut(sound.id, true);
+    else ensurePlaying(sound, true);
+  }, [ensurePlaying, fadeOut, tracks]);
 
-  const stopSoundWithFade = useCallback((id: string) => {
-    if (fading[id]) return;
-    setFading((f) => ({ ...f, [id]: true }));
-    fadeTo(
-      { get: () => getActualVolume(id), set: (v) => setActualVolume(id, v) },
-      0, FADE_OUT_MS,
-      () => killSound(id),
-    );
-  }, [fading, killSound]);
-
+  const stopSoundWithFade = useCallback((id: string) => fadeOut(id, false), [fadeOut]);
   const stopAll = useCallback(() => {
-    config.sounds.forEach((s) => {
-      if (playing[s.id] || paused[s.id]) stopSoundWithFade(s.id);
-    });
-  }, [config.sounds, playing, paused, stopSoundWithFade]);
+    for (const id of tracks.keys()) stopSoundWithFade(id);
+  }, [stopSoundWithFade, tracks]);
 
-  const changeVolume = useCallback((id: string, vol: number) => {
-    setVolumes((v) => ({ ...v, [id]: vol }));
-    applyLogicalVolume(id, vol);
-    setConfig((c) => ({ ...c, sounds: c.sounds.map((s) => (s.id === id ? { ...s, volume: vol } : s)) }));
-  }, [setConfig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setSceneAmbient = useCallback((ids: string[], overrides: Record<string, number> = {}) => {
+    const old = sceneLayers.current;
+    const next = new Set(ids);
+    sceneLayers.current = next;
+    const nextVolumes = Object.fromEntries(ids.flatMap((id) =>
+      Number.isFinite(overrides[id]) ? [[id, clampVolume(overrides[id])]] : [],
+    ));
+    setSceneVolumes(nextVolumes);
+    volumesRef.current = Object.fromEntries(config.sounds.map((sound) => [sound.id, nextVolumes[sound.id] ?? sound.volume]));
 
-  const setMasterVolume = useCallback((v: number) => {
-    const clamped = Math.max(0, Math.min(100, v));
-    setMasterVolumeState(clamped);
-    masterRef.current = clamped;
-    Object.keys(audioRefs.current).forEach((id) => {
-      if (playing[id]) applyLogicalVolume(id, volumesRef.current[id] ?? 70);
-    });
-    Object.keys(ytPlayerRefs.current).forEach((id) => {
-      if (playing[id]) applyLogicalVolume(id, volumesRef.current[id] ?? 70);
-    });
-  }, [playing, setMasterVolumeState]); // eslint-disable-line react-hooks/exhaustive-deps
+    for (const id of old) {
+      const track = tracks.get(id);
+      if (!next.has(id) && track && !track.manual) stopSoundWithFade(id);
+      else if (!next.has(id) && track?.phase === "playing" && !track.cancelFade) track.output?.setVolume(targetVolume(id));
+    }
+    for (const sound of config.sounds) {
+      if (!next.has(sound.id)) continue;
+      const track = tracks.get(sound.id);
+      if (!old.has(sound.id) || track?.phase === "stopping") ensurePlaying(sound, false);
+      if (track?.phase === "playing" && !track.cancelFade) track.output?.setVolume(targetVolume(sound.id));
+    }
+  }, [config.sounds, ensurePlaying, stopSoundWithFade, targetVolume, tracks]);
 
-  const activeLayers = useMemo(
-    () => config.sounds.filter((s) => playing[s.id] || paused[s.id]),
-    [config.sounds, playing, paused],
-  );
-  const playingLayers = useMemo(
-    () => config.sounds.filter((s) => playing[s.id]),
-    [config.sounds, playing],
-  );
+  const changeVolume = useCallback((id: string, value: number) => {
+    const volume = clampVolume(value);
+    volumesRef.current = { ...volumesRef.current, [id]: volume };
+    setSceneVolumes((previous) => {
+      const next = { ...previous };
+      delete next[id];
+      return next;
+    });
+    const track = tracks.get(id);
+    if (track?.phase === "playing" && !track.cancelFade) track.output?.setVolume(targetVolume(id));
+    setConfig((c) => ({ ...c, sounds: c.sounds.map((s) => s.id === id ? { ...s, volume } : s) }));
+  }, [setConfig, targetVolume, tracks]);
+
+  const setMasterVolume = useCallback((value: number) => {
+    const volume = clampVolume(value);
+    masterRef.current = volume;
+    setMasterVolumeState(volume);
+    for (const [id, track] of tracks) {
+      if (track.phase === "playing" && !track.cancelFade) track.output?.setVolume(targetVolume(id));
+    }
+  }, [setMasterVolumeState, targetVolume, tracks]);
+
+  const playing = Object.fromEntries(Object.entries(activity).map(([id, { phase }]) =>
+    [id, phase === "playing" || phase === "pausing" || phase === "stopping"],
+  ));
+  const starting = Object.fromEntries(Object.entries(activity).map(([id, { phase }]) => [id, phase === "starting"]));
+  const paused = Object.fromEntries(Object.entries(activity).map(([id, { phase }]) => [id, phase === "paused"]));
+  const fading = Object.fromEntries(Object.entries(activity).map(([id, { phase }]) => [id, phase === "pausing" || phase === "stopping"]));
+  const playingLayers = config.sounds.filter((s) => playing[s.id]);
+  const activeLayers = config.sounds.filter((s) => playing[s.id] || paused[s.id]);
 
   const restored = useRef(false);
   useEffect(() => {
-    // Until the saved session is restored, nothing plays, and writing that would erase it.
-    if (!restored.current) return;
-    const data = playingLayers.map((s) => ({ trackId: s.id, volume: volumes[s.id] ?? s.volume }));
+    if (!restored.current || getActiveCampaignId() !== campaignId) return;
+    const data = Object.entries(activity).flatMap(([trackId, { phase, manual }]) =>
+      phase === "playing" || phase === "starting" ? [{ trackId, volume: volumes[trackId], manual }] : [],
+    );
     writeJson("rpg_ambient_session", data);
-  }, [playingLayers, volumes]);
+  }, [activity, campaignId, volumes]);
 
   useEffect(() => {
-    if (restored.current) return;
-    if (!config.sounds.length) return;
+    if (restored.current || !config.sounds.length) return;
     restored.current = true;
-    try {
-      const saved = readJson<{ trackId: string; volume?: number }[]>("rpg_ambient_session", []);
-      saved.forEach(({ trackId, volume }) => {
-        const sound = config.sounds.find((s) => s.id === trackId);
-        if (!sound || sound.type !== "loop") return;
-        if (typeof volume === "number") setVolumes((v) => ({ ...v, [trackId]: volume }));
-        setTimeout(() => playSound(sound), 50);
-      });
-    } catch {}
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config.sounds.length]);
+    const activeScene = readJson<Scene[]>("magnus_scenes", []).find((s) => s.isActive && s.autoStartAmbient !== false);
+    sceneLayers.current = new Set(activeScene?.ambientLayers ?? []);
+    const saved = readJson<{ trackId: string; volume?: number; manual?: boolean }[]>("rpg_ambient_session", []);
+    const overrides: Record<string, number> = {};
+    for (const { trackId, manual, volume } of Array.isArray(saved) ? saved : []) {
+      const sound = config.sounds.find((s) => s.id === trackId);
+      if (!sound || sound.type !== "loop") continue;
+      const manuallyStarted = manual ?? !sceneLayers.current.has(trackId);
+      if (!manuallyStarted && !sceneLayers.current.has(trackId)) continue;
+      if (typeof volume === "number") {
+        overrides[trackId] = volume;
+        volumesRef.current = { ...volumesRef.current, [trackId]: volume };
+      }
+      ensurePlaying(sound, manuallyStarted);
+    }
+    setSceneVolumes(overrides);
+  }, [config.sounds, ensurePlaying]);
 
   return (
-    <AmbientContext.Provider
-      value={{
-        config, setConfig,
-        playing, paused, fading, errors, missing, volumes,
-        masterVolume, setMasterVolume,
-        toggleSound, stopSoundWithFade, stopAll, changeVolume, killSound,
-        activeLayers, playingLayers,
-      }}
-    >
+    <AmbientContext.Provider value={{
+      config, setConfig, playing, starting, paused, fading, errors, missing, volumes,
+      masterVolume, setMasterVolume, toggleSound, stopSoundWithFade, stopAll, changeVolume, killSound,
+      setSceneAmbient, hasActivePlayback: Object.keys(activity).length > 0, activeLayers, playingLayers,
+    }}>
       {children}
+      <div ref={ytContainer} aria-hidden="true" className="pointer-events-none fixed left-0 top-0 h-0 w-0 overflow-hidden" />
     </AmbientContext.Provider>
   );
 }

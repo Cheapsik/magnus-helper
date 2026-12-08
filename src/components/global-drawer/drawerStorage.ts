@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef } from "react";
 import { readJson, writeJson } from "@/lib/storage";
 
 const STORAGE_UPDATE_EVENT = "rpg-storage-update";
@@ -67,4 +68,31 @@ export function onStorageUpdate(callback: (key: string) => void): () => void {
     window.removeEventListener(STORAGE_UPDATE_EVENT, listener);
     window.removeEventListener("storage", storageListener);
   };
+}
+
+/**
+ * Saves half a second after the last edit, and at once when the view closes, moves to another entity or the page goes
+ * away. Each call replaces the waiting save, so it must write the whole edited state, never just the latest change.
+ */
+export function useSaveSoon(id: string): (save: () => void) => void {
+  const pending = useRef<(() => void) | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const flush = useCallback(() => {
+    window.clearTimeout(timer.current);
+    const save = pending.current;
+    pending.current = null;
+    save?.();
+  }, []);
+  useEffect(() => {
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [id, flush]);
+  return useCallback((save) => {
+    pending.current = save;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(flush, 500);
+  }, [flush]);
 }
